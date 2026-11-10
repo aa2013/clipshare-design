@@ -1,0 +1,314 @@
+{
+  "app": {
+    "title": "ClipShare UI",
+    "subtitle": "Design prototype · bilingual"
+  },
+  "nav": {
+    "home": "Home",
+    "designSystem": "Design System",
+    "components": "Components",
+    "shellVariants": "Shell Variants"
+  },
+  "home": {
+    "desc": "Design prototype for the cross-platform clipboard sync app: tokens, component library and pages, bilingual.",
+    "cards": {
+      "designSystem": {
+        "title": "Design System",
+        "desc": "Color / Type / Radius & Spacing / Overlay shadows / Motion / Glass / Icons / Components"
+      },
+      "components": {
+        "title": "Components",
+        "desc": "One page per component: buttons, switches, transfer progress, navigation rail…"
+      },
+      "shellVariants": {
+        "title": "Shell Variants",
+        "desc": "Three desktop shell candidates: sync hub / icon rail + panel / plain nav + status bar"
+      }
+    }
+  },
+  "locale": {
+    "label": "Language"
+  },
+  "theme": {
+    "toDark": "Dark",
+    "toLight": "Light"
+  },
+  "placeholder": {
+    "wip": "Content is being migrated: static version at ui/review/ (port 8642)"
+  },
+  "component": {
+    "buttons": {
+      "title": "Buttons",
+      "desc": "Three sizes (L36 / M32 default / S28) · tones: brand / plain / danger · text-style rounded with ripple",
+      "primary": "Primary",
+      "plain": "Plain",
+      "danger": "Delete",
+      "disabled": "Disabled",
+      "default": "default",
+      "newRule": "New rule",
+      "resync": "Re-sync",
+      "iconBtns": "Icon buttons"
+    },
+    "chips": {
+      "title": "Chips & badges",
+      "desc": "Selectable and static chips, four semantic badges; the segmented control and tabs below share the 350ms sliding indicator",
+      "all": "All 128",
+      "text": "Text 86",
+      "images": "Images 24",
+      "files": "Files 12",
+      "sms": "SMS 6",
+      "tagLink": "link",
+      "tagWork": "work",
+      "synced": "Synced",
+      "unsynced": "Unsynced",
+      "failed": "Failed",
+      "online3": "3 online"
+    },
+    "seg": {
+      "a1": "All",
+      "a2": "Online",
+      "a3": "Offline",
+      "t1": "History",
+      "t2": "Receive",
+      "t3": "Send"
+    },
+    "inputs": {
+      "title": "Inputs & switches",
+      "desc": "Focus ring grows 0→1.5px {'@'}250ms; M3 switches spin an indeterminate arc for async ops",
+      "searchPh": "Search clipboard…",
+      "ruleName": "Rule name",
+      "ruleNameValue": "Extract links & tag",
+      "autoSync": "Auto sync",
+      "regex": "Match rule (regex)",
+      "cloudBackup": "Cloud backup (5s async)",
+      "expChannel": "Experimental (fail demo)"
+    },
+    "switch": {
+      "on": "Setting enabled",
+      "off": "Setting disabled",
+      "fail": "Operation failed: device not responding, reverted",
+      "arcNote": "Clicking spins a Material head-to-tail chase arc inside the knob; state lands on completion; failure flashes red and reverts."
+    },
+    "xferBar": {
+      "title": "Transfer progress",
+      "desc": "Auto demo of the dual-layer bar: brand fill inverts text via clip-path, text aligned across both layers",
+      "file1": "Quarterly Report.pptx",
+      "file1From": "from Kite’s MacBook",
+      "left1": "18.4 MB",
+      "right1": "9s left",
+      "file2": "Icons Pack.zip",
+      "file2From": "from Workstation",
+      "left2": "64.1 MB",
+      "right2": "48s left"
+    },
+    "rows": {
+      "title": "List rows & states",
+      "desc": "Rows support context menu (page-level), inline copy, skeleton card, brand icons & avatar, empty state",
+      "row1Title": "Meeting notes: review next Wed…",
+      "row1Meta": "WeChat · Pixel 9 · 3 min ago",
+      "row2Meta": "Chrome · MacBook · 12 min ago",
+      "spareTile": "B",
+      "emptyTitle": "No matches",
+      "emptyDesc": "Try other keywords or clear filters"
+    },
+    "mini": {
+      "title": "Mini demo window",
+      "desc": "Overlays inside a real client window container: right-click rows, open dialog/drawer, toasts and FAB",
+      "connected": "Connected · 3 devices",
+      "overlays": "Overlays",
+      "openDlg": "Open dialog",
+      "openDrw": "Open drawer 400px",
+      "confirmBtn": "Delete confirm (Promise)",
+      "okToast": "Success toast",
+      "errToastBtn": "Failure toast",
+      "errToast": "Sync failed: device offline",
+      "rows": "List rows (right-click)",
+      "new": "New",
+      "dlgTitle": "Export clipboard history",
+      "dlgMsg": "Exports 128 entries under current filters: content, source and tags, no device IPs.",
+      "dlgOk": "Export JSON",
+      "exported": "Exported history-20261110.json",
+      "drwTitle": "Entry details",
+      "drwBody": "Long-content drawers expand to 80% of the window; click the scrim to collapse.",
+      "drwMeta": "from WeChat · Pixel 9 · 3 min ago · 42 chars · #work #link",
+      "toggleWide": "Toggle wide",
+      "confirmTitle": "Delete this clipboard entry?",
+      "confirmMsg": "Removed from all devices. This cannot be undone.",
+      "confirmedYes": "Deleted",
+      "confirmedNo": "Cancelled"
+    },
+    "menu": {
+      "pin": "Pin to top",
+      "pinned": "Pinned",
+      "opened": "Opened",
+      "deleted": "Deleted",
+      "more": "More"
+    },
+    "tuner": {
+      "title": "Brand tuner",
+      "l1": "Text tone · buttons/links",
+      "l2": "Fill tone · FAB/progress",
+      "l3": "Fill hover",
+      "l4": "Soft bg · selected",
+      "l5": "Switch track",
+      "vsWhite": "vs white",
+      "whiteText": "white text",
+      "textOnSoft": "text/soft bg",
+      "knobOnTrack": "knob/track",
+      "p_settled": "Settled",
+      "p_deep": "Deep navy",
+      "p_navy": "Navy",
+      "p_official": "Official blue",
+      "hint": "Tell me the final hex to lock into tokens. Changes survive a refresh.",
+      "reset": "Reset to settled",
+      "collapse": "Collapse/expand"
+    },
+    "rail": {
+      "history": "History",
+      "devices": "Devices",
+      "files": "Files",
+      "rules": "Rules",
+      "settings": "Settings",
+      "extend": "Extend",
+      "collapse": "Collapse"
+    }
+  },
+  "common": {
+    "open": "Open",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "copy": "Copy",
+    "copied": "Copied to clipboard"
+  },
+  "componentsPage": {
+    "note": "Every component is truly interactive (ripple / sliding indicator / 300ms overlays / async progress are implemented, not screenshots). Dialogs, drawers and toasts live in the mini demo window below — overlays only work inside their real host (the client window container)."
+  },
+  "ds": {
+    "hero": {
+      "h2": "Copy once, paste everywhere",
+      "desc": "Every visual value in ClipShare comes from this single tokens.css: brand colors shared with the official site, paired light/dark themes, and one variable set for both the 1000×600 desktop and 470×800 mobile client containers. Every swatch, text and card on this page renders straight from tokens — toggle the theme to verify both sets at once."
+    },
+    "stat": {
+      "s1": "Primary blue",
+      "s1b": "text #4262B8 · fill #4E71C6 · soft #DCEAF5 (user tuned)",
+      "s2": "Brand gradient",
+      "s2b": "#4FA8E8 → #8B7FF0",
+      "s3": "Cards",
+      "s3b": "no border · bg separation · padding",
+      "s4": "Buttons",
+      "s4b": "text-style · radius 8 · ripple",
+      "s5": "Type scale",
+      "s5b": "12 – 34px / 7 steps",
+      "s6": "Micro",
+      "s6b": "150–200ms · transitions 250–350ms",
+      "s7": "Text contrast",
+      "s7b": "budget all ≥ 4.5:1"
+    },
+    "sec": {
+      "color": "Color",
+      "type": "Type",
+      "radius": "Radius & spacing",
+      "shadow": "Overlay shadows",
+      "motion": "Motion & interaction",
+      "glass": "Glassmorphism",
+      "icons": "Icons"
+    },
+    "note": {
+      "color": "Semantic groups, not a decorative palette: each color only appears in its semantic position. Cards have no border — white cards sit on gray bg, inputs use gray fill, swatches sit on gray tracks; separation comes from bg differences alone. Contrast readouts are computed live (WCAG relative luminance) and refresh with the theme.",
+      "type": "Latin & digits use the Inter variable font (local woff2); Chinese falls back to the system stack (Microsoft YaHei UI / PingFang). Seven steps, 12px floor; the mono face covers paths, packages, code and numerals. Rows are separated by spacing, never rules.",
+      "radius": "design.md mandates 8px for cards, menus and dialogs; the system has only 6 / 8 / 12 / full, with 12 reserved for the client window frame. Spacing is multiples of 4 — with no borders, padding is what lets cards breathe.",
+      "shadow": "Cards stay flat: no shadow, no border, separated by bg differences and padding. Shadows only appear on layers that truly float above content — context menus, toasts, dialogs, drawers, and the window container itself.",
+      "motion": "Every interaction answers back: buttons are text-style site-wide (transparent bg + semantic text color, radius 8) with a unified ripple on press; micro 150–200ms, transitions 250–350ms, easing unified to cubic-bezier(.2,.8,.2,1), spring only for selection. Demos below are live (mouse and keyboard both ripple); with reduced motion everything becomes instant.",
+      "glass": "Used sparingly: glass only on the nav bar, menus, floating bars and toasts; dialogs and drawers are solid panels + blurred scrims (black 10%, drawer σ10 / dialog σ5, matching the app's BackdropFilter).",
+      "icons": "Material Symbols (Outlined, localized SVG sprite, prefix i-) carry functional icons; simple_icons carry source-app and platform brand marks (prefix b-, tinted in brand colors, black marks auto-lighten in dark mode)."
+    },
+    "color": {
+      "g1": "Surfaces",
+      "g1s": "the four base layers",
+      "g2": "Text",
+      "g2s": "contrast measured on surface",
+      "g3": "Brand",
+      "g3s": "from the official site: deep text tone / bright fill tone / blue-violet gradient / sky accent",
+      "g4": "Status",
+      "g4s": "text color pressed onto its matching soft bg",
+      "g5": "Dividers",
+      "g5s": "only for menu groups, table headers and inner details (swatch shown on dark backing)",
+      "sample": "Text Aa 字 012",
+      "fillLabel": "Filled button text",
+      "brandSample": "Links & emphasis",
+      "softSample": "Selected chip",
+      "successSample": "Synced · Online",
+      "warningSample": "Unsynced · Retrying",
+      "dangerSample": "Delete · Failed",
+      "infoSample": "Hint · Note",
+      "uBg": "app background inside window",
+      "uSurface": "cards / overlay base",
+      "uSurface2": "inputs / sidebar / swatch track",
+      "uSurface3": "hover fill / strong separation",
+      "uInk": "primary text",
+      "uInk2": "secondary text",
+      "uMuted": "tertiary text (also ≥4.5 on bg / surface-2)",
+      "uFaint": "disabled only, not for reading",
+      "uBrandFill": "filled buttons, selected fill",
+      "uBrand": "links / icons / emphasis",
+      "uBrandSoft": "selected bg / soft brand",
+      "uGrad": "logo / index hero / display titles",
+      "uBrand2": "official sky blue, decorative only",
+      "uSuccess": "success / online / synced",
+      "uWarning": "unsynced / in-progress",
+      "uDanger": "delete / transfer failed",
+      "uInfo": "neutral hint",
+      "uLine": "menu group dividers / header underline",
+      "uLine2": "strong divider (hover state)"
+    },
+    "type": {
+      "caption": "Sync: queued until the device comes online · keys rotated 11-08"
+    },
+    "radius": {
+      "rSm": "badges / swatches / input blocks",
+      "r": "cards / menus / dialogs / buttons",
+      "rLg": "client window frame",
+      "rFull": "pills / avatars"
+    },
+    "shadow": {
+      "pop": "context menu / toast",
+      "overlay": "dialog / drawer",
+      "window": "client window container"
+    },
+    "motion": {
+      "micro": "Micro",
+      "transition": "Transitions",
+      "chipOff": "Unselected · click",
+      "chipOn": "Selected · 200ms spring",
+      "trigger": "Trigger panel slide · 300ms",
+      "pane": "Drawers / segmentation rise at this pace",
+      "thToken": "Token",
+      "thValue": "Value",
+      "thUse": "Applies to",
+      "switchAsync": "Switch async progress",
+      "indeterminate": "Indeterminate",
+      "pBtn": "Button",
+      "pBtnV": "text-style · site-wide",
+      "r1": "button hover/press, icon fade, link color",
+      "r2": "chip selection, toast in/out",
+      "r3": "preview info fade, theme switch, input focus (ring grows 0→1.5px), switch (knob slide + track color)",
+      "r4": "scrim fade (black 10% + blur) / drawer slide (solid panel inset 8px) / dialog pure fade — curve Curves.easeInOut aligned with the app; 200ms in-app, tuned to 300ms",
+      "r5": "drawer slide (expandable to 80% width), segmentation layer, progress bar growth",
+      "r6": "segmented/tabs indicator slide (thumb travels from old active item to the new one)",
+      "r7": "page-level switches, empty-state platform carousel (2.4s interval)",
+      "r8": "site-wide standard easing",
+      "r9": "spring feedback for selection only",
+      "r10": "Material head-to-tail chase arc inside the knob (1.33s rotation + dash grow/shrink in the same cycle, seamless loop), arc follows the knob; 250ms settle on completion/failure (5s demo); input locked while running",
+      "r11": "ripple: press feedback for every clickable element — buttons/FAB/switch/chip/menu items/rows/tabs/segments/nav items, spreads from the press point to the farthest corner, current color"
+    },
+    "glass": {
+      "title": "Re-sync this entry?",
+      "body": "Pushes this clipboard content to 3 online devices again; existing content will not be overwritten."
+    },
+    "icons": {
+      "ph": "Search Material icon names, e.g. copy / pin / sync"
+    }
+  }
+}

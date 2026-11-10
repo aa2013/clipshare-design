@@ -1,0 +1,227 @@
+/* =========================================================
+   ClipShare · 设计令牌 tokens.css
+   Design tokens — single source of truth for color/type/space/radius/motion.
+   亮色为默认，暗色由 html.theme-dark 整组覆盖；两组取值一一对应。
+
+   品牌色（用户调色定案 2026-11-10 第二版）：柔和蓝双档，官网蓝 #2563EB 留档备选。
+     文字档 #4262B8（按钮文字/链接/图标） · 填充档 #4E71C6（FAB/进度/实心选中，白字 4.7）
+     品牌浅底 #DCEAF5 · 开关轨道 #5D81D0/白钮 3.8(图形≥3) · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事）
+
+   分隔策略（无描边扁平）：
+     容器一律不描边——卡片靠 surface 与 bg 的底色差分隔，内边距给足；
+     分隔线只允许出现在菜单分组、表头下缘等内部细节。
+
+   对比度预算（WCAG AA，正文 4.5:1）：
+     亮色  ink/surface 15.8 · ink-2/surface 7.1 · muted/surface 5.3 · muted/surface-2 4.5
+           brand(文字档)/surface 5.7 · brand/brand-soft 4.7 · on-brand/brand-fill 4.7 · on-brand/fill-strong 7.1 · 开关钮/轨道 3.8(图形≥3)
+           success/soft 4.6 · warning/soft 5.1 · danger/soft 4.8 · info/soft 5.8
+     暗色  ink/surface 12+ · muted/surface 6.0 · brand/surface 7.6
+           on-brand/brand-fill 5.0 · 状态色 6+
+   ========================================================= */
+
+/* 拉丁字符与数字用 Inter 可变字体（本地 vendor），中文回退系统栈 */
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- 字体 Font ---------- */
+  --font-ui: 'Inter Variable', 'Inter', 'Segoe UI', 'Microsoft YaHei UI',
+    'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Consolas,
+    'Microsoft YaHei UI', monospace;
+
+  /* 字号阶梯（7 档，12px 为地板） Type scale */
+  --fs-100: 12px; /* 辅助说明 / 徽标 */
+  --fs-200: 13px; /* 次级正文 / 列表副行 */
+  --fs-300: 14px; /* 正文 */
+  --fs-400: 16px; /* 卡片标题 / 小节标题 */
+  --fs-500: 20px; /* 页面标题 */
+  --fs-600: 26px; /* 展示标题 */
+  --fs-700: 34px; /* 大标题（仅索引页叙事） */
+  --lh-tight: 1.25;
+  --lh-snug: 1.4;
+  --lh-normal: 1.55;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* ---------- 间距 Spacing（4 的倍数；无描边后内边距承担呼吸感） ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* ---------- 圆角 Radius（卡片/菜单/弹窗/按钮一律 8px） ---------- */
+  --r-sm: 6px;   /* 微型元素：徽标、色样、输入内块 */
+  --r: 8px;      /* 核心：卡片、菜单、弹窗、抽屉、按钮 */
+  --r-lg: 12px;  /* 模拟客户端窗口容器外框 */
+  --r-xl: 16px;  /* FAB（Material 3 圆角方形风格） */
+  --r-full: 999px; /* 胶囊、头像、圆点 */
+
+  /* ---------- 色彩 · 亮色（默认） Color · Light ---------- */
+  /* 表面（无描边：卡片=白，底=灰，输入=灰填色） */
+  --bg: #F0F2F5;         /* 窗口内应用底 */
+  --surface: #FFFFFF;    /* 卡片/浮层底 */
+  --surface-2: #EBEEF2;  /* 内嵌面：输入框、侧栏、代码块、色样轨道 */
+  --surface-3: #E3E7ED;  /* 更深一档：hover 填充 */
+  --panel-bg: #DDE1E3;   /* 弹窗/抽屉/底部面板底（对齐 App dialogTheme 亮色值；注意亮色卡片为纯白，二者不同） */
+  /* 文字（对齐官网灰阶） */
+  --ink: #1F2329;        /* 主文字 */
+  --ink-2: #4E5969;      /* 次级文字 */
+  --muted: #616D7B;      /* 辅助文字（surface/surface-2/bg 上均 ≥4.5） */
+  --faint: #8A95A1;      /* 禁用态（不承担可读性） */
+  /* 分隔线（仅菜单分组/表头下缘等内部细节，容器一律不描边） */
+  --line: #E2E6EC;
+  --line-2: #D4DAE2;
+  /* 品牌（用户调色定案 2026-11-10 第二版：柔和蓝，文字档/填充档双档） */
+  --brand: #4262B8;        /* 文字档：链接/按钮文字/强调图标（surface 上 5.7） */
+  --brand-fill: #4E71C6;   /* 填充档：FAB/进度/实心选中（白字 4.7，AA 达标） */
+  --brand-fill-strong: #3D549E; /* 填充 hover/按下（白字 7.1） */
+  --brand-soft: #DCEAF5;   /* 选中/品牌淡底（brand 文字 4.7） */
+  --brand-softer: #EDF4FA; /* 品牌 hover 淡底 */
+  --on-brand: #FFFFFF;
+  --brand-2: #35A3E5;      /* 天蓝，仅装饰（插画/光晕），不作文字 */
+  --grad-a: #4FA8E8;       /* 品牌渐变起（logo、索引叙事、大标题） */
+  --grad-b: #8B7FF0;       /* 品牌渐变止 */
+  /* 状态（文字色直接压在对应 soft 底上） */
+  --success: #1E7A46;  --success-soft: #E2F3E9;
+  --warning: #8F5B08;  --warning-soft: #FBF1DE;
+  --danger: #B1423F;   --danger-soft: #FBE9E7;
+  --info: #175E9E;     --info-soft: #E3F0FA;
+  --online: #1E7A46;   /* 设备在线（与 success 同源） */
+  /* 开关（M3 大圆钮；轨道随用户调色，圆钮白色保证 ≥3:1） */
+  --switch-track-off: #E3E7ED;
+  --switch-knob-off: #616D7B;
+  --switch-track-on: #5D81D0;
+  --switch-knob-on: #FFFFFF;
+  /* 遮罩（对齐 App：黑 10% + 背景模糊，而非深色压暗；模糊量分抽屉 10 / 弹窗 5） */
+  --scrim: rgba(0, 0, 0, 0.10);
+  --scrim-blur: 10px;
+  --scrim-blur-dialog: 5px;
+  --dur-overlay: 300ms;  /* 遮罩淡入/抽屉滑入（App 为 200ms，按用户要求调至 300ms 定档） */
+  /* 交互态叠加（菜单项/列表行等 hover，不引入新底色） */
+  --state-hover: rgba(31, 35, 41, 0.06);
+  --state-pressed: rgba(31, 35, 41, 0.10);
+  /* 骨架屏扫光 */
+  --sheen: rgba(255, 255, 255, 0.45);
+
+  /* ---------- 浮层阴影 Shadow（卡片一律扁平无阴影无描边；
+       阴影只出现在真正悬浮的层：菜单、弹窗、抽屉、toast、窗口容器） ---------- */
+  --shadow-pop: 0 4px 12px rgba(16, 24, 36, 0.12), 0 12px 32px rgba(16, 24, 36, 0.10);
+  --shadow-overlay: 0 8px 20px rgba(16, 24, 36, 0.14), 0 24px 56px rgba(16, 24, 36, 0.18);
+  --shadow-window: 0 16px 48px rgba(13, 32, 64, 0.16), 0 2px 8px rgba(13, 32, 64, 0.08);
+
+  /* ---------- 毛玻璃 Glass（仅浮层：弹窗/抽屉/菜单/导航/悬浮操作；
+       三要素=模糊+透明度+细边框，design.md 硬性要求，边框不在此限） ---------- */
+  --glass-bg: rgba(247, 250, 253, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-blur: 20px;
+  --glass-saturate: 1.5;
+
+  /* ---------- 动效 Motion ---------- */
+  /* 微交互 150–200ms */
+  --dur-micro: 150ms;      /* hover/按下/复选 */
+  --dur-micro-lg: 200ms;   /* toast、chip 选中 */
+  /* 转场 250–350ms */
+  --dur-trans: 250ms;      /* 弹窗、菜单浮现、图片预览信息显隐 */
+  --dur-trans-lg: 300ms;   /* 抽屉滑入、分词层浮现 */
+  --dur-page: 350ms;       /* 页面级切换 */
+  --dur-indicator: 350ms;  /* 分段控件/页签指示器滑动（用户调优：200→300→350） */
+  --dur-ripple: 500ms;     /* 水波纹扩散：所有可点击元素（按钮/chip/菜单项）的按下反馈 */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);        /* 标准缓动（全站统一） */
+  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* 回弹，仅选中/勾选反馈 */
+  /* 页面级特殊动效（单独标注）：
+     图片预览顶部/底部信息显隐 250ms · 分词层浮现 300ms(ease)
+     设备发现空态平台图标轮播 2.4s/次 · 主题切换 250ms
+     进度条上层宽度扩增 300ms(ease-inout)
+     输入框聚焦：描边从中心长出(0→1.5px)，250ms(--dur-trans)，底色不变
+     遮罩/抽屉/弹窗：300ms(--dur-overlay) Curves.easeInOut（App 原值 200ms，用户调至 300ms）
+     开关：圆钮位移+轨道变色 250ms(--dur-trans)，与 Material switch 一致
+     开关异步进度：圆钮内 Material 头尾追逐弧（旋转 1.33s+弧长伸缩同步周期，首尾相接无缝循环），环随圆钮位移，收尾 250ms（演示 5s）
+     分段控件/页签指示器：活动块从旧激活项滑到新激活项 350ms(ease)，--dur-indicator
+     水波纹：所有可点击元素（按钮/FAB/开关/chip/菜单项/列表行/页签/分段/导航项），
+     当前色 alpha .16，从点击点扩散至最远角，500ms(ease)
+     按钮语言：全站文本按钮（透明底+品牌色语义文字），圆角 8px，
+     尺寸三档 L36 / M32（默认）/ S28，禁用仅 faint 色 */
+
+  /* ---------- 层级 Z-index ---------- */
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-dropdown: 100;
+  --z-drawer: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+
+  /* ---------- 图标尺寸 Icon sizes ---------- */
+  --icon-sm: 16px;
+  --icon: 20px;
+  --icon-lg: 24px;
+
+  /* ---------- 演示舞台（窗口容器外的页面底色，QQ 式粉彩 mesh 渐变）
+     配方：三团品牌系光晕（左上青 → 中部蓝紫 → 右下主蓝）放进固定层整体
+     高斯模糊 blur(72px)，边缘融化无分界；叠法见 base.css 的 .stage-bg，
+     颜色只允许引用下列 token ---------- */
+  --stage-base: #F0F5FB;                      /* 兜底浅蓝白 */
+  --stage-cyan: rgba(79, 168, 232, 0.34);     /* 左上 · 青（grad-a 同源） */
+  --stage-violet: rgba(139, 127, 240, 0.28);  /* 中部 · 蓝紫（grad-b 同源） */
+  --stage-blue: rgba(37, 99, 235, 0.20);      /* 右下 · 主蓝 */
+}
+
+/* ---------- 色彩 · 暗色（与亮色 token 一一对应） ---------- */
+html.theme-dark {
+  --bg: #0C0E11;
+  --surface: #24292F;
+  --surface-2: #15181C;
+  --surface-3: #2E343B;
+  --panel-bg: #24292F;   /* 暗色弹窗/面板底 = 卡片色同值（对齐 App 暗色 dialogTheme） */
+  --ink: #ECEFF3;
+  --ink-2: #B4BCC6;
+  --muted: #99A3AF;
+  --faint: #5F6B77;
+  --line: #333940;
+  --line-2: #424A54;
+  --brand: #A9BCDF;
+  --brand-fill: #4E71C6;
+  --brand-fill-strong: #3D549E;
+  --brand-soft: #243046;
+  --brand-softer: #1B2536;
+  --on-brand: #FFFFFF;
+  --brand-2: #4FA8E8;
+  /* 暗色下渐变整体提亮，保证大标题可读 */
+  --grad-a: #5CB2F0;
+  --grad-b: #9D8CF5;
+  --success: #5EBD85;  --success-soft: #14301F;
+  --warning: #E2A84F;  --warning-soft: #33270F;
+  --danger: #F0918A;   --danger-soft: #3A1F1D;
+  --info: #7FB8E8;     --info-soft: #16293A;
+  --online: #5EBD85;
+  --switch-track-off: #2E343B;
+  --switch-knob-off: #99A3AF;
+  --switch-track-on: #5D81D0;
+  --switch-knob-on: #FFFFFF;
+  --scrim: rgba(0, 0, 0, 0.10);
+  --state-hover: rgba(255, 255, 255, 0.08);
+  --state-pressed: rgba(255, 255, 255, 0.12);
+  --sheen: rgba(255, 255, 255, 0.07);
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-overlay: 0 8px 20px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
+  --shadow-window: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --glass-bg: rgba(22, 30, 38, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --stage-base: #0B0F16;
+  --stage-cyan: rgba(79, 168, 232, 0.16);
+  --stage-violet: rgba(139, 127, 240, 0.14);
+  --stage-blue: rgba(37, 99, 235, 0.14);
+}

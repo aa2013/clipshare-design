@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { LOCALES, setLocale } from './i18n';
+import { useTheme } from './composables/useTheme';
+import ColorTuner from './components/tools/ColorTuner.vue';
+
+const { t, locale } = useI18n();
+const { dark, toggle } = useTheme();
+</script>
+
+<template>
+  <header class="app-top">
+    <div class="app-brand">
+      <span class="app-logo" aria-hidden="true"></span>
+      <b>{{ t('app.title') }}</b>
+      <span class="app-sub">{{ t('app.subtitle') }}</span>
+    </div>
+    <nav class="app-nav">
+      <RouterLink to="/design-system">{{ t('nav.designSystem') }}</RouterLink>
+      <RouterLink to="/components">{{ t('nav.components') }}</RouterLink>
+      <RouterLink to="/shell-variants">{{ t('nav.shellVariants') }}</RouterLink>
+    </nav>
+    <button class="theme-btn" type="button" @click="toggle">
+      <svg class="icon icon--sm" aria-hidden="true">
+        <use :href="dark ? '#i-light_mode' : '#i-dark_mode'" />
+      </svg>
+      <span>{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
+    </button>
+    <div class="app-locale" role="group" :aria-label="t('locale.label')">
+      <button
+        v-for="l in LOCALES"
+        :key="l.value"
+        class="locale-btn"
+        :class="{ 'is-on': locale === l.value }"
+        type="button"
+        :aria-pressed="locale === l.value"
+        @click="setLocale(l.value)"
+      >
+        {{ l.label }}
+      </button>
+    </div>
+  </header>
+  <RouterView />
+  <!-- 品牌调色盘：评审工具，全页面右上角悬浮 -->
+  <ColorTuner />
+</template>
+
+<style scoped>
+.app-top {
+  --app-header-h: 45px; /* 自声明实际高度，供页面把内容区撑到视口剩余高度 */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-2) var(--sp-5);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border-bottom: 1px solid var(--glass-border);
+}
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-300);
+}
+.app-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-sm);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+}
+.app-sub {
+  color: var(--muted);
+  font-size: var(--fs-100);
+}
+.app-nav {
+  margin-left: auto;
+  display: flex;
+  gap: var(--sp-1);
+}
+.app-nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: var(--fs-200);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r);
+}
+.app-nav a:hover {
+  color: var(--brand);
+  background: var(--brand-softer);
+}
+.app-nav a.router-link-active {
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: var(--fw-semibold);
+}
+/* 主题切换：与旧评审页 .theme-btn 同款（无边框文本钮，悬停 brand） */
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.theme-btn:hover {
+  background: var(--surface-3);
+  color: var(--brand);
+}
+/* 语言切换：文本按钮对（内嵌浏览器原生 select 弹层不可靠，改用自绘按钮） */
+.app-locale {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border-radius: var(--r);
+}
+.locale-btn {
+  border-radius: var(--r-sm);
+  padding: 2px var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-100);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.locale-btn:hover {
+  color: var(--brand);
+  background: var(--surface-3);
+}
+.locale-btn.is-on {
+  color: var(--brand);
+  background: var(--surface);
+  font-weight: var(--fw-semibold);
+}
+</style>

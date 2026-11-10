@@ -1,0 +1,30 @@
+/* =========================================================
+   ClipShare · simple-icons 品牌色（自动生成，勿手改）
+   颜色只在 3:1 以上的图形元素上使用；文字一律走语义色 token。
+   ========================================================= */
+:root {
+  .bc-windows { color: #0078D6; }
+  .bc-apple { color: #000000; }
+  .bc-linux { color: #FCC624; }
+  .bc-android { color: #3DDC84; }
+  .bc-wechat { color: #07C160; }
+  .bc-qq { color: #EB1923; }
+  .bc-telegram { color: #26A5E4; }
+  .bc-chrome { color: #4285F4; }
+  .bc-visualstudiocode { color: #007ACC; }
+  .bc-notion { color: #000000; }
+  .bc-figma { color: #F24E1E; }
+  .bc-slack { color: #4A154B; }
+  .bc-discord { color: #5865F2; }
+  .bc-github { color: #181717; }
+  .bc-bilibili { color: #00A1D6; }
+  .bc-youtube { color: #FF0000; }
+  .bc-spotify { color: #1DB954; }
+  .bc-x { color: #000000; }
+}
+html.theme-dark {
+  .bc-apple { color: var(--ink); }
+  .bc-notion { color: var(--ink); }
+  .bc-github { color: var(--ink); }
+  .bc-x { color: var(--ink); }
+}

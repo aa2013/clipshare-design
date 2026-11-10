@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+/* 品牌调色盘（评审工具，浮在右上角）：五个关键色实时改写 tokens 变量 +
+   AA 对比度读数 + 预设四档；持久化 localStorage，样式与操作逻辑对齐旧评审页。 */
+const { t } = useI18n();
+
+const STORAGE_KEY = 'cs-brand-tune';
+const AA_TEXT = 4.5;
+const AA_KNOB = 3;
+
+type TunerKey = 'brand' | 'fill' | 'strong' | 'soft' | 'track';
+
+const DEFAULTS: Record<TunerKey, string> = {
+  brand: '#4262B8', fill: '#4E71C6', strong: '#3D549E', soft: '#DCEAF5', track: '#5D81D0',
+};
+const PRESETS: Record<string, Record<TunerKey, string>> = {
+  settled: DEFAULTS,
+  deep: { brand: '#1E40AF', fill: '#1D4ED8', strong: '#1E3A8A', soft: '#E8EFFE', track: '#1E40AF' },
+  navy: { brand: '#1E3A8A', fill: '#2563EB', strong: '#172554', soft: '#E9EFFC', track: '#1E3A8A' },
+  official: { brand: '#1D4ED8', fill: '#2563EB', strong: '#1E40AF', soft: '#E9F1FE', track: '#1D4ED8' },
+};
+const VARS: Record<TunerKey, string> = {
+  brand: '--brand', fill: '--brand-fill', strong: '--brand-fill-strong',
+  soft: '--brand-soft', track: '--switch-track-on',
+};
+const ROWS: Array<{ key: TunerKey; label: string; readout?: 'brand' | 'fill' | 'soft' | 'track' }> = [
+  { key: 'brand', label: 'l1', readout: 'brand' },
+  { key: 'fill', label: 'l2', readout: 'fill' },
+  { key: 'strong', label: 'l3' },
+  { key: 'soft', label: 'l4', readout: 'soft' },
+  { key: 'track', label: 'l5', readout: 'track' },
+];
+
+function initialState(): Record<TunerKey, string> {
+  const state = { ...DEFAULTS };
+  try {
+    Object.assign(state, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+  } catch {
+    /* 解析失败按默认色 */
+  }
+  return state;
+}
+
+const state = reactive<Record<TunerKey, string>>(initialState());
+const collapsed = ref(false);
+
+function lum(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+function ratio(a: string, b: string): number {
+  const x = lum(a);
+  const y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const readouts = computed<Record<string, { ratio: number; label: string; min: number }>>(() => ({
+  brand: { ratio: ratio(state.brand, '#FFFFFF'), label: t('component.tuner.vsWhite'), min: AA_TEXT },
+  fill: { ratio: ratio('#FFFFFF', state.fill), label: t('component.tuner.whiteText'), min: AA_TEXT },
+  soft: { ratio: ratio(state.brand, state.soft), label: t('component.tuner.textOnSoft'), min: AA_TEXT },
+  track: { ratio: ratio('#FFFFFF', state.track), label: t('component.tuner.knobOnTrack'), min: AA_KNOB },
+}));
+
+function apply(): void {
+  for (const key of Object.keys(VARS) as TunerKey[]) {
+    document.documentElement.style.setProperty(VARS[key], state[key]);
+  }
+}
+
+watch(state, () => {
+  apply();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+});
+
+onMounted(apply);
+
+function usePreset(name: string): void {
+  Object.assign(state, PRESETS[name]);
+}
+</script>
+
+<template>
+  <aside class="tuner" :class="{ 'is-collapsed': collapsed }" :aria-label="t('component.tuner.title')">
+    <div class="tuner-head">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-palette" /></svg>
+      <span>{{ t('component.tuner.title') }}</span>
+      <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.tuner.collapse')" @click="collapsed = !collapsed">
+        <svg class="icon icon-sm" :class="{ flip: collapsed }" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+      </button>
+    </div>
+    <div class="tuner-body">
+      <div v-for="row in ROWS" :key="row.key" class="tuner-row">
+        <label :for="`cc-${row.key}`">{{ t(`component.tuner.${row.label}`) }}</label>
+        <span
+          v-if="row.readout"
+          class="cr"
+          :class="{ low: readouts[row.readout].ratio < readouts[row.readout].min }"
+        >{{ readouts[row.readout].label }} {{ readouts[row.readout].ratio.toFixed(2) }}</span>
+        <span v-else class="cr"></span>
+        <div class="ctl">
+          <input :id="`cc-${row.key}`" v-model="state[row.key]" type="color" />
+          <code>{{ state[row.key].toUpperCase() }}</code>
+        </div>
+      </div>
+      <div class="tuner-presets">
+        <button
+          v-for="name in Object.keys(PRESETS)"
+          :key="name"
+          class="chip"
+          type="button"
+          @click="usePreset(name)"
+        >{{ t(`component.tuner.p_${name}`) }}</button>
+      </div>
+      <p class="tuner-hint">{{ t('component.tuner.hint') }}</p>
+      <div class="tuner-actions">
+        <button class="btn btn--sm tone-plain" type="button" @click="usePreset('settled')">{{ t('component.tuner.reset') }}</button>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.tuner {
+  position: fixed; right: 20px; top: 76px; z-index: 999; width: 252px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border); border-radius: var(--r);
+  box-shadow: var(--shadow-pop); padding: var(--sp-3);
+  font-size: var(--fs-100);
+}
+.tuner-head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-200); font-weight: var(--fw-semibold); }
+.tuner-head .icon { color: var(--brand); }
+.tuner-head .icon-btn { margin-left: auto; }
+.tuner-head .icon.flip { transform: rotate(180deg); }
+.tuner.is-collapsed .tuner-body { display: none; }
+.tuner-body { margin-top: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-2); }
+.tuner-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.tuner-row label { color: var(--ink-2); }
+.tuner-row .ctl { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); }
+.tuner input[type="color"] {
+  width: 40px; height: 28px; padding: 0;
+  border: none; border-radius: var(--r-sm); background: none; cursor: pointer;
+}
+.tuner code { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-100); }
+.tuner .cr { color: var(--success); font-family: var(--font-mono); font-size: var(--fs-100); }
+.tuner .cr.low { color: var(--danger); }
+.tuner-presets { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+.tuner-presets .chip { font-size: var(--fs-100); padding: 2px var(--sp-2); }
+.tuner-hint { color: var(--muted); line-height: var(--lh-snug); }
+.tuner-actions { display: flex; gap: var(--sp-1); margin-top: var(--sp-1); }
+</style>

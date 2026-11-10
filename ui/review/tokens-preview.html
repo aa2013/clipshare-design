@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ClipShare · 设计令牌 v0.2</title>
+<link rel="stylesheet" href="../assets/tokens.css" />
+<link rel="stylesheet" href="../assets/base.css" />
+<link rel="stylesheet" href="../assets/components.css" />
+<link rel="stylesheet" href="../assets/brand-colors.css" />
+<style>
+  /* ============ 评审页自身样式（全部取自 tokens.css，不写裸值） ============
+     无描边扁平：卡片=白底块，输入=灰填色，分隔全靠底色差与内边距 ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body {
+    font-family: var(--font-ui);
+    font-size: var(--fs-300);
+    line-height: var(--lh-normal);
+    color: var(--ink);
+    background: var(--stage-base);
+    min-height: 100vh;
+  }
+  /* QQ 式粉彩 mesh：三团品牌系光晕放在固定层整体高斯模糊，边缘融化无分界 */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(52% 46% at 8% 4%, var(--stage-cyan), transparent 72%),
+      radial-gradient(48% 44% at 64% 24%, var(--stage-violet), transparent 74%),
+      radial-gradient(52% 48% at 96% 96%, var(--stage-blue), transparent 72%);
+    filter: blur(72px);
+  }
+  .icon { width: var(--icon); height: var(--icon); fill: currentColor; display: block; flex: none; }
+  .icon-sm { width: var(--icon-sm); height: var(--icon-sm); }
+  .icon-lg { width: var(--icon-lg); height: var(--icon-lg); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---- 顶栏（毛玻璃示范：导航栏允许使用；三要素含细边框不在此限） ---- */
+  .pv-top {
+    position: sticky; top: 0; z-index: var(--z-nav);
+    display: flex; align-items: center; gap: var(--sp-4);
+    padding: var(--sp-2) var(--sp-6);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .pv-logo {
+    width: 28px; height: 28px; border-radius: var(--r-sm); position: relative; flex: none;
+    background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  }
+  .pv-logo::after {
+    content: ''; position: absolute; right: -5px; bottom: -5px; width: 14px; height: 14px;
+    border-radius: var(--r-sm); background: var(--brand-fill);
+  }
+  .pv-top h1 { font-size: var(--fs-400); font-weight: var(--fw-semibold); }
+  .pv-top .ver { color: var(--muted); font-size: var(--fs-100); font-weight: var(--fw-medium); }
+  .pv-nav { margin-left: auto; display: flex; gap: var(--sp-1); }
+  .pv-nav a {
+    position: relative; overflow: hidden;
+    color: var(--ink-2); text-decoration: none; font-size: var(--fs-200);
+    padding: var(--sp-1) var(--sp-3); border-radius: var(--r);
+    transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+  }
+  .pv-nav a:hover { color: var(--brand); background: var(--brand-softer); }
+  .theme-btn {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: var(--sp-1);
+    border: none; background: transparent; color: var(--ink-2);
+    font: inherit; font-size: var(--fs-200); cursor: pointer;
+    padding: var(--sp-2) var(--sp-3); border-radius: var(--r);
+    transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+  }
+  .theme-btn:hover { background: var(--surface-3); color: var(--brand); }
+
+  /* ---- 版式骨架 ---- */
+  .pv { max-width: 1100px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) var(--sp-12); }
+  .pv-hero { margin: var(--sp-4) 0 var(--sp-10); }
+  .pv-eyebrow {
+    color: var(--brand); font-size: var(--fs-200); font-weight: var(--fw-semibold); letter-spacing: .12em;
+  }
+  .pv-hero h2 {
+    font-size: var(--fs-700); font-weight: var(--fw-bold); letter-spacing: -.01em;
+    margin: var(--sp-2) 0; line-height: var(--lh-tight);
+    background: linear-gradient(92deg, var(--grad-a), var(--grad-b));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .pv-hero p { color: var(--ink-2); max-width: 62ch; }
+  .pv-stats { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+  .pv-stat {
+    background: var(--surface); border-radius: var(--r-full);
+    padding: var(--sp-2) var(--sp-4); font-size: var(--fs-200); color: var(--ink-2);
+  }
+  .pv-stat b { color: var(--ink); font-weight: var(--fw-semibold); }
+
+  .pv-sec { margin: var(--sp-10) 0; }
+  .pv-sec > h3 { font-size: var(--fs-500); font-weight: var(--fw-semibold); margin-bottom: var(--sp-2); }
+  .pv-sec > h3 .no { color: var(--brand); margin-right: var(--sp-2); font-variant-numeric: tabular-nums; }
+  .pv-note { color: var(--muted); font-size: var(--fs-200); margin-bottom: var(--sp-5); max-width: 70ch; }
+  /* 卡片：白底块 + 充足内边距，无描边无阴影 */
+  .card { background: var(--surface); border-radius: var(--r); padding: var(--sp-6); }
+
+  /* ---- 01 色彩（色样=灰轨道上的填充块，天然区分深浅色） ---- */
+  .sw-group { margin-bottom: var(--sp-6); }
+  .sw-group > h4 { font-size: var(--fs-300); font-weight: var(--fw-semibold); margin-bottom: var(--sp-3); color: var(--ink); }
+  .sw-group > h4 span { color: var(--muted); font-weight: var(--fw-regular); font-size: var(--fs-200); margin-left: var(--sp-2); }
+  .sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: var(--sp-3); }
+  .sw {
+    background: var(--surface); border-radius: var(--r); padding: var(--sp-2);
+    display: flex; flex-direction: column; gap: var(--sp-2);
+  }
+  .sw-chip { background: var(--surface-3); border-radius: var(--r-sm); padding: var(--sp-1); height: 72px; display: flex; }
+  /* 暗色下深色样（bg/surface 系）与轨道同族，轨道换亮一档的底衬托 */
+  html.theme-dark .sw-chip { background: var(--line-2); }
+  .sw-fill { flex: 1; border-radius: var(--r-sm); display: flex; align-items: flex-end; padding: var(--sp-2); }
+  .sw-fill.center { align-items: center; justify-content: center; }
+  .sw-meta { padding: 0 var(--sp-2) var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
+  .sw-name { font-size: var(--fs-200); font-weight: var(--fw-semibold); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .sw-hex { color: var(--muted); font-size: var(--fs-100); font-family: var(--font-mono); text-transform: uppercase; }
+  .sw-use { color: var(--muted); font-size: var(--fs-100); line-height: var(--lh-snug); }
+  .fill-label { font-size: var(--fs-200); font-weight: var(--fw-semibold); }
+  .sample-text { font-size: var(--fs-300); font-weight: var(--fw-medium); }
+  .cr { font-size: var(--fs-100); font-family: var(--font-mono); white-space: nowrap; }
+  .cr.ok { color: var(--success); }
+  .cr.low { color: var(--danger); }
+  .cr::before { content: '↔ '; opacity: .6; }
+  .pair-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .pair-item {
+    font-size: var(--fs-100); font-family: var(--font-mono); color: var(--ink-2);
+    background: var(--surface-2); border-radius: var(--r-sm); padding: 2px var(--sp-2);
+  }
+  .pair-item b { color: var(--success); font-weight: var(--fw-semibold); }
+  .pair-item b.low { color: var(--warning); }
+
+  /* ---- 02 字体（行间靠间距，不画分隔线） ---- */
+  .type-row {
+    display: grid; grid-template-columns: 150px 1fr; gap: var(--sp-4);
+    padding: var(--sp-5) 0; align-items: baseline;
+  }
+  .type-token { font-family: var(--font-mono); font-size: var(--fs-100); color: var(--muted); }
+  .type-token b { display: block; color: var(--ink); font-size: var(--fs-200); }
+  .type-sample-cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .type-sample-en { color: var(--muted); font-size: var(--fs-100); margin-top: 2px; }
+  .mono-sample { font-family: var(--font-mono); }
+
+  /* ---- 03 圆角与间距 ---- */
+  .radius-row { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; }
+  .radius-demo {
+    width: 104px; height: 72px; background: var(--brand-soft);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--brand); font-family: var(--font-mono); font-size: var(--fs-100);
+  }
+  .demo-label { text-align: center; color: var(--muted); font-size: var(--fs-100); margin-top: var(--sp-2); }
+  .sp-ruler { display: flex; align-items: flex-end; gap: var(--sp-3); margin-top: var(--sp-6); flex-wrap: wrap; }
+  .sp-item { text-align: center; }
+  .sp-bar { background: var(--brand); border-radius: var(--r-sm); opacity: .85; height: 14px; }
+  .sp-item span { display: block; color: var(--muted); font-size: var(--fs-100); font-family: var(--font-mono); margin-top: var(--sp-1); }
+
+  /* ---- 04 浮层阴影（卡片扁平，阴影只用于悬浮层） ---- */
+  .shadow-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+  .shadow-demo {
+    height: 110px; border-radius: var(--r); background: var(--surface);
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+    font-family: var(--font-mono); font-size: var(--fs-200);
+  }
+  .shadow-demo.s-pop { box-shadow: var(--shadow-pop); }
+  .shadow-demo.s-overlay { box-shadow: var(--shadow-overlay); }
+  .shadow-demo.s-window { box-shadow: var(--shadow-window); }
+
+  /* ---- 05 动效 ---- */
+  .motion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+  .motion-card { display: flex; flex-direction: column; gap: var(--sp-4); }
+  .motion-head { display: flex; align-items: baseline; gap: var(--sp-3); }
+  .motion-head b { font-size: var(--fs-300); }
+  .motion-head code { font-family: var(--font-mono); font-size: var(--fs-100); color: var(--brand); }
+  /* ---- 按钮：全站文本按钮（Material TextButton 语言），圆角 8，统一水波纹 ---- */
+  .btn-text {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: var(--sp-2);
+    font: inherit; font-size: var(--fs-200); font-weight: var(--fw-medium);
+    color: var(--brand); background: transparent; border: none; cursor: pointer;
+    border-radius: var(--r); padding: var(--sp-2) var(--sp-4);
+    transition: background-color var(--dur-micro) var(--ease);
+  }
+  .btn-text:hover { background: var(--brand-softer); }
+  .btn-text.tone-plain { color: var(--ink-2); }
+  .btn-text.tone-plain:hover { background: var(--surface-3); }
+  .btn-text.tone-danger { color: var(--danger); }
+  .btn-text.tone-danger:hover { background: var(--danger-soft); }
+  .btn-text:disabled { color: var(--faint); cursor: default; }
+  .btn-text:disabled:hover { background: transparent; }
+  /* 水波纹：当前色 alpha .16，从点击点扩散至最远角 */
+  .ripple {
+    position: absolute; border-radius: var(--r-full); background: currentColor;
+    opacity: 0.16; transform: scale(0); pointer-events: none;
+    animation: cs-ripple var(--dur-ripple) var(--ease) forwards;
+  }
+  @keyframes cs-ripple { 60% { opacity: 0.16; } 100% { transform: scale(1); opacity: 0; } }
+  .demo-chip {
+    position: relative; overflow: hidden;
+    align-self: flex-start; cursor: pointer; font: inherit; font-size: var(--fs-200);
+    color: var(--ink-2); background: var(--surface-2);
+    border-radius: var(--r); padding: var(--sp-2) var(--sp-4);
+    transition: all var(--dur-micro-lg) var(--ease-pop);
+  }
+  .demo-chip.is-on { color: var(--brand); background: var(--brand-soft); transform: scale(1.04); }
+  .demo-track { position: relative; height: 88px; border-radius: var(--r); background: var(--surface-2); overflow: hidden; }
+  .demo-pane {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--brand); background: var(--brand-soft); font-size: var(--fs-200); font-weight: var(--fw-medium);
+    transform: translateX(100%); transition: transform var(--dur-trans-lg) var(--ease);
+  }
+  .demo-track.is-open .demo-pane { transform: translateX(0); }
+  .motion-table { width: 100%; border-collapse: separate; border-spacing: 0 var(--sp-1); font-size: var(--fs-200); }
+  .motion-table th {
+    text-align: left; color: var(--muted); font-weight: var(--fw-medium);
+    padding: var(--sp-2) var(--sp-3); background: var(--surface-2); border-radius: var(--r-sm);
+  }
+  .motion-table th:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+  .motion-table th:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+  .motion-table td { padding: var(--sp-2) var(--sp-3); color: var(--ink-2); }
+  .motion-table td:first-child { font-family: var(--font-mono); color: var(--brand); white-space: nowrap; }
+  .motion-table code { font-family: var(--font-mono); font-size: var(--fs-100); }
+
+  /* ---- 06 毛玻璃 ---- */
+  .glass-stage {
+    position: relative; height: 260px; border-radius: var(--r); overflow: hidden;
+    background:
+      radial-gradient(300px 160px at 15% 20%, var(--stage-cyan), transparent 70%),
+      radial-gradient(280px 180px at 70% 80%, var(--stage-violet), transparent 70%),
+      var(--surface-2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .glass-fake { display: flex; flex-direction: column; gap: var(--sp-2); width: 60%; }
+  .glass-fake span { height: 12px; border-radius: var(--r-sm); background: var(--surface-3); }
+  .glass-fake span:nth-child(2n) { width: 78%; }
+  .glass-fake span:nth-child(3n) { width: 56%; }
+  .glass-card {
+    position: absolute; right: 12%; top: 50%; transform: translateY(-50%);
+    width: 280px; border-radius: var(--r); padding: var(--sp-5);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-pop);
+  }
+  .glass-card h5 { font-size: var(--fs-300); margin-bottom: var(--sp-2); }
+  .glass-card p { color: var(--ink-2); font-size: var(--fs-200); }
+  .glass-recipe { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); flex-wrap: wrap; }
+  .glass-recipe code {
+    font-family: var(--font-mono); font-size: var(--fs-100); color: var(--brand);
+    background: var(--brand-softer); border-radius: var(--r-sm); padding: 2px var(--sp-2);
+  }
+
+  /* ---- 07 图标 ---- */
+  .icon-search {
+    display: flex; align-items: center; gap: var(--sp-2);
+    border: none; border-radius: var(--r); background: var(--surface-2);
+    padding: var(--sp-2) var(--sp-3); max-width: 360px; color: var(--muted);
+    margin-bottom: var(--sp-4);
+  }
+  .icon-search input { border: none; outline: none; background: transparent; font: inherit; color: var(--ink); width: 100%; }
+  .icon-search input::placeholder { color: var(--faint); }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--sp-2); }
+  .icon-cell {
+    display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-1); border-radius: var(--r); color: var(--ink-2);
+    transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+  }
+  .icon-cell:hover { background: var(--brand-softer); color: var(--brand); }
+  .icon-cell span { font-size: var(--fs-100); font-family: var(--font-mono); color: var(--muted); }
+  .brand-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-5); }
+  .brand-cell {
+    display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r); background: var(--surface-2);
+  }
+  .brand-cell .name { font-size: var(--fs-200); color: var(--ink-2); }
+
+  /* ---- 评审要点（品牌淡底填充块，同样无描边） ---- */
+  .review-box { background: var(--brand-softer); }
+  .review-box ol { margin: var(--sp-3) 0 0 var(--sp-5); color: var(--ink-2); display: flex; flex-direction: column; gap: var(--sp-2); }
+  .review-box li::marker { color: var(--brand); font-weight: var(--fw-semibold); }
+
+  footer.pv-foot { text-align: center; color: var(--muted); font-size: var(--fs-100); padding: var(--sp-8) 0; }
+
+  /* ---- 08 组件库演示（自 smoke 并入） ---- */
+  .demo-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+  .size-label { font-size: var(--fs-100); color: var(--muted); margin: var(--sp-3) 0 var(--sp-1); }
+  .size-label:first-child { margin-top: 0; }
+  .skel-card { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
+  .skel-card .col { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); }
+  .demo-win-wrap { display: flex; justify-content: center; padding: var(--sp-4); background: var(--surface-2); border-radius: var(--r); }
+  .demo-win-wrap .window { box-shadow: var(--shadow-pop); }
+  .mini-sec { margin-bottom: var(--sp-5); }
+  .mini-sec > h4 { font-size: var(--fs-200); font-weight: var(--fw-semibold); color: var(--muted); margin-bottom: var(--sp-2); }
+
+  /* ---- 品牌调色盘（评审工具，浮在右上角） ---- */
+  .tuner {
+    position: fixed; right: 20px; top: 76px; z-index: 999; width: 252px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border); border-radius: var(--r);
+    box-shadow: var(--shadow-pop); padding: var(--sp-3);
+    font-size: var(--fs-100);
+  }
+  .tuner-head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-200); font-weight: var(--fw-semibold); }
+  .tuner-head .icon { color: var(--brand); }
+  .tuner-head .icon-btn { margin-left: auto; }
+  .tuner.is-collapsed .tuner-body { display: none; }
+  .tuner-body { margin-top: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-2); }
+  .tuner-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-1) var(--sp-2); }
+  .tuner-row label { color: var(--ink-2); }
+  .tuner-row .ctl { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); }
+  .tuner input[type="color"] {
+    width: 34px; height: 26px; padding: 0; border: none; border-radius: var(--r-sm);
+    background: transparent; cursor: pointer;
+  }
+  .tuner code { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-100); }
+  .tuner .cr { color: var(--success); font-family: var(--font-mono); font-size: var(--fs-100); }
+  .tuner .cr.low { color: var(--danger); }
+  .tuner-presets { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+  .tuner-presets .chip { font-size: var(--fs-100); padding: 2px var(--sp-2); }
+  .tuner-hint { color: var(--muted); line-height: var(--lh-snug); }
+  .tuner-actions { display: flex; gap: var(--sp-1); margin-top: var(--sp-1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="pv-top">
+  <div class="pv-logo" aria-hidden="true"></div>
+  <div>
+    <h1>ClipShare 设计令牌</h1>
+    <span class="ver">v0.2 · 2026-11-10 · 待评审</span>
+  </div>
+  <nav class="pv-nav">
+    <a href="#color">色彩</a>
+    <a href="#type">字体</a>
+    <a href="#radius">圆角间距</a>
+    <a href="#motion">动效</a>
+    <a href="#glass">毛玻璃</a>
+    <a href="#icons">图标</a>
+    <a href="#components">组件库</a>
+  </nav>
+  <button class="theme-btn" id="themeBtn" type="button">
+    <svg class="icon icon-sm" id="themeIcon"><use href="#i-dark_mode"/></svg>
+    <span id="themeLabel">暗色</span>
+  </button>
+</header>
+
+<main class="pv">
+  <section class="pv-hero">
+    <div class="pv-eyebrow">DESIGN TOKENS · UI SYSTEM</div>
+    <h2>复制一次，处处粘贴</h2>
+    <p>ClipShare 的整套视觉取值都来自这一份 tokens.css：品牌色与官网同源，亮暗两套主题一一对应，大屏 1000×600、小屏 470×800 两个客户端容器共用同一组变量。本页所有色块、文字、卡片都直接引用 token 渲染——右上角切换明暗即可同时验证两套取值。</p>
+    <div class="pv-stats">
+      <span class="pv-stat">主蓝 <b>文字档 #4262B8</b> · 填充档 #4E71C6 · 浅底 #DCEAF5（用户调色）</span>
+      <span class="pv-stat">品牌渐变 <b>#4FA8E8 → #8B7FF0</b></span>
+      <span class="pv-stat">卡片 <b>无描边 · 底色分隔 · 内边距</b></span>
+      <span class="pv-stat">按钮 <b>文本式 · 圆角 8 · 水波纹</b></span>
+      <span class="pv-stat">字号阶梯 <b>12 – 34px / 7 档</b></span>
+      <span class="pv-stat">微交互 <b>150–200ms</b> · 转场 <b>250–350ms</b></span>
+      <span class="pv-stat">文字对比度 <b>预算全部 ≥ 4.5:1</b></span>
+    </div>
+  </section>
+
+  <!-- ================= 01 色彩 ================= -->
+  <section class="pv-sec" id="color">
+    <h3><span class="no">01</span>色彩</h3>
+    <p class="pv-note">语义分组而非装饰色板：每个颜色只出现在它的语义位置。卡片不描边——白卡压在灰底上、输入用灰填色、色样放在灰轨道上，全靠底色差分隔。右上角对比度为页面实时计算（WCAG 相对亮度公式），随明暗切换同步刷新。</p>
+
+    <div class="sw-group">
+      <h4>表面 <span>页面的四层底</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--bg)"></div></div><div class="sw-meta"><span class="sw-name">bg <span class="cr" data-fg="ink" data-bg="bg"></span></span><span class="sw-hex" data-hex="bg"></span><span class="sw-use">窗口内应用底</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"></div></div><div class="sw-meta"><span class="sw-name">surface</span><span class="sw-hex" data-hex="surface"></span><span class="sw-use">卡片 / 浮层底</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface-2)"></div></div><div class="sw-meta"><span class="sw-name">surface-2</span><span class="sw-hex" data-hex="surface-2"></span><span class="sw-use">输入框 / 侧栏 / 色样轨道</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface-3)"></div></div><div class="sw-meta"><span class="sw-name">surface-3</span><span class="sw-hex" data-hex="surface-3"></span><span class="sw-use">hover 填充 / 分隔强调</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>文字 <span>以 surface 为底实测对比度</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"><span class="sample-text" style="color:var(--ink)">文字 Aa 汉字 012</span></div></div><div class="sw-meta"><span class="sw-name">ink <span class="cr" data-fg="ink" data-bg="surface"></span></span><span class="sw-hex" data-hex="ink"></span><span class="sw-use">主文字</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"><span class="sample-text" style="color:var(--ink-2)">文字 Aa 汉字 012</span></div></div><div class="sw-meta"><span class="sw-name">ink-2 <span class="cr" data-fg="ink-2" data-bg="surface"></span></span><span class="sw-hex" data-hex="ink-2"></span><span class="sw-use">次级文字</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"><span class="sample-text" style="color:var(--muted)">文字 Aa 汉字 012</span></div></div><div class="sw-meta"><span class="sw-name">muted <span class="cr" data-fg="muted" data-bg="surface"></span></span><span class="sw-hex" data-hex="muted"></span><span class="sw-use">辅助文字（bg / surface-2 上同样 ≥4.5）</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"><span class="sample-text" style="color:var(--faint)">文字 Aa 汉字 012</span></div></div><div class="sw-meta"><span class="sw-name">faint <span class="cr" data-fg="faint" data-bg="surface"></span></span><span class="sw-hex" data-hex="faint"></span><span class="sw-use">仅禁用态，不承担可读性</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>品牌 <span>官网同源：文字档深蓝 / 填充档亮蓝 / 蓝紫渐变 / 天蓝点缀</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill center" style="background:var(--brand-fill)"><span class="fill-label" style="color:var(--on-brand)">实心按钮文字</span></div></div><div class="sw-meta"><span class="sw-name">brand-fill / on-brand <span class="cr" data-fg="on-brand" data-bg="brand-fill"></span></span><span class="sw-hex" data-hex="brand-fill"></span><span class="sw-use">实心按钮、选中态填充</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--surface)"><span class="sample-text" style="color:var(--brand)">链接与强调</span></div></div><div class="sw-meta"><span class="sw-name">brand <span class="cr" data-fg="brand" data-bg="surface"></span></span><span class="sw-hex" data-hex="brand"></span><span class="sw-use">链接 / 图标 / 强调文字</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--brand-soft)"><span class="sample-text" style="color:var(--brand)">选中的 chip</span></div></div><div class="sw-meta"><span class="sw-name">brand-soft <span class="cr" data-fg="brand" data-bg="brand-soft"></span></span><span class="sw-hex" data-hex="brand-soft"></span><span class="sw-use">选中底 / 品牌淡底</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill center" style="background:linear-gradient(92deg, var(--grad-a), var(--grad-b))"><span class="fill-label" style="color:#FFFFFF">ClipShare</span></div></div><div class="sw-meta"><span class="sw-name">grad-a → grad-b</span><span class="sw-hex">A <span data-hex="grad-a"></span> · B <span data-hex="grad-b"></span></span><span class="sw-use">logo / 索引叙事 / 大标题</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--brand-2)"></div></div><div class="sw-meta"><span class="sw-name">brand-2</span><span class="sw-hex" data-hex="brand-2"></span><span class="sw-use">官网天蓝，仅装饰不作文字</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>状态 <span>文字色直接压在对应 soft 底上</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--success-soft)"><span class="sample-text" style="color:var(--success)">已同步 · 在线</span></div></div><div class="sw-meta"><span class="sw-name">success <span class="cr" data-fg="success" data-bg="success-soft"></span></span><span class="sw-hex" data-hex="success"></span><span class="sw-use">成功 / 在线 / 已同步</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--warning-soft)"><span class="sample-text" style="color:var(--warning)">未同步 · 重试中</span></div></div><div class="sw-meta"><span class="sw-name">warning <span class="cr" data-fg="warning" data-bg="warning-soft"></span></span><span class="sw-hex" data-hex="warning"></span><span class="sw-use">未同步 / 进行中提醒</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--danger-soft)"><span class="sample-text" style="color:var(--danger)">删除 · 失败</span></div></div><div class="sw-meta"><span class="sw-name">danger <span class="cr" data-fg="danger" data-bg="danger-soft"></span></span><span class="sw-hex" data-hex="danger"></span><span class="sw-use">删除 / 传输失败</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--info-soft)"><span class="sample-text" style="color:var(--info)">提示 · 说明</span></div></div><div class="sw-meta"><span class="sw-name">info <span class="cr" data-fg="info" data-bg="info-soft"></span></span><span class="sw-hex" data-hex="info"></span><span class="sw-use">中性提示</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>分隔线 <span>只用于菜单分组、表头下缘等内部细节（色样以深底衬托）</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--ink);box-shadow:inset 0 -8px 0 var(--line)"></div></div><div class="sw-meta"><span class="sw-name">line</span><span class="sw-hex" data-hex="line"></span><span class="sw-use">菜单分组线 / 表头下缘</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background:var(--ink);box-shadow:inset 0 -8px 0 var(--line-2)"></div></div><div class="sw-meta"><span class="sw-name">line-2</span><span class="sw-hex" data-hex="line-2"></span><span class="sw-use">强调分隔（悬停态）</span></div></div>
+      </div>
+      <div class="pair-list" id="pairList"></div>
+    </div>
+  </section>
+
+  <!-- ================= 02 字体 ================= -->
+  <section class="pv-sec" id="type">
+    <h3><span class="no">02</span>字体</h3>
+    <p class="pv-note">拉丁与数字用 Inter 可变字体（本地 woff2），中文回退系统栈（微软雅黑 UI / 苹方）。七档阶梯、12px 地板，等宽字体用于路径、包名、代码与数值；行间靠间距区隔，不画分隔线。</p>
+    <div class="card">
+      <div class="type-row"><div class="type-token"><b>display · 34</b>--fs-700 / 700</div><div><div class="type-sample-cn" style="font-size:var(--fs-700);font-weight:var(--fw-bold);letter-spacing:-.01em;line-height:var(--lh-tight)">复制一次，处处粘贴</div><div class="type-sample-en">Sync everything you copy — across 5 platforms.</div></div></div>
+      <div class="type-row"><div class="type-token"><b>head-lg · 26</b>--fs-600 / 700</div><div><div class="type-sample-cn" style="font-size:var(--fs-600);font-weight:var(--fw-bold);line-height:var(--lh-tight)">设备与信任，是同步的两端</div><div class="type-sample-en">Paired devices, encrypted channel.</div></div></div>
+      <div class="type-row"><div class="type-token"><b>head · 20</b>--fs-500 / 600</div><div><div class="type-sample-cn" style="font-size:var(--fs-500);font-weight:var(--fw-semibold);line-height:var(--lh-snug)">历史 · 今天共 128 条记录</div><div class="type-sample-en">Clipboard history · 128 items today</div></div></div>
+      <div class="type-row"><div class="type-token"><b>title · 16</b>--fs-400 / 600</div><div><div class="type-sample-cn" style="font-size:var(--fs-400);font-weight:var(--fw-semibold)">会议纪要_v3.txt</div><div class="type-sample-en">Rule: extract links → tag「链接」</div></div></div>
+      <div class="type-row"><div class="type-token"><b>body · 14</b>--fs-300 / 400</div><div><div class="type-sample-cn" style="font-size:var(--fs-300)">文本默认两行截断，高度固定不自适应；图片展示缩略图，文件展示图标与文件名。</div><div class="type-sample-en">Body text for previews, descriptions and dialogs.</div></div></div>
+      <div class="type-row"><div class="type-token"><b>sub · 13</b>--fs-200 / 400</div><div><div class="type-sample-cn" style="font-size:var(--fs-200);color:var(--ink-2)">来自 微信 · MacBook Pro · 3 分钟前 · 42 字</div><div class="type-sample-en">From WeChat · MacBook Pro · 3 min ago</div></div></div>
+      <div class="type-row"><div class="type-token"><b>caption · 12</b>--fs-100 / 400</div><div><div style="font-size:var(--fs-100);color:var(--muted)">同步状态：等待设备上线后自动补发 · 密钥已于 11-08 轮换</div><div class="type-sample-en mono-sample" style="font-size:var(--fs-100)">mono: /storage/emulated/0/Download/apk.md5</div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 03 圆角与间距 ================= -->
+  <section class="pv-sec" id="radius">
+    <h3><span class="no">03</span>圆角与间距</h3>
+    <p class="pv-note">design.md 规定卡片、菜单、弹窗等一律 8px；本系统只有 6 / 8 / 12 / 全圆四档，12 仅用于窗口外框。间距为 4 的倍数——无描边后，内边距就是卡片的呼吸感来源。</p>
+    <div class="card">
+      <div class="radius-row">
+        <div><div class="radius-demo" style="border-radius:var(--r-sm)">--r-sm 6</div><div class="demo-label">徽标 / 色样 / 输入内块</div></div>
+        <div><div class="radius-demo" style="border-radius:var(--r)">--r 8</div><div class="demo-label">卡片 / 菜单 / 弹窗 / 按钮</div></div>
+        <div><div class="radius-demo" style="border-radius:var(--r-lg)">--r-lg 12</div><div class="demo-label">客户端窗口外框</div></div>
+        <div><div class="radius-demo" style="border-radius:var(--r-full);width:72px">full</div><div class="demo-label">胶囊 / 头像</div></div>
+      </div>
+      <div class="sp-ruler">
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-1)"></div><span>4</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-2)"></div><span>8</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-3)"></div><span>12</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-4)"></div><span>16</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-5)"></div><span>20</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-6)"></div><span>24</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-8)"></div><span>32</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-10)"></div><span>40</span></div>
+        <div class="sp-item"><div class="sp-bar" style="width:var(--sp-12)"></div><span>48</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 浮层阴影 ================= -->
+  <section class="pv-sec" id="shadow">
+    <h3><span class="no">04</span>浮层阴影</h3>
+    <p class="pv-note">卡片一律扁平：无阴影、无描边，靠底色差与内边距分隔。阴影只出现在真正悬浮于内容之上的层——右键菜单、toast、弹窗、抽屉，以及窗口容器本身。</p>
+    <div class="shadow-row">
+      <div><div class="shadow-demo s-pop">--shadow-pop</div><div class="demo-label">右键菜单 / toast</div></div>
+      <div><div class="shadow-demo s-overlay">--shadow-overlay</div><div class="demo-label">弹窗 / 抽屉</div></div>
+      <div><div class="shadow-demo s-window">--shadow-window</div><div class="demo-label">客户端窗口容器</div></div>
+    </div>
+  </section>
+
+  <!-- ================= 05 动效 ================= -->
+  <section class="pv-sec" id="motion">
+    <h3><span class="no">05</span>动效与交互</h3>
+    <p class="pv-note">所有交互都有反馈：按钮全站为<b>文本按钮</b>（透明底+语义色文字，圆角 8px），按下统一触发<b>水波纹</b>；微交互 150–200ms、转场 250–350ms，缓动统一 cubic-bezier(.2,.8,.2,1)，回弹只用于选中/勾选。下方演示可直接操作（鼠标/键盘按下都有水波纹），系统开启「减少动态效果」时全部退化为瞬时。</p>
+    <div class="motion-grid">
+      <div class="card motion-card">
+        <div class="motion-head"><b>微交互</b><code>150ms / 200ms</code></div>
+        <div style="display:flex;flex-wrap:wrap;gap:var(--sp-2);align-self:flex-start">
+          <button class="btn-text" type="button">主操作</button>
+          <button class="btn-text tone-plain" type="button">常规</button>
+          <button class="btn-text tone-danger" type="button">删除</button>
+          <button class="btn-text" type="button" disabled>禁用</button>
+        </div>
+        <button class="demo-chip" type="button" id="chipDemo">未选中 · 点击</button>
+        <div class="pair-list"><span class="pair-item">按钮 <b>文本式 · 全站统一</b></span><span class="pair-item">hover <b>150ms</b></span><span class="pair-item">chip 选中 <b>200ms + pop</b></span><span class="pair-item">toast <b>200ms</b></span></div>
+      </div>
+      <div class="card motion-card">
+        <div class="motion-head"><b>转场</b><code>250–350ms</code></div>
+        <button class="btn-text" type="button" id="transDemo">触发面板滑入 · 300ms</button>
+        <div class="demo-track" id="transTrack"><div class="demo-pane">抽屉 / 分词层以此节奏浮现</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:var(--sp-4)">
+      <table class="motion-table">
+        <thead><tr><th>令牌</th><th>取值</th><th>适用</th></tr></thead>
+        <tbody>
+          <tr><td>--dur-micro</td><td>150ms</td><td>按钮 hover/按下、图标显隐、链接变色</td></tr>
+          <tr><td>--dur-micro-lg</td><td>200ms</td><td>chip 选中、toast 进出</td></tr>
+          <tr><td>--dur-trans</td><td>250ms</td><td>图片预览信息显隐、主题切换、<b>输入框聚焦（描边生长 0→1.5px）</b>、<b>开关（圆钮位移+轨道变色）</b></td></tr>
+          <tr><td>--dur-overlay</td><td>300ms</td><td><b>遮罩淡入（黑10%+模糊渐入）/ 抽屉滑入（8px 内缩实色面板）/ 弹窗纯淡入</b>——曲线 Curves.easeInOut 对齐 App；App 内为 200ms，用户调至 300ms</td></tr>
+          <tr><td>--dur-trans-lg</td><td>300ms</td><td>抽屉滑入（可展开至 80% 宽）、分词层浮现、进度条扩增</td></tr>
+          <tr><td>--dur-indicator</td><td>350ms</td><td><b>分段控件/页签指示器滑动</b>（活动块从旧激活项滑到新激活项）</td></tr>
+          <tr><td>--dur-page</td><td>350ms</td><td>页面级切换、空态平台图标轮播切换（间隔 2.4s）</td></tr>
+          <tr><td>--ease</td><td>cubic-bezier(.2,.8,.2,1)</td><td>全站标准缓动</td></tr>
+          <tr><td>--ease-pop</td><td>cubic-bezier(.34,1.56,.64,1)</td><td>仅选中/勾选的回弹反馈</td></tr>
+          <tr><td>开关异步进度</td><td>不确定</td><td>圆钮内 Material 头尾追逐弧（旋转 1.33s + 弧长伸缩同周期：先伸长后收缩，首尾相接无缝循环），环随圆钮位移；操作完成/失败后 250ms 收尾（演示 5s）；期间锁定点击</td></tr>
+          <tr><td>--dur-ripple</td><td>500ms / alpha .16</td><td><b>水波纹</b>：所有可点击元素的按下反馈——按钮/FAB/开关/chip/菜单项/列表行/页签/分段/导航项，从点击点扩散至最远角，当前色</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 06 毛玻璃 ================= -->
+  <section class="pv-sec" id="glass">
+    <h3><span class="no">06</span>毛玻璃</h3>
+    <p class="pv-note">克制使用：毛玻璃只出现在导航栏、菜单、悬浮操作条、toast；<b>弹窗与抽屉为实色面板 + 背景模糊遮罩</b>（黑 10%，抽屉 σ10 / 弹窗 σ5，对齐真实 App 的 BackdropFilter 实现）。</p>
+    <div class="glass-stage">
+      <div class="glass-fake" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="glass-card">
+        <h5>重新同步这条记录？</h5>
+        <p>将向 3 台在线设备重新推送此剪贴板内容，已有内容不会被覆盖。</p>
+        <div class="glass-recipe"><code>blur 20px</code><code>alpha .22</code><code>1px hairline</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 07 图标 ================= -->
+  <section class="pv-sec" id="icons">
+    <h3><span class="no">07</span>图标</h3>
+    <p class="pv-note">Material Symbols（Outlined，本地化 SVG 雪碧图，前缀 i-）承担功能图标；simple_icons 承担来源 App 与平台品牌标（前缀 b-，按品牌色着色，纯黑标在暗色下自动换浅）。</p>
+    <div class="card">
+      <label class="icon-search">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="iconFilter" type="text" placeholder="搜索 Material 图标名，如 copy / pin / sync" autocomplete="off" />
+      </label>
+      <div class="icon-grid" id="iconGrid"></div>
+      <div class="brand-row" id="brandRow"></div>
+    </div>
+  </section>
+
+  <!-- ================= 08 组件库 ================= -->
+  <section class="pv-sec" id="components">
+    <h3><span class="no">08</span>组件库</h3>
+    <p class="pv-note">全部组件均为<b>真实交互</b>（水波纹 / 滑动指示器 / 300ms 浮层 / 异步进度为实装行为，非截图）；自 smoke 冒烟页并入，右上角调色盘可持续调品牌色。弹窗、抽屉、toast 请在下方迷你演示窗内体验——浮层只在其真实宿主（客户端窗口容器）内工作。</p>
+
+    <div class="card">
+      <div class="size-label">Large · 36</div>
+      <div class="demo-row">
+        <button class="btn btn--lg" type="button">主操作</button>
+        <button class="btn btn--lg tone-plain" type="button">常规</button>
+        <button class="btn btn--lg tone-danger" type="button">删除</button>
+        <button class="btn btn--lg" type="button" disabled>禁用</button>
+        <button class="btn btn--lg" type="button"><svg class="icon"><use href="#i-add"/></svg>新建规则</button>
+      </div>
+      <div class="size-label">Medium · 32（默认）</div>
+      <div class="demo-row">
+        <button class="btn" type="button">主操作</button>
+        <button class="btn tone-plain" type="button">常规</button>
+        <button class="btn tone-danger" type="button">删除</button>
+        <button class="btn" type="button" disabled>禁用</button>
+        <button class="btn" type="button"><svg class="icon"><use href="#i-sync"/></svg>重新同步</button>
+      </div>
+      <div class="size-label">Small · 28</div>
+      <div class="demo-row">
+        <button class="btn btn--sm" type="button">主操作</button>
+        <button class="btn btn--sm tone-plain" type="button">常规</button>
+        <button class="btn btn--sm tone-danger" type="button">删除</button>
+        <button class="btn btn--sm" type="button" disabled>禁用</button>
+        <button class="btn btn--sm" type="button"><svg class="icon"><use href="#i-content_copy"/></svg>复制</button>
+      </div>
+      <div class="size-label">图标按钮 · 32 / 28</div>
+      <div class="demo-row">
+        <button class="icon-btn" type="button" aria-label="更多"><svg class="icon"><use href="#i-more_vert"/></svg></button>
+        <button class="icon-btn" type="button" aria-label="复制"><svg class="icon"><use href="#i-content_copy"/></svg></button>
+        <button class="icon-btn is-on" type="button" aria-label="已置顶"><svg class="icon"><use href="#i-keep-fill"/></svg></button>
+        <button class="icon-btn icon-btn--sm" type="button" aria-label="小号更多"><svg class="icon"><use href="#i-more_horiz"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-4)">
+      <div class="demo-row" data-single>
+        <button class="chip is-on" type="button">全部 128</button>
+        <button class="chip" type="button">文本 86</button>
+        <button class="chip" type="button"><svg class="icon"><use href="#i-image"/></svg>图片 24</button>
+        <button class="chip" type="button"><svg class="icon"><use href="#i-folder"/></svg>文件 12</button>
+        <button class="chip" type="button"><svg class="icon"><use href="#i-sms"/></svg>短信 6</button>
+        <span class="chip chip--static">#链接</span>
+        <span class="chip chip--static">#工作</span>
+        <span class="badge ok"><svg class="icon icon-sm"><use href="#i-check_circle-fill"/></svg>已同步</span>
+        <span class="badge warn">未同步</span>
+        <span class="badge err">失败</span>
+        <span class="badge">3 台在线</span>
+      </div>
+      <div class="demo-row" style="margin-top:var(--sp-3)">
+        <div class="seg" data-single>
+          <button class="is-on" type="button">全部</button>
+          <button type="button">在线</button>
+          <button type="button">离线</button>
+        </div>
+        <div class="tabs" data-single>
+          <button class="tab is-on" type="button">历史</button>
+          <button class="tab" type="button">接收</button>
+          <button class="tab" type="button">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-4)">
+      <div class="demo-row" style="align-items:flex-start">
+        <div style="flex:1;max-width:280px;display:flex;flex-direction:column;gap:var(--sp-3)">
+          <label class="search"><svg class="icon"><use href="#i-search"/></svg><input class="input" type="text" placeholder="搜索剪贴板内容…" /></label>
+          <div class="field"><label>规则名称</label><input class="input" type="text" value="提取链接并打标签" /></div>
+          <label style="display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-200)">自动同步 <span class="switch"><input type="checkbox" checked /><i></i></span></label>
+        </div>
+        <div style="flex:1;max-width:280px;display:flex;flex-direction:column;gap:var(--sp-3)">
+          <div class="field"><label>识别规则（正则）</label><input class="input input--mono" type="text" value="(https?://[^\s]+)" /></div>
+          <label style="display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-200)">云端备份（5s 异步）<span class="switch"><input type="checkbox" data-async="5000" /><i></i></span></label>
+          <label style="display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-200)">实验通道（失败演示）<span class="switch"><input type="checkbox" data-async="1200" data-async-fail /><i></i></span></label>
+          <p style="font-size:var(--fs-100);color:var(--muted)">开关点击后圆钮内出现 Material 头尾追逐旋转弧，异步完成才滑动到位；失败闪红还原。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-4)">
+      <div style="display:flex;flex-direction:column;gap:var(--sp-3);max-width:480px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:var(--fs-200);margin-bottom:var(--sp-1)"><span>季度汇报.pptx</span><span class="muted">来自 Kite 的 MacBook</span></div>
+          <div class="xfer-bar" data-xfer><i class="xfer-fill"></i>
+            <div class="m"><span>18.4 MB</span><span class="num">62%</span><span>剩余 9s</span></div>
+            <div class="m top"><span>18.4 MB</span><span class="num">62%</span><span>剩余 9s</span></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:var(--fs-200);margin-bottom:var(--sp-1)"><span>素材包-图标.zip</span><span class="muted">来自 工作台主机</span></div>
+          <div class="xfer-bar" data-xfer2><i class="xfer-fill"></i>
+            <div class="m"><span>64.1 MB</span><span class="num">14%</span><span>剩余 48s</span></div>
+            <div class="m top"><span>64.1 MB</span><span class="num">14%</span><span>剩余 48s</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-4)">
+      <div class="demo-row" style="align-items:flex-start">
+        <div class="card--flush" style="flex:1;max-width:300px;padding:var(--sp-2);background:var(--surface-2);border-radius:var(--r)">
+          <div class="row row--click" data-context="card">
+            <span class="app-ico"><svg class="icon bc-wechat"><use href="#b-wechat"/></svg></span>
+            <div style="flex:1;min-width:0"><div class="ellipsis" style="font-size:var(--fs-200)">会议纪要：下周三评审…</div><div class="muted" style="font-size:var(--fs-100)">微信 · Pixel 9 · 3 分钟前</div></div>
+            <button class="icon-btn icon-btn--sm" type="button" data-copy="验证码 482913" aria-label="复制"><svg class="icon icon-sm"><use href="#i-content_copy"/></svg></button>
+          </div>
+          <div class="row row--click" data-context="card">
+            <span class="app-ico"><svg class="icon bc-chrome"><use href="#b-chrome"/></svg></span>
+            <div style="flex:1;min-width:0"><div class="ellipsis" style="font-size:var(--fs-200)">clipshare.coclyun.top/zh-CN…</div><div class="muted" style="font-size:var(--fs-100)">Chrome · MacBook · 12 分钟前</div></div>
+          </div>
+          <div class="skel-card">
+            <div class="skel" style="width:32px;height:32px;border-radius:var(--r-sm)"></div>
+            <div class="col"><div class="skel" style="height:12px;width:70%"></div><div class="skel" style="height:10px;width:45%"></div></div>
+          </div>
+        </div>
+        <div style="flex:1;max-width:300px;display:flex;flex-direction:column;gap:var(--sp-4)">
+          <div class="demo-row">
+            <span class="app-ico"><svg class="icon bc-telegram"><use href="#b-telegram"/></svg></span>
+            <span class="app-ico"><svg class="icon bc-visualstudiocode"><use href="#b-visualstudiocode"/></svg></span>
+            <span class="app-ico"><svg class="icon bc-bilibili"><use href="#b-bilibili"/></svg></span>
+            <span class="app-ico"><svg class="icon bc-github"><use href="#b-github"/></svg></span>
+            <span class="app-ico" style="color:var(--ink-2)">备</span>
+            <span class="avatar">K</span>
+          </div>
+          <div class="empty" style="padding:var(--sp-4)">
+            <svg class="icon"><use href="#i-search_off"/></svg>
+            <h4>没有匹配的结果</h4>
+            <p>试试更换关键字或清除筛选条件</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card--flush" style="margin-top:var(--sp-4);background:var(--surface-2)">
+      <div style="padding:var(--sp-4) var(--sp-5) 0">
+        <b style="font-size:var(--fs-300)">迷你演示窗</b>
+        <span style="color:var(--muted);font-size:var(--fs-100)"> — 浮层在真实客户端窗口容器中的表现：右键列表行、打开弹窗/抽屉、toast 与 FAB</span>
+      </div>
+      <div class="demo-win-wrap">
+        <div class="window window--desktop">
+          <header class="win-bar">
+            <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="win-brand"><span class="win-logo"></span><b>ClipShare</b></div>
+            <div class="win-status"><span class="dot ok"></span>已连接 3 台设备</div>
+            <button class="icon-btn icon-btn--sm" type="button" data-theme-toggle aria-label="切换明暗">
+              <svg class="icon icon-sm"><use href="#i-dark_mode"/></svg>
+            </button>
+          </header>
+          <div class="win-body">
+            <aside class="rail" id="demoRail">
+              <button class="icon-btn icon-btn--sm" type="button" data-rail-toggle aria-label="展开/收敛导航" style="margin:0 auto var(--sp-1)">
+                <svg class="icon icon-sm"><use href="#i-menu"/></svg>
+              </button>
+              <a class="rail-item is-on" href="#"><svg class="icon"><use href="#i-history"/></svg><span>历史</span></a>
+              <a class="rail-item" href="#" title="设备"><svg class="icon"><use href="#i-devices"/></svg><span>设备</span></a>
+              <a class="rail-item" href="#" title="文件"><svg class="icon"><use href="#i-send"/></svg><span>文件</span></a>
+              <a class="rail-item" href="#" title="规则"><svg class="icon"><use href="#i-rule"/></svg><span>规则</span></a>
+              <a class="rail-item" href="#" title="设置"><svg class="icon"><use href="#i-settings"/></svg><span>设置</span></a>
+            </aside>
+            <main class="main main--pad">
+              <div class="mini-sec">
+                <h4>浮层</h4>
+                <div class="demo-row">
+                  <button class="btn" type="button" data-open="#dlgDemo">打开弹窗</button>
+                  <button class="btn" type="button" data-open="#drwDemo">打开抽屉 400px</button>
+                  <button class="btn tone-danger" type="button" id="btnConfirm">删除确认（Promise）</button>
+                  <button class="btn tone-plain" type="button" onclick="CS.toast('已复制到剪贴板','ok')">成功 toast</button>
+                  <button class="btn tone-plain" type="button" onclick="CS.toast('同步失败：设备离线','err')">失败 toast</button>
+                </div>
+              </div>
+              <div class="mini-sec">
+                <h4>列表行（右键试试）</h4>
+                <div class="card card--flush" style="padding:var(--sp-2)">
+                  <div class="row row--click" data-context="card">
+                    <span class="app-ico"><svg class="icon bc-wechat"><use href="#b-wechat"/></svg></span>
+                    <div style="flex:1;min-width:0"><div class="ellipsis" style="font-size:var(--fs-200)">会议纪要：下周三评审…</div><div class="muted" style="font-size:var(--fs-100)">微信 · Pixel 9 · 3 分钟前</div></div>
+                    <button class="icon-btn icon-btn--sm" type="button" data-copy="验证码 482913" aria-label="复制"><svg class="icon icon-sm"><use href="#i-content_copy"/></svg></button>
+                  </div>
+                  <div class="row row--click" data-context="card">
+                    <span class="app-ico"><svg class="icon bc-chrome"><use href="#b-chrome"/></svg></span>
+                    <div style="flex:1;min-width:0"><div class="ellipsis" style="font-size:var(--fs-200)">clipshare.coclyun.top/zh-CN…</div><div class="muted" style="font-size:var(--fs-100)">Chrome · MacBook · 12 分钟前</div></div>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+          <button class="fab" type="button" aria-label="新建"><svg class="icon"><use href="#i-add"/></svg></button>
+
+          <div class="overlay" id="dlgDemo">
+            <div class="scrim" data-close></div>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+              <h3 id="dlgTitle">导出剪贴板历史</h3>
+              <p>将按当前筛选条件导出 128 条记录，包含内容、来源与标签，不含设备 IP 信息。</p>
+              <div class="dialog-actions">
+                <button class="btn tone-plain" type="button" data-close>取消</button>
+                <button class="btn" type="button" data-close onclick="CS.toast('已导出 history-20261110.json','ok')">导出 JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="overlay overlay--drawer" id="drwDemo">
+            <div class="scrim" data-close></div>
+            <div class="drawer" id="drwBody">
+              <div class="drawer-head">
+                <h3>记录详情</h3>
+                <button class="icon-btn" type="button" id="btnWide" aria-label="展开/收起"><svg class="icon"><use href="#i-unfold_more"/></svg></button>
+                <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+              </div>
+              <div class="drawer-body">
+                <p style="font-size:var(--fs-300)">长内容抽屉可展开至窗口宽度的 80%，点击空白处收起。来自 微信 · Pixel 9 · 3 分钟前 · 42 字。</p>
+                <p class="muted" style="font-size:var(--fs-200)">来自 微信 · Pixel 9 · 3 分钟前 · 42 字 · #工作 #链接</p>
+                <div class="card"><p>会议纪要：下周三 14:00 评审新版本，会议室 A + 线上同步，请提前准备材料。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 评审要点 ================= -->
+  <section class="pv-sec">
+    <div class="card review-box">
+      <h3 style="font-size:var(--fs-400);font-weight:var(--fw-semibold)">评审要点（确认或提出修改）</h3>
+      <ol>
+        <li><b>品牌主蓝（用户调色定案）</b>——文字档 #4262B8（按钮文字/链接/图标，柔和蓝）；填充档 #4E71C6（FAB/进度/实心选中，白字 4.7 达 AA），hover 深化 #3D549E；品牌浅底 #DCEAF5；开关轨道 #5D81D0 + 白色圆钮（3.8 ≥3 图形档）；蓝紫渐变 #4FA8E8→#8B7FF0 只用于 logo 与索引叙事。</li>
+        <li><b>无描边扁平</b>——卡片白底压灰底、输入灰填色、内边距给足；如觉得卡片与背景区分不够，可将灰底再加深一档而不是加描边。</li>
+        <li><b>按钮语言</b>——全站文本按钮（主操作品牌蓝/常规 ink-2/危险红），透明底、hover 淡底、按下统一水波纹；实心填充只留给选中态/FAB/开关。</li>
+        <li><b>灰阶中性化</b>——文字与表面对齐官网灰系（去掉了之前的冷蓝倾向），可切换暗色再看一遍。</li>
+        <li><b>字号手感</b>——正文 14px / 次级 13px 在 1000×600 容器里的密度；如偏好更疏朗可正文提 15。</li>
+        <li><b>动效节奏</b>——微交互 150ms 是否跟手，抽屉/分词 300ms 是否拖沓。</li>
+        <li><b>毛玻璃强度</b>——模糊 20px / 透明度 .72 的浮层质感，可调更清或更雾。</li>
+        <li>确认后按此令牌铺设全部 26 个页面；令牌文件之外不允许出现裸色值。</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="pv-foot">ClipShare UI System · tokens v0.2 · 本页由 tokens.css + icons.js 直接渲染 · 对比度为运行时实测</footer>
+
+<script src="../assets/icons.js"></script>
+<script src="../assets/data.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  /* ---- 主题切换（记忆） ---- */
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  var label = document.getElementById('themeLabel');
+  var iconUse = document.querySelector('#themeIcon use');
+  function applyTheme(dark) {
+    root.classList.toggle('theme-dark', dark);
+    label.textContent = dark ? '亮色' : '暗色';
+    iconUse.setAttribute('href', dark ? '#i-light_mode' : '#i-dark_mode');
+    try { localStorage.setItem('cs-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    renderContrast();
+  }
+  var saved = 'light';
+  var qTheme = /theme=(dark|light)/.exec(location.search);
+  try { saved = qTheme ? qTheme[1] : (localStorage.getItem('cs-theme') || 'light'); } catch (e) {}
+  applyTheme(saved === 'dark');
+  btn.addEventListener('click', function () { applyTheme(!root.classList.contains('theme-dark')); });
+
+  /* ---- 对比度实时计算 ---- */
+  function tokenValue(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+  function parseColor(str) {
+    str = str.trim();
+    var m = /^#([0-9a-f]{6})$/i.exec(str);
+    if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), 1];
+    m = /^#([0-9a-f]{3})$/i.exec(str);
+    if (m) return [parseInt(m[1][0] + m[1][0], 16), parseInt(m[1][1] + m[1][1], 16), parseInt(m[1][2] + m[1][2], 16), 1];
+    m = /rgba?\(([^)]+)\)/i.exec(str);
+    if (m) {
+      var p = m[1].split(',').map(function (s) { return parseFloat(s); });
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+    }
+    return null;
+  }
+  function luminance(c) {
+    var f = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+  }
+  /* 透明底色先合成到白/黑上再算，保证徽标读数可复现 */
+  function composite(fg, bg) {
+    var a = fg[3];
+    return [0, 1, 2].map(function (i) { return fg[i] * a + bg[i] * (1 - a); }).concat([1]);
+  }
+  function contrast(fgName, bgName) {
+    var fg = parseColor(tokenValue(fgName));
+    var bg = parseColor(tokenValue(bgName));
+    if (!fg || !bg) return null;
+    if (fg[3] < 1) fg = composite(fg, [255, 255, 255, 1]);
+    if (bg[3] < 1) bg = composite(bg, [17, 20, 24, 1]);
+    var l1 = luminance(fg), l2 = luminance(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function renderContrast() {
+    document.querySelectorAll('.cr').forEach(function (el) {
+      var r = contrast('--' + el.dataset.fg, '--' + el.dataset.bg);
+      if (!r) return;
+      var ok = r >= 4.5;
+      el.textContent = r.toFixed(2) + (ok ? ' ✓' : ' ✗');
+      el.classList.toggle('ok', ok);
+      el.classList.toggle('low', !ok);
+      el.title = '--' + el.dataset.fg + ' on --' + el.dataset.bg;
+    });
+    document.querySelectorAll('[data-hex]').forEach(function (el) {
+      el.textContent = tokenValue('--' + el.dataset.hex).toUpperCase();
+    });
+    var pairs = [
+      ['muted', 'bg'], ['muted', 'surface-2'], ['ink', 'bg'], ['ink-2', 'bg'],
+      ['brand', 'bg'], ['on-brand', 'brand-fill']
+    ];
+    var list = document.getElementById('pairList');
+    list.innerHTML = pairs.map(function (p) {
+      var r = contrast('--' + p[0], '--' + p[1]);
+      var ok = r >= 4.5;
+      return '<span class="pair-item">' + p[0] + '/' + p[1] + ' <b class="' + (ok ? '' : 'low') + '">' + r.toFixed(2) + '</b></span>';
+    }).join('');
+  }
+
+  /* ---- 图标网格（从注入的雪碧图读取全量） ---- */
+  function buildIconGrid() {
+    var grid = document.getElementById('iconGrid');
+    var brandRow = document.getElementById('brandRow');
+    var symbols = document.querySelectorAll('#cs-icon-sprite symbol');
+    var html = '', brands = '';
+    symbols.forEach(function (sym) {
+      var id = sym.id;
+      if (id.indexOf('i-') === 0) {
+        var name = id.slice(2);
+        html += '<div class="icon-cell" data-name="' + name + '"><svg class="icon"><use href="#' + id + '"/></svg><span>' + name + '</span></div>';
+      } else if (id.indexOf('b-') === 0) {
+        var bname = id.slice(2);
+        brands += '<div class="brand-cell"><svg class="icon bc-' + bname + '"><use href="#' + id + '"/></svg><span class="name">' + bname + '</span></div>';
+      }
+    });
+    grid.innerHTML = html;
+    brandRow.innerHTML = brands;
+  }
+  document.getElementById('iconFilter').addEventListener('input', function (e) {
+    var q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#iconGrid .icon-cell').forEach(function (cell) {
+      cell.style.display = !q || cell.dataset.name.indexOf(q) > -1 ? '' : 'none';
+    });
+  });
+
+  /* ---- 水波纹（Material ripple）：所有可点击元素统一按下反馈 ---- */
+  var RIPPLE_HOSTS = '.btn-text, .demo-chip, .theme-btn, .pv-nav a';
+  function spawnRipple(host, x, y) {
+    var rect = host.getBoundingClientRect();
+    var span = document.createElement('span');
+    span.className = 'ripple';
+    /* 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
+    var far = Math.sqrt(Math.pow(Math.max(x, rect.width - x), 2) + Math.pow(Math.max(y, rect.height - y), 2));
+    var d = far * 2;
+    span.style.width = span.style.height = d + 'px';
+    span.style.left = (x - d / 2) + 'px';
+    span.style.top = (y - d / 2) + 'px';
+    host.appendChild(span);
+    span.addEventListener('animationend', function () { span.remove(); });
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var host = e.target.closest(RIPPLE_HOSTS);
+    if (!host || host.disabled) return;
+    var rect = host.getBoundingClientRect();
+    spawnRipple(host, e.clientX - rect.left, e.clientY - rect.top);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var host = e.target.closest ? e.target.closest(RIPPLE_HOSTS) : null;
+    if (!host || host.disabled) return;
+    var rect = host.getBoundingClientRect();
+    spawnRipple(host, rect.width / 2, rect.height / 2);
+  });
+
+  /* ---- 动效演示 ---- */
+  document.getElementById('chipDemo').addEventListener('click', function () {
+    this.classList.toggle('is-on');
+    this.textContent = this.classList.contains('is-on') ? '已选中 · 200ms 回弹' : '未选中 · 点击';
+  });
+  document.getElementById('transDemo').addEventListener('click', function () {
+    document.getElementById('transTrack').classList.toggle('is-open');
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    buildIconGrid();
+    renderContrast();
+  });
+  /* 主题切换后对比度徽标同步刷新（含迷你演示窗内的 data-theme-toggle） */
+  document.addEventListener('cs-theme', function () { renderContrast(); });
+})();
+</script>
+
+<script>
+/* ---- 08 组件库演示逻辑（自 smoke 并入）：右键菜单 / 进度条自动演示 / 抽屉展宽 / 确认框 ---- */
+(function () {
+  'use strict';
+  window.CS_MENUS = window.CS_MENUS || {};
+  CS_MENUS.card = [
+    { icon: 'keep-fill', label: '置顶', onClick: function () { CS.toast('已置顶', 'ok'); } },
+    { icon: 'spellcheck', label: '分词' },
+    { icon: 'content_copy', label: '复制内容' },
+    { icon: 'sync', label: '重新同步' },
+    { icon: 'label', label: '标签' },
+    { icon: 'edit', label: '修改内容' },
+    { sep: true },
+    { icon: 'delete', label: '删除', danger: true, onClick: function () {
+        CS.confirm({ title: '删除这条记录？', message: '删除后不可恢复，其他设备不受影响。', danger: true })
+          .then(function (ok) { if (ok) CS.toast('已删除', 'ok'); });
+    } }
+  ];
+
+  var btnWide = document.getElementById('btnWide');
+  if (btnWide) btnWide.addEventListener('click', function () {
+    document.getElementById('drwBody').classList.toggle('is-wide');
+  });
+
+  var btnConfirm = document.getElementById('btnConfirm');
+  if (btnConfirm) btnConfirm.addEventListener('click', function () {
+    CS.confirm({
+      title: '删除 3 条选中记录？',
+      message: '删除后不可恢复，已同步到其他设备的内容不受影响。',
+      danger: true,
+      confirmText: '删除'
+    }).then(function (ok) { if (ok) CS.toast('已删除 3 条记录', 'ok'); });
+  });
+
+  /* 传输进度自动演示 */
+  var a = document.querySelector('[data-xfer]');
+  var b = document.querySelector('[data-xfer2]');
+  if (a && b) {
+    var pa = 62, pb = 14;
+    setInterval(function () {
+      pa = (pa + 1) % 101; pb = (pb + 2) % 101;
+      a.style.setProperty('--p', pa + '%');
+      b.style.setProperty('--p', pb + '%');
+      [a, b].forEach(function (bar) {
+        var p = bar === a ? pa : pb;
+        bar.querySelectorAll('.m span:nth-child(2)').forEach(function (s) { s.textContent = p + '%'; });
+      });
+    }, 600);
+  }
+})();
+</script>
+
+<script>
+/* ---- 品牌调色盘（评审工具）：实时改 CSS 变量 + 对比度读数 + localStorage 记忆 ---- */
+function initTuner() {
+  'use strict';
+  var DEFAULTS = { brand: '#4262B8', fill: '#4E71C6', strong: '#3D549E', soft: '#DCEAF5', track: '#5D81D0' };
+  var PRESETS = {
+    settled: DEFAULTS,
+    deep: { brand: '#1E40AF', fill: '#1D4ED8', strong: '#1E3A8A', soft: '#E8EFFE', track: '#1E40AF' },
+    navy: { brand: '#1E3A8A', fill: '#2563EB', strong: '#172554', soft: '#E9EFFC', track: '#1E3A8A' },
+    official: { brand: '#1D4ED8', fill: '#2563EB', strong: '#1E40AF', soft: '#E9F1FE', track: '#1D4ED8' }
+  };
+  var VARS = { brand: '--brand', fill: '--brand-fill', strong: '--brand-fill-strong', soft: '--brand-soft', track: '--switch-track-on' };
+  var KEYS = {
+    brand: { input: 'ccBrand', value: 'vBrand', cr: 'crBrand' },
+    fill: { input: 'ccFill', value: 'vFill', cr: 'crFill' },
+    strong: { input: 'ccStrong', value: 'vStrong', cr: 'crStrong' },
+    soft: { input: 'ccSoft', value: 'vSoft', cr: 'crSoft' },
+    track: { input: 'ccTrack', value: 'vTrack', cr: 'crTrack' }
+  };
+  var state = Object.assign({}, DEFAULTS);
+  try { Object.assign(state, JSON.parse(localStorage.getItem('cs-brand-tune') || '{}')); } catch (e) {}
+
+  function lum(hex) {
+    var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; })
+      .map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function ratio(a, b) {
+    var x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  function render() {
+    for (var k in VARS) {
+      document.documentElement.style.setProperty(VARS[k], state[k]);
+      document.getElementById(KEYS[k].input).value = state[k];
+      document.getElementById(KEYS[k].value).textContent = state[k].toUpperCase();
+    }
+    setCr('crBrand', ratio(state.brand, '#FFFFFF'), 'vs 白底', 4.5);
+    setCr('crFill', ratio('#FFFFFF', state.fill), '白字', 4.5);
+    setCr('crSoft', ratio(state.brand, state.soft), '文字/浅底', 4.5);
+    setCr('crTrack', ratio('#FFFFFF', state.track), '圆钮/轨道', 3);
+    document.getElementById('crStrong').textContent = '';
+    try { localStorage.setItem('cs-brand-tune', JSON.stringify(state)); } catch (e) {}
+  }
+  function setCr(id, r, label, min) {
+    var el = document.getElementById(id);
+    el.textContent = label + ' ' + r.toFixed(2);
+    el.classList.toggle('low', r < min);
+  }
+  for (var k in KEYS) {
+    (function (key) {
+      document.getElementById(KEYS[key].input).addEventListener('input', function (e) {
+        state[key] = e.target.value.toUpperCase();
+        render();
+      });
+    })(k);
+  }
+  document.getElementById('presets').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-preset]');
+    if (!btn) return;
+    Object.assign(state, PRESETS[btn.getAttribute('data-preset')]);
+    render();
+  });
+  document.getElementById('tunerReset').addEventListener('click', function () {
+    state = Object.assign({}, DEFAULTS);
+    render();
+  });
+  document.getElementById('tunerToggle').addEventListener('click', function () {
+    document.getElementById('tuner').classList.toggle('is-collapsed');
+  });
+  render();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTuner);
+else initTuner();
+</script>
+
+<!-- 品牌调色盘面板 -->
+<div class="tuner" id="tuner">
+  <div class="tuner-head">
+    <svg class="icon icon-sm"><use href="#i-palette"/></svg>
+    <span>品牌调色</span>
+    <button class="icon-btn icon-btn--sm" type="button" id="tunerToggle" aria-label="收起/展开">
+      <svg class="icon icon-sm"><use href="#i-chevron_right"/></svg>
+    </button>
+  </div>
+  <div class="tuner-body">
+    <div class="tuner-row">
+      <label for="ccBrand">文字档 · 按钮/链接</label><span class="cr" id="crBrand"></span>
+      <div class="ctl"><input type="color" id="ccBrand" /><code id="vBrand"></code></div>
+    </div>
+    <div class="tuner-row">
+      <label for="ccFill">填充档 · FAB/进度</label><span class="cr" id="crFill"></span>
+      <div class="ctl"><input type="color" id="ccFill" /><code id="vFill"></code></div>
+    </div>
+    <div class="tuner-row">
+      <label for="ccStrong">填充悬停</label><span class="cr" id="crStrong"></span>
+      <div class="ctl"><input type="color" id="ccStrong" /><code id="vStrong"></code></div>
+    </div>
+    <div class="tuner-row">
+      <label for="ccSoft">品牌浅底 · 选中</label><span class="cr" id="crSoft"></span>
+      <div class="ctl"><input type="color" id="ccSoft" /><code id="vSoft"></code></div>
+    </div>
+    <div class="tuner-row">
+      <label for="ccTrack">开关轨道</label><span class="cr" id="crTrack"></span>
+      <div class="ctl"><input type="color" id="ccTrack" /><code id="vTrack"></code></div>
+    </div>
+    <div class="tuner-presets" id="presets">
+      <button class="chip" type="button" data-preset="settled">定案</button>
+      <button class="chip" type="button" data-preset="deep">更深夜蓝</button>
+      <button class="chip" type="button" data-preset="navy">藏蓝</button>
+      <button class="chip" type="button" data-preset="official">官网蓝</button>
+    </div>
+    <div class="tuner-hint">改完把最终 hex 告诉我，写入 tokens。刷新会保留本次调整。</div>
+    <div class="tuner-actions">
+      <button class="btn btn--sm tone-plain" type="button" id="tunerReset">重置定案色</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

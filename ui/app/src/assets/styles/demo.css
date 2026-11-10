@@ -1,0 +1,24 @@
+/* =========================================================
+   ClipShare · demo.css — 演示页辅助类（自旧评审页 tokens-preview 平移）
+   依赖 tokens.css + base.css。仅演示/评审用途，真实页面不引用。
+   ========================================================= */
+
+/* 演示行：横向排布可换行 */
+.demo-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+
+/* 尺寸标注（Large · 36 等） */
+.size-label { font-size: var(--fs-100); color: var(--muted); margin: var(--sp-3) 0 var(--sp-1); }
+.size-label:first-child { margin-top: 0; }
+
+/* 骨架卡片（列表行同构） */
+.skel-card { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
+.skel-card .col { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); }
+
+/* 迷你演示窗：浮层在真实客户端窗口容器中的载体 */
+.demo-win-wrap { display: flex; justify-content: center; padding: var(--sp-4); background: var(--surface-2); border-radius: var(--r); }
+.demo-win-wrap .window { box-shadow: var(--shadow-pop); }
+
+/* 迷你窗内小节标题 */
+.mini-sec { margin-bottom: var(--sp-5); }
+.mini-sec:last-child { margin-bottom: 0; }
+.mini-sec > h4 { font-size: var(--fs-200); font-weight: var(--fw-semibold); color: var(--muted); margin-bottom: var(--sp-2); }

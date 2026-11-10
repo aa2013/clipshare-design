@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useToast } from '../../composables/useToast';
+
+/* M3 开关：44×24 轨道 + 20px 圆钮；asyncMs>0 时圆钮内播不确定 chase 进度弧，
+   完成后才提交目标态；失败轨道闪红并还原——语义与静态版/Flutter 版一致。 */
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean;
+    /** 异步耗时 ms；0 表示立即切换 */
+    asyncMs?: number;
+    /** 演示失败：轨道闪红、状态还原 */
+    fail?: boolean;
+    disabled?: boolean;
+  }>(),
+  { asyncMs: 0, fail: false, disabled: false },
+);
+
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
+
+const SWITCH_ERROR_RESET = 600;
+
+const { t } = useI18n();
+const { toast } = useToast();
+const loading = ref(false);
+const error = ref(false);
+
+function onClick(event: MouseEvent): void {
+  event.preventDefault(); /* 状态由组件接管，等异步完成再提交 */
+  if (props.disabled || loading.value) return;
+  const target = !props.modelValue;
+  if (!props.asyncMs) {
+    emit('update:modelValue', target);
+    return;
+  }
+  loading.value = true;
+  window.setTimeout(() => {
+    loading.value = false;
+    if (props.fail) {
+      error.value = true;
+      window.setTimeout(() => {
+        error.value = false;
+      }, SWITCH_ERROR_RESET);
+      toast(t('component.switch.fail'), 'err');
+    } else {
+      emit('update:modelValue', target);
+      toast(target ? t('component.switch.on') : t('component.switch.off'), 'ok');
+    }
+  }, props.asyncMs);
+}
+</script>
+
+<template>
+  <label class="switch" :class="{ 'is-loading': loading, 'is-error': error }">
+    <input type="checkbox" :checked="modelValue" :disabled="disabled" @click="onClick" />
+    <i aria-hidden="true"></i>
+    <span class="spinner" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <circle
+          cx="12" cy="12" r="9" pathLength="100"
+          fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"
+        />
+      </svg>
+    </span>
+  </label>
+</template>

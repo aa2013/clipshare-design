@@ -1,0 +1,41 @@
+import type { App } from 'vue';
+
+/* 全站水波纹：document 级委托，与静态版 app.js 逐行同义。
+   宿主清单与 app.js RIPPLE_HOSTS 保持一致——新增可点击组件时补进这里即可。 */
+const RIPPLE_HOSTS =
+  '.btn, .icon-btn, .fab, .switch, .nav-item, .rail-item, .chip:not(.chip--static), ' +
+  '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, [data-ripple]';
+
+/** 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
+function spawnRipple(host: Element, x: number, y: number): void {
+  const rect = host.getBoundingClientRect();
+  const span = document.createElement('span');
+  span.className = 'ripple';
+  const far = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y));
+  const d = far * 2;
+  span.style.width = span.style.height = `${d}px`;
+  span.style.left = `${x - d / 2}px`;
+  span.style.top = `${y - d / 2}px`;
+  host.appendChild(span);
+  span.addEventListener('animationend', () => span.remove());
+}
+
+function onPointerDown(event: PointerEvent): void {
+  const host = (event.target as Element | null)?.closest?.(RIPPLE_HOSTS);
+  if (!host || (host as HTMLButtonElement).disabled) return;
+  const rect = host.getBoundingClientRect();
+  spawnRipple(host, event.clientX - rect.left, event.clientY - rect.top);
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const host = (event.target as Element | null)?.closest?.(RIPPLE_HOSTS);
+  if (!host || (host as HTMLButtonElement).disabled) return;
+  const rect = host.getBoundingClientRect();
+  spawnRipple(host, rect.width / 2, rect.height / 2);
+}
+
+export function ripplePlugin(_app: App): void {
+  document.addEventListener('pointerdown', onPointerDown);
+  document.addEventListener('keydown', onKeyDown);
+}
