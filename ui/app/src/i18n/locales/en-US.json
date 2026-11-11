@@ -345,58 +345,21 @@
   },
   "sidebar": {
     "page": {
-      "desc": "Desktop sidebar: brand row, sync progress and the quick bar are pinned at the top; rules, devices and settings sit at the bottom. Online devices and transfer progress live in the status bar under the main area.",
-      "note": "The window is shown at its native 1000×600 size and is fully interactive: open the QR dialog for scan-to-connect and local IPs, collapse or expand the quick bar, manage its colours and order, and watch the status bar follow the transfer queue. Every number is real state, not a static mock."
+      "desc": "Desktop shell: window bar + left sidebar + status bar under the main area. The content area is intentionally left empty for now.",
+      "note": "The window is shown at its native 1000×600 size and is fully interactive: open the QR dialog for scan-to-connect and local IPs, collapse or expand the quick bar, and manage its colours and order."
     },
     "sync": {
       "label": "Syncing",
       "pending": "{n} pending",
       "done": "All synced"
     },
-    "main": {
-      "count": "{n} items · newest first"
-    },
     "action": {
-      "done": "Opened in the matching page"
+      "open": "Opened in the matching page"
     },
     "tags": {
+      "work": "work",
+      "link": "link",
       "fav": "Saved"
-    },
-    "device": {
-      "d1": "Pixel 9",
-      "d2": "Kite's MacBook",
-      "d3": "Workstation",
-      "d4": "iPad Air"
-    },
-    "size": {
-      "chars42": "42 chars",
-      "chars128": "128 chars",
-      "kb520": "520 KB",
-      "mb184": "18.4 MB"
-    },
-    "meta": {
-      "min3": "{device} · 3 min ago · {size}",
-      "min12": "{device} · 12 min ago · {size}",
-      "hour1": "{device} · 1 hr ago · {size}",
-      "hour3": "{device} · 3 hrs ago · {size}",
-      "abs": "{device} · 2026-11-10 09:41:20 · {size}",
-      "clock": "{device} · {time} · {size}"
-    },
-    "clip": {
-      "text": {
-        "t1": "Meeting notes: review next Wednesday, share conclusions afterwards",
-        "t2": "clipshare.coclyun.top/zh-CN/ — site link, forward later",
-        "t5": "Code 482913, valid for 5 minutes"
-      },
-      "image": {
-        "t3": "screenshot-20261111-1412.png"
-      },
-      "file": {
-        "t4": "quarterly-review.pptx"
-      },
-      "sms": {
-        "t5": "SMS 1069****: your verification code is 482913"
-      }
     },
     "side": {
       "qr": {
@@ -420,10 +383,6 @@
         "rules": "Rules",
         "devices": "Devices",
         "settings": "Settings"
-      },
-      "main": {
-        "tagged": "{tag} · {n} items",
-        "empty": "No items with this tag yet"
       },
       "manage": {
         "title": "Manage quick bar",

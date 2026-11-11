@@ -46,97 +46,16 @@
 /* 窗口是本页主体：保持原生尺寸，不随舞台收缩 */
 .sb-window {
   flex: none;
+  /* 色块专用的中间明度档：语义色本身偏暗（warning 近黑褐），直接做 10px 方块会发闷；
+     只作用于快捷栏色块，不改 tokens.css 里承担文字对比度的语义色。
+     定义在窗口作用域而非侧栏，弹窗里的色块才取得到值。 */
+  --sb-d-info: #2E86C8;
+  --sb-d-success: #3F9E6A;
+  --sb-d-warning: #D9A03A;
+  --sb-d-danger: #D2635D;
 }
 
-/* ---------- 双行数据卡（侧栏专属：比 .row 多一行元信息，高度固定） ---------- */
-.clip-card {
-  position: relative;
-  overflow: hidden;
-  flex: none;
-  display: flex;
-  gap: var(--sp-2);
-  padding: var(--sp-2);
-  border-radius: var(--r);
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
-}
-.clip-card:hover {
-  background: var(--state-hover);
-}
-.clip-card.is-on {
-  background: var(--brand-soft);
-}
-.clip-card .app-ico {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-sm);
-}
-.clip-card .app-ico .icon {
-  width: 14px;
-  height: 14px;
-}
-.clip-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.clip-line {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-.clip-text {
-  min-width: 0;
-  flex: 1;
-  font-size: var(--fs-200);
-  color: var(--ink);
-  line-height: var(--lh-snug);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.clip-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  font-size: var(--fs-100);
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-}
-.clip-meta .sep {
-  color: var(--faint);
-}
-.clip-meta .ellipsis {
-  min-width: 0;
-}
-/* 卡内操作：常态隐藏，hover / 焦点 / 选中才出现 */
-.clip-acts {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  opacity: 0;
-  transition: opacity var(--dur-micro) var(--ease);
-}
-.clip-card:hover .clip-acts,
-.clip-card:focus-within .clip-acts,
-.clip-card.is-on .clip-acts {
-  opacity: 1;
-}
-
-/* 小图占位（图片类剪贴板内容，无真实截图） */
-.clip-thumb {
-  width: 40px;
-  height: 28px;
-  flex: none;
-  border-radius: var(--r-sm);
-  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-  opacity: 0.55;
-}
+/* ---------- 侧栏结构 ---------- */
 
 /* =========================================================
    变体 I · 扫码头 + 快捷栏
@@ -146,14 +65,12 @@
    ========================================================= */
 .sb-d {
   width: 240px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: var(--sp-3) var(--sp-2) var(--sp-2);
   gap: var(--sp-3);
-  /* 色块专用的中间明度档：语义色本身偏暗（warning 近黑褐），直接做 10px 方块会发闷；
-     只作用于快捷栏色块，不改 tokens.css 里承担文字对比度的语义色 */
-  --sb-d-info: #2E86C8;
-  --sb-d-success: #3F9E6A;
-  --sb-d-warning: #D9A03A;
-  --sb-d-danger: #D2635D;
+  background: var(--surface-2);
 }
 
 /* 品牌行：22 图标 + 名称，二维码键贴右（32 命中区，与顶栏图标同档） */
@@ -438,26 +355,18 @@
   flex: none;
 }
 
-/* 主区外壳：内容 + 底部状态条竖排（状态条横跨主区，不含侧栏） */.sb-d-shell {
+/* 主区外壳：空内容区 + 底部状态条竖排（状态条横跨主区，不含侧栏） */
+.sb-d-shell {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
+/* 内容区已整体移除：只保留占位与底色，后续按页面往里填 */
 .sb-d-main {
   padding: var(--sp-4) var(--sp-5);
   gap: var(--sp-2);
-}
-.sb-d-main .clip-card {
-  background: var(--surface);
-}
-.sb-d-main .clip-card:hover {
-  background: var(--brand-softer);
-}
-.sb-d-empty {
-  margin-top: var(--sp-6);
-  font-size: var(--fs-200);
-  text-align: center;
+  background: var(--bg);
 }
 
 /* 状态条：左「在线 N 台」，右「N 个传输任务 + 传输进度」，两端 space-between */

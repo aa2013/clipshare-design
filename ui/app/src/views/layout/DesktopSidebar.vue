@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import CDialog from '../../components/cs/CDialog.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import CXferBar from '../../components/cs/CXferBar.vue';
-import ClipCard from './ClipCard.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
-import { useSidebarLabels } from './useSidebarLabels';
-import { CLIPS, SIDEBAR_COUNTS, quickAllLabel, type ClipItem } from './sidebarData';
+import { SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
 
-/* 桌面端侧栏，自上而下五段：
+/* 桌面端外壳（空壳）：只保留窗口顶栏、侧栏、主区底部状态条。
+   主区内容区已整体移除，留空位等待后续按页面填充。
+   侧栏自上而下五段：
    1 品牌行：图标 + 名称，行尾二维码键 → 弹窗给出扫码链接与本机各网卡 IP；
    2 同步进度：同步中 + 百分比，进度轨下方给出「已完成 / 总数」，百分比由两者算出；
    3 快捷栏：可折叠，标题左侧图标、右侧折叠键，条目左侧色块、右侧不挂计数；
@@ -23,7 +24,7 @@ import { CLIPS, SIDEBAR_COUNTS, quickAllLabel, type ClipItem } from './sidebarDa
 /** 快捷栏条目键：'all' 固定首位，其余为标签（无计数） */
 type QuickKey = 'all' | 'work' | 'link' | 'fav';
 
-/** 条目色块：'all' 恒为品牌色且不可改；其余走 csidebar.css 为色块定义的中间明度档 */
+/** 条目色块：'all' 恒为品牌色且不可改；其余走 sidebar.css 为色块定义的中间明度档 */
 type QuickTone = 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
 interface QuickItem {
@@ -40,6 +41,14 @@ const QUICK_MAX = 3;
 /** 改色时的轮转顺序 */
 const TONE_ORDER: ReadonlyArray<QuickTone> = ['info', 'success', 'warning', 'danger', 'brand'];
 
+/** 快捷栏条目的文案键：标签名在侧栏内自成一组，不跨页面借用组件库键 */
+const QUICK_LABEL_KEY: Record<QuickKey, string> = {
+  all: 'sidebar.side.quick.all',
+  work: 'sidebar.tags.work',
+  link: 'sidebar.tags.link',
+  fav: 'sidebar.tags.fav',
+};
+
 /** 演示用网卡清单：只示意「多网卡 + 各自 IPv4」，不做真实探测 */
 const NICS: ReadonlyArray<{ key: string; ip: string }> = [
   { key: 'lan', ip: '192.168.1.24' },
@@ -49,17 +58,25 @@ const NICS: ReadonlyArray<{ key: string; ip: string }> = [
 /** 二维码点阵边长（11×11，示意用，不引入编码库） */
 const QR_SIDE = 11;
 
+/** 演示用传输进度（底栏进度条） */
+const XFER_VALUE = 61;
+
 const HOST_ID = 'desktop-sidebar';
 
-const { t, clipText, clipMeta, tagLabel } = useSidebarLabels();
+const { t } = useI18n();
 const { dark, toggle } = useTheme();
 const { toast } = useToast(HOST_ID);
 
-/** 同步进度：百分比 = 已完成 / 总数（用户口径） */
+/** 同步进度：百分比 = 已完成 / 总数 */
 const syncDone = ref(SIDEBAR_COUNTS.history * 10 + 8);
 const syncTotal = ref(syncDone.value + 12);
 const syncPercent = computed(() => Math.round((syncDone.value / syncTotal.value) * 100));
 const syncLeft = computed(() => syncTotal.value - syncDone.value);
+const sync = computed<SidebarSync>(() => ({
+  done: syncDone.value,
+  pending: syncLeft.value,
+  percent: syncPercent.value,
+}));
 
 /** 快捷栏：选中项 + 折叠态 + 条目（顺序即展示顺序，拖拽排序直接改这个数组） */
 const quickActive = ref<QuickKey>('all');
@@ -82,33 +99,20 @@ const full = computed(() => managed.value.length >= QUICK_MAX);
 
 const qrOpen = ref(false);
 const manageOpen = ref(false);
-const pickedId = ref(CLIPS[0].id);
 
 /** 拖拽排序：from 为起点下标，to 为当前落点下标（都相对 managed 段） */
 const dragFrom = ref<number | null>(null);
 const dragTo = ref<number | null>(null);
 
-/** 快捷栏条目展示名：'all' 用短名「全部」，其余走标签文案 */
+/** 快捷栏条目展示名 */
 function quickLabel(key: QuickKey): string {
-  return key === 'all' ? quickAllLabel(t) : tagLabel(key);
+  return t(QUICK_LABEL_KEY[key]);
 }
 
 /** 色块取色：品牌色用填充档，其余用色块专用的中间明度档 */
 function toneVar(tone: QuickTone): string {
   return tone === 'brand' ? 'var(--brand-fill)' : `var(--sb-d-${tone})`;
 }
-
-/** 主区列表：快捷栏选中「全部」时不过滤，选中标签时按 tags 过滤 */
-const list = computed<ReadonlyArray<ClipItem>>(() =>
-  quickActive.value === 'all' ? CLIPS : CLIPS.filter((clip) => clip.tags.includes(quickActive.value)),
-);
-
-/** 当前筛选说明（主区标题右侧）：全部时给条数，标签时给标签名 */
-const listCaption = computed(() =>
-  quickActive.value === 'all'
-    ? t('sidebar.main.count', { n: list.value.length })
-    : t('sidebar.side.main.tagged', { tag: quickLabel(quickActive.value), n: list.value.length }),
-);
 
 /** 改色：按语义色轮转，立即反映到侧栏色块 */
 function cycleTone(item: QuickItem): void {
@@ -152,10 +156,6 @@ function onDrop(): void {
   quickItems.value = [quickItems.value[0], ...rest];
 }
 
-function onCopy(): void {
-  toast(t('common.copied'), 'ok');
-}
-
 /** 扫码弹窗里的连接串：只作示意，指向本机中转端口 */
 const connectUri = 'clipshare://connect?ip=192.168.1.24&port=5279';
 
@@ -164,15 +164,8 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
 </script>
 
 <template>
-  <DesktopWindow
-    :host-id="HOST_ID"
-    :sync="{ done: syncDone, pending: syncLeft, percent: syncPercent }"
-    :fab-label="t('component.mini.new')"
-    fab-offset="62px"
-    win-class="sb-d-window"
-    @new="toast(t('sidebar.action.done'), 'ok')"
-  >
-    <!-- 标题栏尾部：主题切换（与组件库演示窗同款图标钮），替代原来的同步待办文案 -->
+  <DesktopWindow :host-id="HOST_ID" :sync="sync" win-class="sb-d-window">
+    <!-- 标题栏尾部：主题切换（与组件库演示窗同款图标钮） -->
     <template #bar-end>
       <button
         class="icon-btn icon-btn--sm"
@@ -195,7 +188,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
         </button>
       </header>
 
-      <!-- 2 同步进度：毛玻璃胶囊，轨下给已完成 / 总数 -->
+      <!-- 2 同步进度：进度轨下方给已完成 / 总数 -->
       <div class="sb-d-sync">
         <div class="sb-d-sync-top">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-cloud_sync" /></svg>
@@ -257,43 +250,24 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
 
       <!-- 5 侧栏底部固定：三个入口；在线设备与传输任务在主区状态条里 -->
       <footer class="sb-d-foot">
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.done'), 'ok')">
+        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
           <svg class="icon" aria-hidden="true"><use href="#i-rule" /></svg>
           <span>{{ t('sidebar.side.foot.rules') }}</span>
         </button>
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.done'), 'ok')">
+        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
           <svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg>
           <span>{{ t('sidebar.side.foot.devices') }}</span>
         </button>
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.done'), 'ok')">
+        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
           <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>
           <span>{{ t('sidebar.side.foot.settings') }}</span>
         </button>
       </footer>
     </aside>
 
-    <!-- 主区 + 底部状态条：状态条横跨主区，不含侧栏 -->
+    <!-- 主区空壳：内容区已移除，只保留底部状态条 -->
     <div class="sb-d-shell">
-      <main class="main sb-d-main">
-        <div class="sb-main-head sb-main-head--flush">
-          <h4>{{ t('component.rail.history') }}</h4>
-          <span class="spacer"></span>
-          <span class="muted">{{ listCaption }}</span>
-        </div>
-        <ClipCard
-          v-for="item in list"
-          :key="item.id"
-          :item="item"
-          :meta="clipMeta(item)"
-          :text="clipText(item)"
-          :tags="item.tags.map((tag) => tagLabel(tag))"
-          :active="item.id === pickedId"
-          copyable
-          @select="pickedId = item.id"
-          @copy="onCopy"
-        />
-        <p v-if="!list.length" class="sb-d-empty muted">{{ t('sidebar.side.main.empty') }}</p>
-      </main>
+      <main class="main sb-d-main"></main>
 
       <!-- 状态条：左「在线 N 台」，右「N 个传输任务 + 传输进度」，两端 space-between；
            没有传输任务时右侧整段不渲染，也不留进度条 -->
@@ -305,7 +279,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
         <span v-if="SIDEBAR_COUNTS.files > 0" class="sb-d-status-xfer">
           <span class="sb-d-status-tasks">{{ t('sidebar.side.status.transfer', { n: SIDEBAR_COUNTS.files }) }}</span>
           <span class="sb-d-status-bar">
-            <CXferBar :value="61" :left="t('component.xferBar.left1')" :right="t('component.xferBar.right1')" />
+            <CXferBar :value="XFER_VALUE" :left="t('component.xferBar.left1')" :right="t('component.xferBar.right1')" />
           </span>
         </span>
       </footer>
@@ -350,41 +324,43 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
 
     <!-- 管理快捷栏弹窗：只列可配置项，「全部」不进列表（它固定在侧栏首位） -->
     <CDialog v-model:open="manageOpen" :title="t('sidebar.side.manage.title')" :message="t('sidebar.side.manage.desc')">
-      <div class="sb-d-manage-body">
-        <div class="sb-d-manage-list">
-          <div
-            v-for="(item, index) in managed"
-            :key="item.key"
-            class="sb-d-manage-row"
-            :class="{ 'is-drag': dragFrom === index }"
-            draggable="true"
-            @dragstart="onDragStart(index)"
-            @dragover.prevent="onDragOver(index)"
-            @drop="onDrop"
-            @dragend="onDrop"
-          >
-            <svg class="icon icon-sm sb-d-grip" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
-            <button class="sb-d-swatch-btn" type="button" :aria-label="t('sidebar.side.manage.color')" @click="cycleTone(item)">
-              <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
-            </button>
-            <span class="sb-d-manage-name">{{ quickLabel(item.key) }}</span>
-            <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('sidebar.side.manage.remove')" @click="removeQuick(item.key)">
-              <svg class="icon icon-sm"><use href="#i-close" /></svg>
-            </button>
+      <template #body>
+        <div class="sb-d-manage-body">
+          <div class="sb-d-manage-list">
+            <div
+              v-for="(item, index) in managed"
+              :key="item.key"
+              class="sb-d-manage-row"
+              :class="{ 'is-drag': dragFrom === index }"
+              draggable="true"
+              @dragstart="onDragStart(index)"
+              @dragover.prevent="onDragOver(index)"
+              @drop="onDrop"
+              @dragend="onDrop"
+            >
+              <svg class="icon icon-sm sb-d-grip" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
+              <button class="sb-d-swatch-btn" type="button" :aria-label="t('sidebar.side.manage.color')" @click="cycleTone(item)">
+                <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
+              </button>
+              <span class="sb-d-manage-name">{{ quickLabel(item.key) }}</span>
+              <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('sidebar.side.manage.remove')" @click="removeQuick(item.key)">
+                <svg class="icon icon-sm"><use href="#i-close" /></svg>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div class="sb-d-manage-add">
-          <span class="muted">{{ t('sidebar.side.manage.add') }}</span>
-          <div class="sb-d-chips">
-            <button v-for="key in addable" :key="key" class="chip" type="button" @click="addQuick(key)">
-              <svg class="icon icon-sm"><use href="#i-add" /></svg>
-              {{ tagLabel(key) }}
-            </button>
-            <span v-if="!addable.length" class="muted">{{ t('sidebar.side.manage.none') }}</span>
+          <div class="sb-d-manage-add">
+            <span class="muted">{{ t('sidebar.side.manage.add') }}</span>
+            <div class="sb-d-chips">
+              <button v-for="key in addable" :key="key" class="chip" type="button" @click="addQuick(key)">
+                <svg class="icon icon-sm"><use href="#i-add" /></svg>
+                {{ quickLabel(key) }}
+              </button>
+              <span v-if="!addable.length" class="muted">{{ t('sidebar.side.manage.none') }}</span>
+            </div>
           </div>
         </div>
-      </div>
+      </template>
       <button class="btn" type="button" @click="manageOpen = false">{{ t('common.confirm') }}</button>
     </CDialog>
   </DesktopWindow>
