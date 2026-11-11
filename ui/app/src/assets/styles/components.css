@@ -254,7 +254,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .tab.is-on { color: var(--brand); font-weight: var(--fw-medium); }
 /* 滑动指示器：从旧激活项滑到新激活项，350ms（--dur-indicator） */
 .cs-thumb {
-  position: absolute; z-index: 0; border-radius: var(--r-sm); pointer-events: none;
+  position: absolute; left: 0; z-index: 0; border-radius: var(--r-sm); pointer-events: none;
   opacity: 0;
 }
 .cs-thumb.is-anim {
