@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { LOCALES, setLocale } from './i18n';
+import { LOCALES, setLocale, type AppLocale } from './i18n';
 import { useTheme } from './composables/useTheme';
 import ColorTuner from './components/tools/ColorTuner.vue';
+import CSelect from './components/cs/CSelect.vue';
 
 const { t, locale } = useI18n();
 const { dark, toggle } = useTheme();
@@ -28,19 +29,14 @@ const { dark, toggle } = useTheme();
       </svg>
       <span>{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
     </button>
-    <div class="app-locale" role="group" :aria-label="t('locale.label')">
-      <button
-        v-for="l in LOCALES"
-        :key="l.value"
-        class="locale-btn"
-        :class="{ 'is-on': locale === l.value }"
-        type="button"
-        :aria-pressed="locale === l.value"
-        @click="setLocale(l.value)"
-      >
-        {{ l.label }}
-      </button>
-    </div>
+    <!-- 语言切换：复用 CSelect 下拉（自绘按钮对方案弃用） -->
+    <CSelect
+      class="app-locale"
+      :model-value="locale"
+      :options="LOCALES"
+      :aria-label="t('locale.label')"
+      @update:model-value="setLocale($event as AppLocale)"
+    />
   </header>
   <RouterView />
   <!-- 品牌调色盘：评审工具，全页面右上角悬浮 -->
@@ -129,29 +125,12 @@ const { dark, toggle } = useTheme();
   background: var(--surface-3);
   color: var(--brand);
 }
-/* 语言切换：文本按钮对（内嵌浏览器原生 select 弹层不可靠，改用自绘按钮） */
+/* 语言切换下拉：收窄 CSelect 触发器，与顶栏文本钮体量一致 */
 .app-locale {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--surface-2);
-  border-radius: var(--r);
+  min-width: 0;
 }
-.locale-btn {
-  border-radius: var(--r-sm);
-  padding: 2px var(--sp-2);
-  color: var(--ink-2);
-  font-size: var(--fs-100);
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
-}
-.locale-btn:hover {
-  color: var(--brand);
-  background: var(--surface-3);
-}
-.locale-btn.is-on {
-  color: var(--brand);
-  background: var(--surface);
-  font-weight: var(--fw-semibold);
+.app-locale :deep(.cselect-trigger) {
+  min-width: 0;
+  padding: 0 var(--sp-2);
 }
 </style>

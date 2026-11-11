@@ -129,7 +129,9 @@ function usePreset(name: string): void {
 
 <style scoped>
 .tuner {
-  position: fixed; right: 20px; top: 76px; z-index: 999; width: 252px;
+  /* 评审工具浮于普通内容之上，但让位于顶栏（z-nav=20）及其内部的语言下拉浮层；
+     CSelect 面板渲染在顶栏层叠上下文内，调色盘必须低于顶栏整体才能被下拉盖住 */
+  position: fixed; right: 20px; top: 76px; z-index: calc(var(--z-nav) - 1); width: 252px;
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
