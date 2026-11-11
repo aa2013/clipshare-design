@@ -12,8 +12,10 @@ const { dark, toggle } = useTheme();
   <header class="app-top">
     <div class="app-brand">
       <span class="app-logo" aria-hidden="true"></span>
-      <b>{{ t('app.title') }}</b>
-      <span class="app-sub">{{ t('app.subtitle') }}</span>
+      <div class="app-brand-text">
+        <b>{{ t('app.title') }}</b>
+        <span class="app-sub">{{ t('app.subtitle') }}</span>
+      </div>
     </div>
     <nav class="app-nav">
       <RouterLink to="/design-system">{{ t('nav.designSystem') }}</RouterLink>
@@ -47,14 +49,15 @@ const { dark, toggle } = useTheme();
 
 <style scoped>
 .app-top {
-  --app-header-h: 45px; /* 自声明实际高度，供页面把内容区撑到视口剩余高度 */
+  --app-header-h: 60px; /* 自声明实际高度，供页面把内容区撑到视口剩余高度 */
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  padding: var(--sp-2) var(--sp-5);
+  /* 纵向 sp-3 使总高与评审页 pv-top（h1 自带 UA margin 撑高）一致，约 60px */
+  padding: var(--sp-3) var(--sp-6);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -65,17 +68,27 @@ const { dark, toggle } = useTheme();
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: var(--fs-300);
 }
 .app-logo {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  flex: none;
   border-radius: var(--r-sm);
   background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+}
+/* 双行品牌区：大标题 + 副行，与评审页 pv-top 顶栏同构 */
+.app-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-400);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
 }
 .app-sub {
   color: var(--muted);
   font-size: var(--fs-100);
+  font-weight: var(--fw-medium);
 }
 .app-nav {
   margin-left: auto;
