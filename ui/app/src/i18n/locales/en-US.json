@@ -7,7 +7,8 @@
     "home": "Home",
     "designSystem": "Design System",
     "components": "Components",
-    "layout": "Shell Variants"
+    "layout": "Layout",
+    "pages": "Pages"
   },
   "home": {
     "desc": "Design prototype for the cross-platform clipboard sync app: tokens, component library and pages, bilingual.",
@@ -433,5 +434,28 @@
     "label": "Frame background",
     "clear": "Clear frame background",
     "restore": "Restore frame background"
+  },
+  "pagesPage": {
+    "desc": "Business page prototypes: switch pages from the sidebar, swap content in the main area. Everything inside the window is real state.",
+    "note": "Click Rules / Devices / Settings at the bottom of the sidebar, or a quick-bar entry above, and the main area follows. Each page is a placeholder for now and will be filled in one by one."
+  },
+  "pages": {
+    "placeholder": "Content coming soon",
+    "history": {
+      "title": "History",
+      "desc": "Clipboard history: search, filters, list and detail"
+    },
+    "rules": {
+      "title": "Rules",
+      "desc": "Regex / Lua rules: triggers and actions"
+    },
+    "devices": {
+      "title": "Devices",
+      "desc": "Online devices, pairing and sync protocol"
+    },
+    "settings": {
+      "title": "Settings",
+      "desc": "Sync, appearance, shortcuts and account"
+    }
   }
 }

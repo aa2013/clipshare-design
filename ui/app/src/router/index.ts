@@ -24,5 +24,11 @@ export const router = createRouter({
       name: 'layout',
       component: () => import('@/views/LayoutView.vue'),
     },
+    /* 页面原型：侧栏切页 + 主区换内容，后续各业务页面在此逐个填充 */
+    {
+      path: '/pages',
+      name: 'pages',
+      component: () => import('@/views/PagesView.vue'),
+    },
   ],
 });

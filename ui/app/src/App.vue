@@ -53,6 +53,10 @@ onBeforeUnmount(() => {
         <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
         {{ t('nav.layout') }}
       </RouterLink>
+      <RouterLink to="/pages">
+        <svg class="icon" aria-hidden="true"><use href="#i-description" /></svg>
+        {{ t('nav.pages') }}
+      </RouterLink>
     </nav>
     <div class="app-side">
       <button class="theme-btn" type="button" @click="toggle">

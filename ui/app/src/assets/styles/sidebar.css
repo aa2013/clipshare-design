@@ -318,6 +318,16 @@ html.win-chrome-clear .sb-d {
 .sb-d-foot-item:hover .icon {
   color: var(--brand);
 }
+/* 当前页：与快捷栏选中态同一套语言（品牌淡底 + 品牌字），
+   图标一并转品牌色，避免「文字亮了图标还灰着」 */
+.sb-d-foot-item.is-on {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: var(--fw-medium);
+}
+.sb-d-foot-item.is-on .icon {
+  color: var(--brand);
+}
 
 /* 标题栏不放同步待办文案（同步进度已在侧栏胶囊里）；
    右侧只留品牌行的窗口外观动作（背景 / 主题切换），不贴行尾——贴边会被调色盘挡住 */

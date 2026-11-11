@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CDialog from '../../components/cs/CDialog.vue';
 import CDeviceTag from '../../components/cs/CDeviceTag.vue';
@@ -10,6 +10,12 @@ import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
 import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
+
+/** 主区当前页面：历史（快捷栏）与三个底部入口共用同一枚举 */
+export type SidebarPage = 'history' | 'rules' | 'devices' | 'settings';
+
+const props = withDefaults(defineProps<{ page?: SidebarPage }>(), { page: 'history' });
+const emit = defineEmits<{ 'update:page': [value: SidebarPage] }>();
 
 /* 桌面端外壳（空壳）：只保留窗口顶栏、侧栏、主区底部状态条。
    主区内容区已整体移除，留空位等待后续按页面填充。
@@ -167,8 +173,8 @@ const { t } = useI18n();
 const { dark, toggle } = useTheme();
 const { toast } = useToast(HOST_ID);
 
-/** 快捷栏：选中项 + 折叠态 + 条目（顺序即展示顺序，拖拽排序直接改这个数组） */
-const quickActive = ref<QuickKey>('all');
+/** 快捷栏：折叠态 + 条目（顺序即展示顺序，拖拽排序直接改这个数组）。
+   选中项由父级的 page 决定：快捷栏选中时 page 固定为 history，标签作为筛选条件。 */
 const quickOpen = ref(true);
 const quickItems = ref<QuickItem[]>([
   { key: 'all', tone: 'brand' },
@@ -176,6 +182,36 @@ const quickItems = ref<QuickItem[]>([
   { key: 'link', tone: 'success' },
   { key: 'fav', tone: 'warning' },
 ]);
+
+/** 当前快捷栏选中项：只在 history 页有意义，切到其他页时保留上次筛选 */
+const quickActive = ref<QuickKey>('all');
+
+/** 侧栏底部三入口：与 SidebarPage 一一对应 */
+const FOOT_ITEMS: ReadonlyArray<{ key: Exclude<SidebarPage, 'history'>; icon: string; labelKey: string }> = [
+  { key: 'rules', icon: 'rule', labelKey: 'sidebar.side.foot.rules' },
+  { key: 'devices', icon: 'devices', labelKey: 'sidebar.side.foot.devices' },
+  { key: 'settings', icon: 'settings', labelKey: 'sidebar.side.foot.settings' },
+];
+
+/** 切页：写回父级；快捷栏回到 history */
+function goPage(key: SidebarPage): void {
+  if (key !== 'history') quickActive.value = 'all';
+  emit('update:page', key);
+}
+
+/** 点快捷栏：选中即切回 history，标签作为筛选条件 */
+function pickQuick(key: QuickKey): void {
+  quickActive.value = key;
+  if (props.page !== 'history') emit('update:page', 'history');
+}
+
+/* 父级把 page 改到非 history 时清掉快捷栏高亮，避免「规则管理」页还亮着「全部」 */
+watch(
+  () => props.page,
+  (value) => {
+    if (value !== 'history') quickActive.value = 'all';
+  },
+);
 
 /** 「全部」之外、可在管理弹窗里配置的条目 */
 const managed = computed(() => quickItems.value.filter((item) => item.key !== 'all'));
@@ -298,9 +334,9 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   v-for="item in quickItems"
                   :key="item.key"
                   class="sb-d-item"
-                  :class="{ 'is-on': quickActive === item.key }"
+                  :class="{ 'is-on': props.page === 'history' && quickActive === item.key }"
                   type="button"
-                  @click="quickActive = item.key"
+                  @click="pickQuick(item.key)"
                 >
                   <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
                   <span class="sb-d-item-name">{{ quickLabel(item.key) }}</span>
@@ -321,26 +357,28 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
         <div class="sb-d-blank" aria-hidden="true"></div>
       </div>
 
-      <!-- 5 侧栏底部固定：三个入口；在线设备与传输任务在主区状态条里 -->
+      <!-- 5 侧栏底部固定：三个入口，点击切换主区页面；当前页高亮 -->
       <footer class="sb-d-foot">
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
-          <svg class="icon" aria-hidden="true"><use href="#i-rule" /></svg>
-          <span>{{ t('sidebar.side.foot.rules') }}</span>
-        </button>
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
-          <svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg>
-          <span>{{ t('sidebar.side.foot.devices') }}</span>
-        </button>
-        <button class="sb-d-foot-item" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
-          <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>
-          <span>{{ t('sidebar.side.foot.settings') }}</span>
+        <button
+          v-for="item in FOOT_ITEMS"
+          :key="item.key"
+          class="sb-d-foot-item"
+          :class="{ 'is-on': props.page === item.key }"
+          type="button"
+          :aria-current="props.page === item.key ? 'page' : undefined"
+          @click="goPage(item.key)"
+        >
+          <svg class="icon" aria-hidden="true"><use :href="`#i-${item.icon}`" /></svg>
+          <span>{{ t(item.labelKey) }}</span>
         </button>
       </footer>
     </aside>
 
-    <!-- 主区空壳：内容区已移除，只保留底部状态条；渐变由窗口主体统一铺底 -->
+    <!-- 主区：页面内容由调用方按当前 page 传入；未传时留空壳 -->
     <div class="sb-d-shell">
-      <main class="main sb-d-main"></main>
+      <main class="main sb-d-main">
+        <slot name="page" :page="props.page" />
+      </main>
 
       <!-- 状态条：左在线设备（点击弹设备列表）｜同步（进行中）…… 右：传输状态 / 版本号。
            同步与传输各自是独立状态位，传输结束会先变「✓ 传输完成」再淡出，
