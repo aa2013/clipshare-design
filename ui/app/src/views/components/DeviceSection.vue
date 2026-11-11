@@ -28,25 +28,25 @@ const onlineCount = computed(() => DEVICES.length);
       <div class="demo-item">
         <span class="demo-label">{{ t('component.device.online') }}</span>
         <!-- 有设备：8px 圆角外框 + 图标 + 数量，点击展开清单 -->
-        <CPopover align="start" trigger-class="demo-device-trigger" panel-class="demo-device-panel">
+        <CPopover align="start" trigger-class="demo-device-trigger" panel-class="pop-devices-panel">
           <template #trigger>
             <CDeviceTag :count="onlineCount" />
           </template>
 
-          <div class="demo-devices">
-            <div class="demo-devices-head">{{ t('sidebar.devices.title') }}</div>
-            <div v-for="device in DEVICES" :key="device.key" class="demo-device">
-              <span class="app-ico demo-device-ico">
+          <div class="pop-devices">
+            <div class="pop-devices-head">{{ t('sidebar.devices.title') }}</div>
+            <div v-for="device in DEVICES" :key="device.key" class="pop-device">
+              <span class="app-ico pop-device-ico">
                 <svg class="icon" aria-hidden="true"><use :href="`#b-${device.platform}`" /></svg>
               </span>
-              <span class="demo-device-main">
+              <span class="pop-device-main">
                 <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                 <span class="muted">{{ t(device.protocol) }}</span>
               </span>
-              <span v-if="device.current" class="chip chip--static demo-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
+              <span v-if="device.current" class="chip chip--static pop-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
               <span v-else class="dot ok" aria-hidden="true"></span>
             </div>
-            <button class="demo-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
+            <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
               {{ t('sidebar.devices.manage') }}
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
             </button>
@@ -84,89 +84,5 @@ const onlineCount = computed(() => DEVICES.length);
 .demo-device-trigger.is-open {
   background: var(--brand-soft);
   border-radius: 8px;
-}
-/* 面板与列表都渲染在 CPopover 内部，是子组件的 DOM，
-   scoped 选择器不会命中——统一用 :deep() 穿透。
-   面板底色取 72% 面板色：品牌色图标压在 0.22 默认玻璃上会发花 */
-:deep(.demo-device-panel) {
-  background: color-mix(in srgb, var(--panel-bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-}
-:deep(.demo-devices) {
-  min-width: 232px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-:deep(.demo-devices-head) {
-  padding: var(--sp-1) var(--sp-2) var(--sp-2);
-  font-size: var(--fs-100);
-  font-weight: var(--fw-semibold);
-  color: var(--muted);
-}
-:deep(.demo-device) {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-sm);
-}
-:deep(.demo-device-ico) {
-  width: 24px;
-  height: 24px;
-}
-:deep(.demo-device-ico .icon) {
-  width: 14px;
-  height: 14px;
-}
-:deep(.demo-device-main) {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  line-height: var(--lh-snug);
-}
-:deep(.demo-device-main b) {
-  font-size: var(--fs-200);
-  font-weight: var(--fw-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-:deep(.demo-device-main .muted) {
-  font-size: var(--fs-100);
-}
-:deep(.demo-device-tag) {
-  flex: none;
-  height: 18px;
-  font-size: 10px;
-  padding: 0 var(--sp-1);
-}
-:deep(.demo-device .dot) {
-  flex: none;
-  width: 6px;
-  height: 6px;
-}
-:deep(.demo-devices-more) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  margin-top: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2) var(--sp-1);
-  border-top: 1px solid var(--line);
-  font-size: var(--fs-100);
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--dur-micro) var(--ease);
-}
-:deep(.demo-devices-more:hover) {
-  color: var(--brand);
-}
-:deep(.demo-devices-more .icon) {
-  width: 14px;
-  height: 14px;
 }
 </style>

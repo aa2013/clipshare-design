@@ -131,6 +131,12 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
 
 <style scoped>
 .history-card {
+  /* 点击反馈只用水波纹（design.md 1.3.1），不做底色变化；
+     relative + overflow hidden 是水波纹的宿主前提；
+     flex: none 防止在单列 flex 列表里被压缩（多列 grid 不存在此问题） */
+  position: relative;
+  overflow: hidden;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -141,12 +147,6 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   background: var(--surface);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease);
-}
-.history-card:hover {
-  background: var(--brand-softer);
-}
-.history-card.is-on {
-  background: var(--brand-soft);
 }
 .history-card:focus-visible {
   outline: 2px solid var(--brand);

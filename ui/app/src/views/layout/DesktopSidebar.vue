@@ -391,7 +391,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
           <CPopover
             align="start"
             trigger-class="sb-d-online-trigger"
-            panel-class="sb-d-devices-panel"
+            
             :trigger-label="t('sidebar.side.status.online', { n: SIDEBAR_COUNTS.devices })"
           >
             <template #trigger>
@@ -399,20 +399,20 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
             </template>
 
             <!-- 设备清单：品牌图标 + 名称/平台 + 在线点；底部「管理设备」联动侧栏入口 -->
-            <div class="sb-d-devices">
-              <div class="sb-d-devices-head">{{ t('sidebar.devices.title') }}</div>
-              <div v-for="device in ONLINE_DEVICES" :key="device.key" class="sb-d-device">
-                <span class="app-ico sb-d-device-ico">
+            <div class="pop-devices">
+              <div class="pop-devices-head">{{ t('sidebar.devices.title') }}</div>
+              <div v-for="device in ONLINE_DEVICES" :key="device.key" class="pop-device">
+                <span class="app-ico pop-device-ico">
                   <svg class="icon" aria-hidden="true"><use :href="`#b-${device.platform}`" /></svg>
                 </span>
-                <span class="sb-d-device-main">
+                <span class="pop-device-main">
                   <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                   <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
                 </span>
-                <span v-if="device.current" class="chip chip--static sb-d-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
+                <span v-if="device.current" class="chip chip--static pop-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
                 <span v-else class="dot ok" aria-hidden="true"></span>
               </div>
-              <button class="sb-d-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
+              <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
                 {{ t('sidebar.devices.manage') }}
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
               </button>

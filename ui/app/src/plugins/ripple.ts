@@ -8,7 +8,7 @@ const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .nav-item, .rail-item, .chip:not(.chip--static), ' +
   '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, ' +
   '.sb-d-item, .sb-d-quick-head, .sb-d-manage, .sb-d-foot-item, .sb-d-swatch-btn, ' +
-  '[data-ripple]';
+  '.history-card, [data-ripple]';
 
 /** 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
 function spawnRipple(host: Element, x: number, y: number): void {

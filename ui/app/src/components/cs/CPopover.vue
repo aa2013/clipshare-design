@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useOverlayStack } from '../../composables/useOverlayStack';
 
-/* 轻量 Popover：点击触发器展开，面板相对触发器定位并按窗口边缘翻转/夹取。
-   与 CSelect 的定位逻辑同源，但内容是任意插槽而非选项列表，也不带键盘导航——
-   底栏状态条这类只读信息不需要列表语义。
+/* 轻量 Popover：点击触发器展开，面板 Teleport 到所属 .window（无窗则 body）。
+   Teleport 的原因：底栏这类宿主自带 backdrop-filter，会把后代浮层的取样范围
+   锁在自身内部，毛玻璃全部失效——挪到窗口层级后取样才正常。
+   面板坐标相对窗口绝对定位（无窗退化为 fixed + 视口坐标），翻转/夹取与 CSelect 同源。
    关闭路径（外部点击、Esc、滚动、卸载）收敛到唯一出口 close()。 */
 
 const props = withDefaults(
@@ -13,17 +14,15 @@ const props = withDefaults(
     gap?: number;
     /** 面板对齐方式：起点 / 终点（贴右缘时用 end） */
     align?: 'start' | 'end';
-    /** 触发器附加类：调用方自定义外框形态（如底栏的 tag 框） */
+    /** 触发器附加类：调用方自定义外框形态 */
     triggerClass?: string;
     /** 触发器无障碍标签；只放图标时必填 */
     triggerLabel?: string;
-    /** 面板附加类：调用方自定义面板底色 */
-    panelClass?: string;
   }>(),
-  { gap: 6, align: 'start', triggerClass: '', triggerLabel: '', panelClass: '' },
+  { gap: 6, align: 'start', triggerClass: '', triggerLabel: '' },
 );
 
-/** 面板距定位容器边缘的最小留白 */
+/** 面板距窗口边缘的最小留白 */
 const EDGE = 8;
 /** 下方可用高度不足该值时优先向上翻转 */
 const MIN_POP_HEIGHT = 120;
@@ -31,18 +30,25 @@ const MIN_POP_HEIGHT = 120;
 const { push, remove } = useOverlayStack();
 
 const rootEl = ref<HTMLElement | null>(null);
-const triggerEl = ref<HTMLElement | null>(null);
+const triggerEl = ref<HTMLButtonElement | null>(null);
 const popEl = ref<HTMLElement | null>(null);
 
 const open = ref(false);
 const popStyle = ref<Record<string, string>>({});
+/** 面板挂载点：所属 .window；无窗页面退化为 body（fixed 定位） */
+const teleportTarget = ref<Element | string | null>(null);
 
-/** 触发器宽度是否撑满（由调用方决定是否铺满底栏命中区） */
-const expanded = computed(() => open.value);
+function openPanel(): void {
+  if (open.value) return;
+  teleportTarget.value = triggerEl.value?.closest<HTMLElement>('.window') ?? 'body';
+  open.value = true;
+  push(close);
+  void placePop();
+}
 
 /**
- * 量测触发器在定位容器内的位置，决定面板向下/向上翻转与水平夹取。
- * 定位容器取最近的 .window（真实页面与演示窗），没有时退回视口。
+ * 面板坐标：有 .window 时相对窗口绝对定位（受窗口圆角裁剪，与真实客户端一致）；
+ * 无窗时 fixed + 视口坐标。水平按 align 对齐并夹取，垂直按下空间翻转。
  */
 async function placePop(): Promise<void> {
   await nextTick();
@@ -50,46 +56,48 @@ async function placePop(): Promise<void> {
   const pop = popEl.value;
   if (!trigger || !pop) return;
 
-  const host = trigger.closest<HTMLElement>('.window');
-  const bounds = host?.getBoundingClientRect() ?? null;
   const triggerRect = trigger.getBoundingClientRect();
-  const top = bounds?.top ?? 0;
-  const left = bounds?.left ?? 0;
-  const right = bounds?.right ?? window.innerWidth;
-  const bottom = bounds?.bottom ?? window.innerHeight;
+  const host = teleportTarget.value instanceof Element ? teleportTarget.value : null;
+  const hostRect = host?.getBoundingClientRect() ?? null;
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
+  const boundsLeft = hostRect?.left ?? 0;
+  const boundsWidth = hostRect?.width ?? viewW;
 
-  const width = Math.min(pop.offsetWidth, right - left - EDGE * 2);
+  const width = Math.min(pop.offsetWidth, boundsWidth - EDGE * 2);
   const height = Math.min(pop.scrollHeight, 320);
-  const spaceBelow = bottom - triggerRect.bottom - EDGE;
-  const spaceAbove = triggerRect.top - top - EDGE;
+  const spaceBelow = (hostRect?.bottom ?? viewH) - triggerRect.bottom - EDGE;
+  const spaceAbove = triggerRect.top - (hostRect?.top ?? 0) - EDGE;
   const flip = spaceBelow < Math.min(height, MIN_POP_HEIGHT) && spaceAbove > spaceBelow;
 
-  /* 水平：align=start 时左缘对齐触发器，align=end 时右缘对齐；
-     两种都夹取到窗口内，避免贴边溢出 */
-  const preferredLeft =
-    props.align === 'end' ? triggerRect.right - width : triggerRect.left;
-  const maxLeft = right - EDGE - width;
-  const clampedLeft = Math.max(left + EDGE, Math.min(preferredLeft, maxLeft));
+  /* 水平：align=start 左缘对齐触发器，align=end 右缘对齐触发器，再夹进容器 */
+  let left =
+    props.align === 'end' ? triggerRect.right - boundsLeft - width : triggerRect.left - boundsLeft;
+  left = Math.max(EDGE, Math.min(left, boundsWidth - width - EDGE));
 
   const style: Record<string, string> = {
+    position: host ? 'absolute' : 'fixed',
     width: `${Math.round(width)}px`,
-    left: `${Math.round(clampedLeft - triggerRect.left)}px`,
+    left: `${Math.round(left)}px`,
   };
-  if (flip) {
-    style.top = '';
-    style.bottom = `${Math.round(triggerRect.height + props.gap)}px`;
+  if (host && hostRect) {
+    if (flip) {
+      style.top = '';
+      style.bottom = `${Math.round(hostRect.bottom - triggerRect.top + props.gap)}px`;
+    } else {
+      style.bottom = '';
+      style.top = `${Math.round(triggerRect.bottom - hostRect.top + props.gap)}px`;
+    }
   } else {
-    style.bottom = '';
-    style.top = `${Math.round(triggerRect.height + props.gap)}px`;
+    if (flip) {
+      style.top = '';
+      style.bottom = `${Math.round(viewH - triggerRect.top + props.gap)}px`;
+    } else {
+      style.bottom = '';
+      style.top = `${Math.round(triggerRect.bottom + props.gap)}px`;
+    }
   }
   popStyle.value = style;
-}
-
-function openPanel(): void {
-  if (open.value) return;
-  open.value = true;
-  push(close);
-  void placePop();
 }
 
 /** 关闭面板的唯一出口：面板、浮层栈、document 监听一并收尾 */
@@ -106,11 +114,11 @@ function toggle(): void {
   else openPanel();
 }
 
-/** 外部按下即收起：面板内与触发器由自身处理 */
 function onDocumentPointerDown(event: PointerEvent): void {
   if (!open.value) return;
   const target = event.target as Element | null;
-  if (!target || rootEl.value?.contains(target)) return;
+  /* 触发器与面板都可能被 Teleport 走，两处都查 */
+  if (!target || rootEl.value?.contains(target) || popEl.value?.contains(target)) return;
   close();
 }
 
@@ -145,7 +153,7 @@ onBeforeUnmount(close);
     <button
       ref="triggerEl"
       class="pop-trigger"
-      :class="[triggerClass, { 'is-open': expanded }]"
+      :class="[triggerClass, { 'is-open': open }]"
       type="button"
       aria-haspopup="dialog"
       :aria-expanded="open"
@@ -156,18 +164,19 @@ onBeforeUnmount(close);
       <slot name="trigger" :open="open" />
     </button>
 
-    <Transition name="pop">
-      <div
-        v-if="open"
-        ref="popEl"
-        class="menu pop-panel"
-        :class="panelClass"
-        role="dialog"
-        :style="popStyle"
-      >
-        <slot :close="close" />
-      </div>
-    </Transition>
+    <Teleport :to="teleportTarget ?? 'body'" :disabled="!teleportTarget">
+      <Transition name="pop">
+        <div
+          v-if="open"
+          ref="popEl"
+          class="menu pop-panel"
+          role="dialog"
+          :style="popStyle"
+        >
+          <slot :close="close" />
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -195,10 +204,15 @@ onBeforeUnmount(close);
 :where(.pop-trigger:hover, .pop-trigger.is-open) {
   background: var(--state-hover);
 }
+/* 面板默认材质：真正的毛玻璃——白面 52% 压底，模糊后的背景透出来占主导；
+   模糊半径收到 14px：太强会把网格光晕糊成一片白，玻璃感反而消失 */
 .pop-panel {
   min-width: 200px;
   max-height: 320px;
   overflow-y: auto;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
 }
 /* 进出场：轻微上浮 + 淡入，与浮层家族的缓动一致 */
 .pop-enter-active,

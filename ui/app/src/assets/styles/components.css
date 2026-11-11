@@ -508,3 +508,28 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .bottom-nav a .icon { width: var(--icon); height: var(--icon); }
 .bottom-nav a.is-on { color: var(--brand); }
+
+/* ============ 设备清单 Popover（底栏 / 组件库共用，面板由 CPopover Teleport） ============ */
+.pop-devices { min-width: 232px; display: flex; flex-direction: column; gap: 2px; }
+.pop-devices-head { padding: var(--sp-1) var(--sp-2) var(--sp-2); font-size: var(--fs-100); font-weight: var(--fw-semibold); color: var(--muted); }
+.pop-device { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); }
+.pop-device-ico {
+  width: 24px; height: 24px; flex: none; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-3);
+}
+.pop-device-ico .icon { width: 14px; height: 14px; }
+.pop-device-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: var(--lh-snug); }
+.pop-device-main b { font-size: var(--fs-200); font-weight: var(--fw-medium); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-device-main .muted { font-size: var(--fs-100); }
+.pop-device-tag { flex: none; height: 18px; font-size: 10px; padding: 0 var(--sp-1); }
+.pop-device .dot { flex: none; width: 6px; height: 6px; }
+.pop-devices-more {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  margin-top: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-100); color: var(--muted); cursor: pointer;
+  transition: color var(--dur-micro) var(--ease);
+}
+.pop-devices-more:hover { color: var(--brand); }
+.pop-devices-more .icon { width: 14px; height: 14px; }
