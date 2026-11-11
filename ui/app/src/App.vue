@@ -43,19 +43,19 @@ onBeforeUnmount(() => {
     <nav class="app-nav">
       <RouterLink to="/design-system">
         <svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg>
-        {{ t('nav.designSystem') }}
+        <span class="app-nav-label">{{ t('nav.designSystem') }}</span>
       </RouterLink>
       <RouterLink to="/components">
         <svg class="icon" aria-hidden="true"><use href="#i-grid_view" /></svg>
-        {{ t('nav.components') }}
+        <span class="app-nav-label">{{ t('nav.components') }}</span>
       </RouterLink>
       <RouterLink to="/layout">
         <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
-        {{ t('nav.layout') }}
+        <span class="app-nav-label">{{ t('nav.layout') }}</span>
       </RouterLink>
       <RouterLink to="/pages">
         <svg class="icon" aria-hidden="true"><use href="#i-description" /></svg>
-        {{ t('nav.pages') }}
+        <span class="app-nav-label">{{ t('nav.pages') }}</span>
       </RouterLink>
     </nav>
     <div class="app-side">
@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
         <svg class="icon icon--sm" aria-hidden="true">
           <use :href="dark ? '#i-light_mode' : '#i-dark_mode'" />
         </svg>
-        <span>{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
+        <span class="theme-btn-label">{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
       </button>
       <!-- 语言切换：复用 CSelect 下拉（自绘按钮对方案弃用） -->
       <CSelect
@@ -186,6 +186,43 @@ onBeforeUnmount(() => {
   color: var(--brand);
   background: var(--brand-soft);
   font-weight: var(--fw-semibold);
+}
+
+/* ---- 小屏适配 ----
+   ≤960px：导航只留图标（文字溢出顶栏），副标题收起；
+   ≤560px：品牌文字也收起（logo 足以识别），内边距收紧 */
+@media (max-width: 960px) {
+  .app-nav {
+    gap: var(--sp-1);
+  }
+  .app-nav-label {
+    display: none;
+  }
+  .app-nav a {
+    padding: var(--sp-2);
+  }
+  .app-sub {
+    display: none;
+  }
+  .app-top {
+    padding: var(--sp-2) var(--sp-4);
+  }
+}
+@media (max-width: 560px) {
+  .app-top {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .app-brand-text b {
+    font-size: var(--fs-300);
+  }
+  /* 主题钮只留图标，文字省给窄屏 */
+  .theme-btn-label {
+    display: none;
+  }
+  .theme-btn {
+    padding: var(--sp-2);
+  }
 }
 /* 主题切换：与旧评审页 .theme-btn 同款（无边框文本钮，悬停 brand） */
 .theme-btn {

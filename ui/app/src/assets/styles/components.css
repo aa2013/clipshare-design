@@ -533,3 +533,10 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .pop-devices-more:hover { color: var(--brand); }
 .pop-devices-more .icon { width: 14px; height: 14px; }
+
+/* ---- 小屏适配：页面容器内边距收紧 ---- */
+@media (max-width: 960px) {
+  .cp {
+    padding: var(--sp-5) var(--sp-4);
+  }
+}

@@ -22,3 +22,15 @@
 .mini-sec { margin-bottom: var(--sp-5); }
 .mini-sec:last-child { margin-bottom: 0; }
 .mini-sec > h4 { font-size: var(--fs-200); font-weight: var(--fw-semibold); color: var(--muted); margin-bottom: var(--sp-2); }
+
+/* ---- 小屏适配：迷你窗定宽横向滚动 ---- */
+@media (max-width: 1040px) {
+  .demo-win-wrap {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .demo-win-wrap > * {
+    margin-inline: auto;
+  }
+}
