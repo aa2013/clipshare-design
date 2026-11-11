@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import {
   getToastQueue,
   provideToastHost,
@@ -27,11 +27,18 @@ const TOAST_ICONS: Record<ToastType | '', string> = {
 };
 
 const rootEl = ref<HTMLElement | null>(null);
+const container = ref<HTMLElement | null>(null);
+const inWindow = ref(false);
 
-/* 本宿主登记到自身组件树：子组件的 useToast 会解析到这一槽 */
+// 宿主归属承载容器，而非仅包含消息的 toast-wrap；兄弟按钮同样属于此容器。
+onMounted(() => {
+  const windowEl = rootEl.value?.closest<HTMLElement>('.window');
+  container.value = windowEl ?? rootEl.value?.parentElement ?? null;
+  inWindow.value = !!windowEl;
+});
 provideToastHost({
   hostId: props.hostId,
-  el: () => rootEl.value,
+  el: () => container.value,
   show: (message: string, type?: ToastType) => pushToast(message, type, props.hostId),
 });
 
@@ -39,7 +46,7 @@ const items = getToastQueue(props.hostId);
 </script>
 
 <template>
-  <div ref="rootEl" class="toast-wrap">
+  <div ref="rootEl" class="toast-wrap" :class="{ 'toast-wrap--page': !inWindow }">
     <div
       v-for="item in items"
       :key="item.id"

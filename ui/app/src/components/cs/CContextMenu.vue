@@ -39,9 +39,11 @@ function labelOf(item: MenuItem): string {
   return item.labelKey ? t(item.labelKey) : (item.label ?? '');
 }
 
+/** 关闭菜单前保留原触发来源，鼠标和键盘操作共用同一归属。 */
 function onItem(item: MenuItem): void {
+  const target = menuState.value?.target;
   closeMenu();
-  item.onClick?.();
+  item.onClick?.(target ? { target } : undefined);
 }
 </script>
 

@@ -5,13 +5,18 @@ import { pushOverlayClose, removeOverlayClose } from './useOverlayStack';
    全局 contextmenu 委托弹出；点击菜单外/Esc 关闭（菜单入浮层栈，Esc 先关菜单）。
    注册表为模块单例（原型阶段一页一注册，后注册覆盖前者）。
    文案推荐 labelKey（渲染时经 t() 翻译，随语言切换）；label 为现成文本（动态场景）。 */
+export interface MenuContext {
+  /** 原始触发行；菜单挂载位置不能代表业务操作的所属容器。 */
+  target: Element;
+}
+
 export interface MenuItem {
   icon?: string;
   label?: string;
   /** i18n key：CContextMenu 渲染时翻译，语言切换即时生效 */
   labelKey?: string;
   danger?: boolean;
-  onClick?: () => void;
+  onClick?: (context?: MenuContext) => void;
 }
 
 export interface MenuSep {
@@ -20,7 +25,7 @@ export interface MenuSep {
 
 export type MenuEntry = MenuItem | MenuSep;
 
-export interface MenuState {
+export interface MenuState extends MenuContext {
   x: number;
   y: number;
   items: MenuEntry[];
@@ -47,6 +52,7 @@ function ensureListeners(): void {
     event.preventDefault();
     if (menuState.value) closeMenu();
     menuState.value = {
+      target: host,
       x: event.clientX,
       y: event.clientY,
       items: items.map((item) => ({ ...item })),

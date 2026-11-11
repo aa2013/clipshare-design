@@ -411,6 +411,8 @@ textarea.input { resize: vertical; min-height: 96px; }
   z-index: var(--z-toast); display: flex; flex-direction: column; align-items: center;
   gap: var(--sp-2); pointer-events: none;
 }
+/* 页级反馈贴视口；窗口宿主继续绝对定位，受窗口边界裁剪。 */
+.toast-wrap--page { position: fixed; }
 .toast {
   display: flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-4);

@@ -1,4 +1,4 @@
-import { inject, provide, reactive, onUnmounted, type InjectionKey } from 'vue';
+import { inject, provide, reactive, onMounted, onUnmounted, type InjectionKey } from 'vue';
 
 /* toast 队列：按宿主（hostId）分槽，每个 CToastHost 只渲染自己那一槽。
    同一个页面里可以有多个宿主（例如组件库页的页级宿主 + 迷你演示窗内的宿主），
@@ -51,10 +51,8 @@ export function pushToast(message: string, type: ToastType | undefined, hostId: 
   }, TOAST_LIFETIME);
 }
 
-/* ---- 宿主登记：按 provides（组件树归属）分组，而不是全局单表 ----
-   分组的原因：祖先容器（如 .window 内的 CToastHost）通过 provide 把分组下发给自身组件树，
-   因此只有“祖先里真有宿主”的组件才看得到它，页面其它区域不受影响；
-   全局单表会让叶子组件的 inject 命中根组件，再按 DOM 找到任意宿主、绕过容器边界。 */
+/* 组件注入仅向提供者的后代生效，不覆盖兄弟组件。
+   CToastHost 是叶子渲染器时，兄弟触发点须显式指定槽位或按 DOM 承载容器解析。 */
 
 /** 某个宿主对外暴露的投递句柄：宿主自己知道 hostId，调用方不必再传 */
 export interface ToastHostHandle {
@@ -99,20 +97,13 @@ export function toastHostOf(target: Element | null): string | null {
   return nearestIn([...globalHosts.values()], target)?.hostId ?? null;
 }
 
-/** 在一组宿主里按 contains 比选，取包含目标且最深的一个 */
+/** 沿目标祖先链逐层匹配承载容器，嵌套时始终优先最近一层。 */
 function nearestIn(handles: ToastHostHandle[], target: Element | null): ToastHostHandle | null {
-  if (!target) return null;
-  let picked: ToastHostHandle | null = null;
-  let pickedEl: HTMLElement | null = null;
-  for (const handle of handles) {
-    const host = handle.el();
-    if (!host || !host.contains(target)) continue;
-    if (!pickedEl || (host.compareDocumentPosition(pickedEl) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-      picked = handle;
-      pickedEl = host;
-    }
+  for (let node = target; node; node = node.parentElement) {
+    const handle = handles.find((candidate) => candidate.el() === node);
+    if (handle) return handle;
   }
-  return picked;
+  return null;
 }
 
 function getHandles(group: ToastHostGroup | null): ToastHostHandle[] {
@@ -128,10 +119,10 @@ function getHandles(group: ToastHostGroup | null): ToastHostHandle[] {
 export function provideToastHost(handle: ToastHostHandle): void {
   const group: ToastHostGroup = { handles: new Map([[handle.hostId, handle]]) };
   provide(TOAST_HOST_KEY, group);
-  globalHosts.set(handle.hostId, handle);
+  onMounted(() => globalHosts.set(handle.hostId, handle));
   onUnmounted(() => {
     group.handles.delete(handle.hostId);
-    globalHosts.delete(handle.hostId);
+    if (globalHosts.get(handle.hostId) === handle) globalHosts.delete(handle.hostId);
   });
 }
 

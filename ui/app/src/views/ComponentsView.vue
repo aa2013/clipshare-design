@@ -8,21 +8,26 @@ import RowsSection from './components/RowsSection.vue';
 import MiniWindowSection from './components/MiniWindowSection.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
-import { useContextMenu } from '../composables/useContextMenu';
-import { useToast } from '../composables/useToast';
+import { useContextMenu, type MenuContext } from '../composables/useContextMenu';
+import { PAGE_TOAST_HOST, toastHostOf, useToast, type ToastType } from '../composables/useToast';
 
 /* 组件库平铺页：全组件一页呈现（对齐旧 08 节），浮层/Toast/右键挂在页级或迷你窗宿主 */
 const { t } = useI18n();
 const { toast } = useToast();
 
+/** 菜单复用文案和动作，但反馈归属原触发行，而非页级菜单 DOM。 */
+function menuToast(key: string, type: ToastType, context?: MenuContext): void {
+  toast(t(key), type, toastHostOf(context?.target ?? null) ?? PAGE_TOAST_HOST);
+}
+
 /* 右键菜单只注册 labelKey，渲染时翻译——语言切换即时生效，无需重建注册表 */
 useContextMenu({
   card: [
-    { icon: 'open_in_new', labelKey: 'common.open', onClick: () => toast(t('component.menu.opened'), 'ok') },
-    { icon: 'content_copy', labelKey: 'common.copy', onClick: () => toast(t('common.copied'), 'ok') },
-    { icon: 'keep', labelKey: 'component.menu.pin', onClick: () => toast(t('component.menu.pinned'), 'ok') },
+    { icon: 'open_in_new', labelKey: 'common.open', onClick: (context) => menuToast('component.menu.opened', 'ok', context) },
+    { icon: 'content_copy', labelKey: 'common.copy', onClick: (context) => menuToast('common.copied', 'ok', context) },
+    { icon: 'keep', labelKey: 'component.menu.pin', onClick: (context) => menuToast('component.menu.pinned', 'ok', context) },
     { sep: true },
-    { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: () => toast(t('component.menu.deleted'), 'err') },
+    { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: (context) => menuToast('component.menu.deleted', 'err', context) },
   ],
 });
 </script>
