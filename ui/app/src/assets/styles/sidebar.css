@@ -405,37 +405,11 @@ html.win-chrome-clear .sb-d-status {
   gap: var(--sp-2);
   min-width: 0;
 }
-/* 在线设备 tag：8px 圆角外框，图标 + 数量水平排列；
-   有设备时用品牌淡底提示「在线」，无设备时整体降为浅灰（外框与图标一起） */
-.sb-d-online-tag {
-  gap: 3px;
-  height: 20px;
-  padding: 0 6px 0 4px;
-  border-radius: 8px;
-  background: var(--brand-softer);
-  color: var(--brand);
-  cursor: pointer;
-}
-.sb-d-online-tag:hover,
-.sb-d-online-tag.is-open {
+/* 设备 tag 的触发器：外框样式在 CDeviceTag 内部，这里只补悬浮与展开反馈 */
+.sb-d-online-trigger:hover,
+.sb-d-online-trigger.is-open {
   background: var(--brand-soft);
-}
-.sb-d-online-tag .icon {
-  width: 13px;
-  height: 13px;
-}
-/* 数量：与图标间由 3px gap 拉开；数字用等宽字避免位数变化时抖动 */
-.sb-d-online-num {
-  font-size: 11px;
-  font-weight: var(--fw-semibold);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-/* 无设备：去掉右侧内边距（数量消失后的那段留白），整体转浅灰 */
-.sb-d-online-tag.is-empty {
-  padding-right: 4px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--faint);
+  border-radius: 8px;
 }
 /* 竖线：1px、12px 高，两侧由父级 gap 留出 8px 呼吸；
    用 --line-2 而不是纯黑，压在毛玻璃上不显脏 */

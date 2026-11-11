@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CDialog from '../../components/cs/CDialog.vue';
+import CDeviceTag from '../../components/cs/CDeviceTag.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import CPopover from '../../components/cs/CPopover.vue';
 import CRingProgress from '../../components/cs/CRingProgress.vue';
@@ -61,11 +62,6 @@ const QR_SIDE = 11;
 
 /** 底栏版本号：空闲态用它平衡左右视觉重量 */
 const APP_VERSION = 'v1.0.2';
-
-/** 在线设备 tag 的修饰类：无设备时整框转浅灰、数量位置收起 */
-const onlineTagClass = computed(() =>
-  SIDEBAR_COUNTS.devices > 0 ? 'sb-d-online-tag' : 'sb-d-online-tag is-empty',
-);
 
 /* ---------- 底栏演示动画 ----------
    同步与传输各自独立循环：推进 → 充满 → 完成提示 → 淡出 → 停留 → 从头重播。
@@ -355,13 +351,12 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                点击/悬浮展开设备清单。无设备时只剩图标，外框转浅灰表示离线 -->
           <CPopover
             align="start"
-            :trigger-class="onlineTagClass"
+            trigger-class="sb-d-online-trigger"
             panel-class="sb-d-devices-panel"
             :trigger-label="t('sidebar.side.status.online', { n: SIDEBAR_COUNTS.devices })"
           >
             <template #trigger>
-              <svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg>
-              <span v-if="SIDEBAR_COUNTS.devices > 0" class="sb-d-online-num">{{ SIDEBAR_COUNTS.devices }}</span>
+              <CDeviceTag :count="SIDEBAR_COUNTS.devices" />
             </template>
 
             <!-- 设备清单：品牌图标 + 名称/平台 + 在线点；底部「管理设备」联动侧栏入口 -->

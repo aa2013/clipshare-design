@@ -204,6 +204,13 @@
       "settings": "Settings",
       "extend": "Extend",
       "collapse": "Collapse"
+    },
+    "device": {
+      "title": "Device status & popover",
+      "desc": "Online-count tag (8px radius frame) plus a click-to-open device list popover; when nothing is online the number and its spacing collapse away",
+      "online": "3 online",
+      "offline": "No devices",
+      "many": "Multi-digit"
     }
   },
   "common": {
