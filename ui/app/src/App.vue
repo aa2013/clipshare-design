@@ -41,9 +41,18 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <nav class="app-nav">
-      <RouterLink to="/design-system">{{ t('nav.designSystem') }}</RouterLink>
-      <RouterLink to="/components">{{ t('nav.components') }}</RouterLink>
-      <RouterLink to="/shell-variants">{{ t('nav.shellVariants') }}</RouterLink>
+      <RouterLink to="/design-system">
+        <svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg>
+        {{ t('nav.designSystem') }}
+      </RouterLink>
+      <RouterLink to="/components">
+        <svg class="icon" aria-hidden="true"><use href="#i-grid_view" /></svg>
+        {{ t('nav.components') }}
+      </RouterLink>
+      <RouterLink to="/shell-variants">
+        <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
+        {{ t('nav.shellVariants') }}
+      </RouterLink>
     </nav>
     <div class="app-side">
       <button class="theme-btn" type="button" @click="toggle">
@@ -123,14 +132,15 @@ onBeforeUnmount(() => {
   font-weight: var(--fw-medium);
 }
 /* 导航绝对定位居中：左右两侧（品牌区 / 主题+语言）体量不等，flex 挤压会导致偏移，
-   定位居中保证三链接恒在顶栏水平中线 */
+   定位居中保证三链接恒在顶栏水平中线；条目间距用 sp-4 拉开 */
 .app-nav {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   display: flex;
-  gap: var(--sp-1);
+  align-items: center;
+  gap: var(--sp-4);
 }
 /* 右侧动作区：主题切换 + 语言下拉，flex 布局下 margin-left:auto 推到最右 */
 .app-side {
@@ -152,11 +162,15 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: translateY(-8px);
 }
-/* 导航字号取 tokens 字阶常规文字最大档 fs-400（16px） */
+/* 导航条目：fs-500 页面标题档，图标与文字水平排列 */
 .app-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   color: var(--ink-2);
   text-decoration: none;
   font-size: var(--fs-400);
+  font-weight: var(--fw-semibold);
   padding: var(--sp-1) var(--sp-3);
   border-radius: var(--r);
 }
