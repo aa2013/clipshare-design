@@ -1,0 +1,633 @@
+/* =========================================================
+   ClipShare · csidebar.css — 桌面端侧栏原型（/shell-variants）
+   依赖 tokens.css + base.css + components.css。
+   页面骨架（.sb-page-）与侧栏本体（.sb-d / .sb-d-）两段；组件类（.clip-card / .nav-item …）原样复用。
+   视觉约束沿用 design.md：容器一律不描边，层次靠底色差 / 阴影 / 内边距；
+   毛玻璃只出现在浮层与导航（同步胶囊、弹窗）。
+   ========================================================= */
+
+/* ---------- 页面骨架 ---------- */
+.sb-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-6) var(--sp-12);
+}
+.sb-head h2 {
+  font-size: var(--fs-500);
+  font-weight: var(--fw-semibold);
+}
+.sb-head .no {
+  color: var(--brand);
+  margin-right: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+.sb-head p {
+  margin-top: var(--sp-2);
+  max-width: 72ch;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+}
+.sb-note {
+  margin-top: var(--sp-4);
+  max-width: 72ch;
+  color: var(--muted);
+  font-size: var(--fs-200);
+}
+
+/* 舞台：窗口按 1000×600 原生尺寸呈现（不缩放，保证文字与间距可判读） */
+.sb-stage {
+  margin-top: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-10);
+  align-items: center;
+}
+
+/* 窗口是本页主体：保持原生尺寸，不随舞台收缩 */
+.sb-window {
+  flex: none;
+}
+
+/* ---------- 双行数据卡（侧栏专属：比 .row 多一行元信息，高度固定） ---------- */
+.clip-card {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.clip-card:hover {
+  background: var(--state-hover);
+}
+.clip-card.is-on {
+  background: var(--brand-soft);
+}
+.clip-card .app-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+}
+.clip-card .app-ico .icon {
+  width: 14px;
+  height: 14px;
+}
+.clip-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.clip-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.clip-text {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--fs-200);
+  color: var(--ink);
+  line-height: var(--lh-snug);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.clip-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-100);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.clip-meta .sep {
+  color: var(--faint);
+}
+.clip-meta .ellipsis {
+  min-width: 0;
+}
+/* 卡内操作：常态隐藏，hover / 焦点 / 选中才出现 */
+.clip-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease);
+}
+.clip-card:hover .clip-acts,
+.clip-card:focus-within .clip-acts,
+.clip-card.is-on .clip-acts {
+  opacity: 1;
+}
+
+/* 小图占位（图片类剪贴板内容，无真实截图） */
+.clip-thumb {
+  width: 40px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--r-sm);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  opacity: 0.55;
+}
+
+/* =========================================================
+   变体 I · 扫码头 + 快捷栏
+   侧栏 240：品牌行 / 同步进度 / 快捷栏（可折叠）/ 空白 / 底部固定入口；
+   在线设备与传输进度在主区底部状态条里。
+   中段（快捷栏 + 空白）整体滚动，其余各段固定；全段不画分隔线，只靠底色差与留白分层。
+   ========================================================= */
+.sb-d {
+  width: 240px;
+  padding: var(--sp-3) var(--sp-2) var(--sp-2);
+  gap: var(--sp-3);
+  /* 色块专用的中间明度档：语义色本身偏暗（warning 近黑褐），直接做 10px 方块会发闷；
+     只作用于快捷栏色块，不改 tokens.css 里承担文字对比度的语义色 */
+  --sb-d-info: #2E86C8;
+  --sb-d-success: #3F9E6A;
+  --sb-d-warning: #D9A03A;
+  --sb-d-danger: #D2635D;
+}
+
+/* 品牌行：22 图标 + 名称，二维码键贴右（32 命中区，与顶栏图标同档） */
+.sb-d-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+}
+.sb-d-brand .icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.sb-d-logo {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--r-sm);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+}
+.sb-d-brand b {
+  font-size: var(--fs-300);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+/* 同步胶囊：毛玻璃材质（design.md 第 2 条：玻璃只用于导航与浮层） */
+.sb-d-sync {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+.sb-d-sync-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+}
+.sb-d-sync-top .icon {
+  color: var(--brand);
+}
+.sb-d-sync-top b {
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+.sb-d-pct {
+  font-size: var(--fs-300);
+  font-weight: var(--fw-semibold);
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.sb-d-bar {
+  display: block;
+  flex: none;
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.sb-d-bar i {
+  display: block;
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--brand-fill);
+  transition: width var(--dur-trans) var(--ease);
+}
+/* 轨下明细：左「已完成/总数」，右「剩余 N 条」，两段都等宽数字避免跳动 */
+.sb-d-sync-num {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-100);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 中段滚动容器：快捷栏与空白同滚，overscroll 不传染给窗口 */
+.sb-d-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 快捷栏标题行：标题前给功能图标，行尾是折叠箭头（用户明确不要 + 号），整行 36 高 */
+.sb-d-quick-head {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.sb-d-quick-head:hover {
+  background: var(--state-hover);
+}
+.sb-d-quick-icon {
+  color: var(--brand);
+}
+.sb-d-caret {
+  color: var(--muted);
+  transition: transform var(--dur-micro-lg) var(--ease);
+}
+/* 折叠时箭头朝右，展开时朝下：只转 90°，不做正负翻转 */
+.sb-d-caret {
+  transform: rotate(-90deg);
+}
+.sb-d-caret.is-open {
+  transform: rotate(0deg);
+}
+
+/* 折叠区：grid 行 0fr ↔ 1fr 做高度过渡，无需 JS 量高度，展开收起都不抖 */
+.sb-d-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur-trans) var(--ease), opacity var(--dur-micro-lg) var(--ease);
+}
+.sb-d-fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.sb-d-fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.sb-d-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 var(--sp-1);
+}
+/* 快捷栏条目：左色块 + 名称，行高 36（对齐截图里的呼吸感），右侧不挂计数 */
+.sb-d-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.sb-d-item:hover {
+  background: var(--state-hover);
+  color: var(--ink);
+}
+.sb-d-item.is-on {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: var(--fw-medium);
+}
+.sb-d-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 色块：10px 圆角方块，纯装饰不随文字变色 */
+.sb-d-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.sb-d-lock {
+  flex: none;
+  color: var(--faint);
+}
+.sb-d-item.is-on .sb-d-lock {
+  color: var(--brand);
+}
+
+/* 管理入口：面板底部整行文本按钮，轻材质，不与底部固定入口抢层级 */
+.sb-d-manage {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-200);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.sb-d-manage:hover {
+  background: var(--state-hover);
+  color: var(--brand);
+}
+
+/* 空白区：只需把剩余高度吃掉，本身不可交互 */
+.sb-d-blank {
+  flex: 1;
+  min-height: var(--sp-6);
+}
+
+/* 侧栏底部固定入口：行高 40，与主区状态条留出呼吸 */
+.sb-d-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sb-d-foot-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.sb-d-foot-item:hover {
+  background: var(--state-hover);
+  color: var(--ink);
+}
+.sb-d-foot-item .icon {
+  color: var(--muted);
+}
+.sb-d-foot-item:hover .icon {
+  color: var(--brand);
+}
+
+/* 标题栏不放同步待办文案（同步进度已在侧栏胶囊里）；
+   右侧只留主题切换，并推到行尾——隐藏 .win-status 后它原本会紧贴品牌名 */
+.sb-d-window .win-status {
+  display: none;
+}
+.sb-d-window .win-bar {
+  padding-right: var(--sp-2);
+}
+.sb-d-window .win-bar .icon-btn {
+  margin-left: auto;
+  flex: none;
+}
+
+/* 主区外壳：内容 + 底部状态条竖排（状态条横跨主区，不含侧栏） */.sb-d-shell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sb-d-main {
+  padding: var(--sp-4) var(--sp-5);
+  gap: var(--sp-2);
+}
+.sb-d-main .clip-card {
+  background: var(--surface);
+}
+.sb-d-main .clip-card:hover {
+  background: var(--brand-softer);
+}
+.sb-d-empty {
+  margin-top: var(--sp-6);
+  font-size: var(--fs-200);
+  text-align: center;
+}
+
+/* 状态条：左「在线 N 台」，右「N 个传输任务 + 传输进度」，两端 space-between */
+.sb-d-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 40px;
+  padding: var(--sp-1) var(--sp-5);
+  font-size: var(--fs-100);
+  color: var(--muted);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+.sb-d-status-online {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+.sb-d-status-online .dot {
+  width: 6px;
+  height: 6px;
+}
+/* 右侧：任务文案与进度条同一行，缺任务时整段不渲染 */
+.sb-d-status-xfer {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+.sb-d-status-tasks {
+  flex: none;
+  white-space: nowrap;
+}
+.sb-d-status-bar {
+  flex: none;
+  width: 220px;
+}
+
+/* ---------- 扫码弹窗：左点阵码、右连接串与网卡 IP ---------- */
+.sb-d-qr {
+  width: 420px;
+  max-width: 90%;
+}
+.sb-d-qr-body {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+/* 点阵码：11×11 模块，实心模块用 ink 色，留白处透明 */
+.sb-d-qr-code {
+  flex: none;
+  width: 132px;
+  height: 132px;
+  padding: var(--sp-1);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  grid-template-rows: repeat(11, 1fr);
+  gap: 1px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.sb-d-qr-code i {
+  border-radius: 1px;
+  background: transparent;
+}
+.sb-d-qr-code i.is-fill {
+  background: var(--ink);
+}
+.sb-d-qr-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sb-d-qr-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-100);
+}
+.sb-d-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-200);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  word-break: break-all;
+}
+
+/* ---------- 管理快捷栏弹窗：可拖行 + 候选标签（「全部」不出现在这里） ---------- */
+.sb-d-manage-body {
+  width: 320px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.sb-d-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sb-d-manage-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r);
+  cursor: grab;
+  transition: background-color var(--dur-micro) var(--ease), opacity var(--dur-micro) var(--ease);
+}
+.sb-d-manage-row:hover {
+  background: var(--state-hover);
+}
+/* 拖拽中：整行降透明度，落点由浏览器插入提示 */
+.sb-d-manage-row.is-drag {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.sb-d-grip {
+  color: var(--faint);
+}
+.sb-d-swatch-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.sb-d-swatch-btn:hover {
+  background: var(--surface-3);
+}
+.sb-d-swatch-btn .sb-d-swatch {
+  width: 12px;
+  height: 12px;
+}
+.sb-d-manage-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-200);
+}
+.sb-d-manage-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  font-size: var(--fs-100);
+}
+.sb-d-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}

@@ -49,9 +49,9 @@ onBeforeUnmount(() => {
         <svg class="icon" aria-hidden="true"><use href="#i-grid_view" /></svg>
         {{ t('nav.components') }}
       </RouterLink>
-      <RouterLink to="/shell-variants">
+      <RouterLink to="/layout">
         <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
-        {{ t('nav.shellVariants') }}
+        {{ t('nav.layout') }}
       </RouterLink>
     </nav>
     <div class="app-side">

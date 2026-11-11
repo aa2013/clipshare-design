@@ -20,9 +20,9 @@ export const router = createRouter({
       component: () => import('@/views/ComponentsView.vue'),
     },
     {
-      path: '/shell-variants',
-      name: 'shell-variants',
-      component: () => import('@/views/ShellVariantsView.vue'),
+      path: '/layout',
+      name: 'layout',
+      component: () => import('@/views/LayoutView.vue'),
     },
   ],
 });

@@ -13,6 +13,7 @@ import './assets/styles/components.css';
 import './assets/styles/brand-colors.css';
 import './assets/styles/demo.css';
 import './assets/styles/design.css';
+import './assets/styles/sidebar.css';
 
 injectIcons();
 createApp(App).use(router).use(i18n).use(ripplePlugin).use(clipboardPlugin).mount('#app');
