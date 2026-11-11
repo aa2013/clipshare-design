@@ -119,6 +119,11 @@
   /* ---------- 浮层阴影 Shadow（卡片一律扁平无阴影无描边；
        阴影只出现在真正悬浮的层：菜单、弹窗、抽屉、toast、窗口容器） ---------- */
   --shadow-pop: 0 4px 12px rgba(16, 24, 36, 0.12), 0 12px 32px rgba(16, 24, 36, 0.10);
+  /* 阴影/玻璃底色的 RGB 三元组：供顶栏等需要按滚动进度对 alpha 插值的场景组装半透明色 */
+  --shadow-pop-c: 16, 24, 36;
+  --shadow-pop-a1: 0.12;
+  --shadow-pop-a2: 0.10;
+  --glass-bg-c: 247, 250, 253;
   --shadow-overlay: 0 8px 20px rgba(16, 24, 36, 0.14), 0 24px 56px rgba(16, 24, 36, 0.18);
   --shadow-window: 0 16px 48px rgba(13, 32, 64, 0.16), 0 2px 8px rgba(13, 32, 64, 0.08);
 
@@ -216,6 +221,10 @@ html.theme-dark {
   --state-pressed: rgba(255, 255, 255, 0.12);
   --sheen: rgba(255, 255, 255, 0.07);
   --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-pop-c: 0, 0, 0;
+  --shadow-pop-a1: 0.45;
+  --shadow-pop-a2: 0.4;
+  --glass-bg-c: 22, 30, 38;
   --shadow-overlay: 0 8px 20px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
   --shadow-window: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
   --glass-bg: rgba(22, 30, 38, 0.22);

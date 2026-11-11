@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { LOCALES, setLocale, type AppLocale } from './i18n';
 import { useTheme } from './composables/useTheme';
@@ -7,10 +8,31 @@ import CSelect from './components/cs/CSelect.vue';
 
 const { t, locale } = useI18n();
 const { dark, toggle } = useTheme();
+
+/* 顶栏悬浮效果随滚动进度渐进出现：吸顶（scrollY=0）无阴影无玻璃底，
+   下滚逐渐增强，滚过 SCROLL_RANGE 后达到满档并保持；上滚由 scrollY 双向映射自然渐隐。 */
+/** 滚动距离达到该值（px）时悬浮效果满档 */
+const SCROLL_RANGE = 150;
+/** 悬浮进度系数 0–1，写入顶栏根元素 CSS 变量 --head-float 供样式插值 */
+const headEl = ref<HTMLElement | null>(null);
+
+function applyFloat(): void {
+  const v = Math.min(1, Math.max(0, window.scrollY / SCROLL_RANGE));
+  headEl.value?.style.setProperty('--head-float', v.toFixed(4));
+}
+
+onMounted(() => {
+  applyFloat(); // 刷新时页面可能已处于滚动中段，挂载即同步一次
+  window.addEventListener('scroll', applyFloat, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', applyFloat);
+});
 </script>
 
 <template>
-  <header class="app-top">
+  <header ref="headEl" class="app-top">
     <div class="app-brand">
       <span class="app-logo" aria-hidden="true"></span>
       <div class="app-brand-text">
@@ -45,6 +67,7 @@ const { dark, toggle } = useTheme();
 
 <style scoped>
 .app-top {
+  --head-float: 0; /* 滚动进度系数 0–1，JS 写入；缺省 0 = 吸顶无悬浮 */
   --app-header-h: 60px; /* 自声明实际高度，供页面把内容区撑到视口剩余高度 */
   position: sticky;
   top: 0;
@@ -54,11 +77,17 @@ const { dark, toggle } = useTheme();
   gap: var(--sp-4);
   /* 纵向 sp-3 使总高与评审页 pv-top（h1 自带 UA margin 撑高）一致，约 60px */
   padding: var(--sp-3) var(--sp-6);
-  background: var(--glass-bg);
+  /* 悬浮效果随 --head-float（0–1，JS 按滚动进度写入）插值：
+     吸顶时阴影与玻璃底全透明，滚过 160px 后达到满档（alpha 与 tokens.css 的
+     --shadow-pop / --glass-bg 定案值一致）。色值 token 是逗号三元组，
+     须用 rgba(var(--c), alpha) 旧式逗号语法——rgb(三元组 / alpha) 混写是无效 CSS */
+  background: rgba(var(--glass-bg-c), calc(0.22 * var(--head-float)));
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   /* 默认无边框（design.md 第 8 条）：顶栏靠模糊与阴影与内容分层，不画下缘线 */
-  box-shadow: var(--shadow-pop);
+  box-shadow:
+    0 4px 12px rgba(var(--shadow-pop-c), calc(var(--shadow-pop-a1) * var(--head-float))),
+    0 12px 32px rgba(var(--shadow-pop-c), calc(var(--shadow-pop-a2) * var(--head-float)));
 }
 .app-brand {
   display: flex;
