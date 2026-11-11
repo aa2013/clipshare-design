@@ -193,7 +193,8 @@
       "p_official": "官网蓝",
       "hint": "改完把最终 hex 告诉我，写入 tokens。刷新会保留本次调整。",
       "reset": "重置定案色",
-      "collapse": "收起/展开"
+      "collapse": "收起/展开",
+      "expand": "展开品牌调色"
     },
     "rail": {
       "history": "历史",
@@ -351,7 +352,7 @@
     "sync": {
       "label": "同步中",
       "pending": "{n} 条待同步",
-      "done": "全部已同步"
+      "done": "同步完成"
     },
     "action": {
       "open": "已打开对应页面"
@@ -395,8 +396,25 @@
       },
       "status": {
         "online": "在线 {n} 台",
-        "transfer": "{n} 个传输任务进行中"
+        "transfer": "文件传输中",
+        "done": "传输完成"
       }
+    },
+    "devices": {
+      "title": "在线设备",
+      "thisDevice": "本机",
+      "manage": "管理设备",
+      "proto": {
+        "relay": "中转同步",
+        "webdav": "WebDAV",
+        "s3": "S3 存储"
+      }
+    },
+    "device": {
+      "d1": "Pixel 9",
+      "d2": "Kite 的 MacBook",
+      "d3": "工作台主机",
+      "d4": "iPad Air"
     }
   },
   "winBg": {

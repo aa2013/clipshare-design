@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CDialog from '../../components/cs/CDialog.vue';
 import COverlay from '../../components/cs/COverlay.vue';
-import CXferBar from '../../components/cs/CXferBar.vue';
+import CPopover from '../../components/cs/CPopover.vue';
+import CRingProgress from '../../components/cs/CRingProgress.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
-import { SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
+import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
 
 /* 桌面端外壳（空壳）：只保留窗口顶栏、侧栏、主区底部状态条。
    主区内容区已整体移除，留空位等待后续按页面填充。
@@ -58,25 +59,117 @@ const NICS: ReadonlyArray<{ key: string; ip: string }> = [
 /** 二维码点阵边长（11×11，示意用，不引入编码库） */
 const QR_SIDE = 11;
 
-/** 演示用传输进度（底栏进度条） */
-const XFER_VALUE = 61;
+/** 底栏版本号：空闲态用它平衡左右视觉重量 */
+const APP_VERSION = 'v1.0.2';
+
+/** 在线设备 tag 的修饰类：无设备时整框转浅灰、数量位置收起 */
+const onlineTagClass = computed(() =>
+  SIDEBAR_COUNTS.devices > 0 ? 'sb-d-online-tag' : 'sb-d-online-tag is-empty',
+);
+
+/* ---------- 底栏演示动画 ----------
+   同步与传输各自独立循环：推进 → 充满 → 完成提示 → 淡出 → 停留 → 从头重播。
+   单一定时器统一推进两条进度，相位用 CyclePhase 表达，避免多套 timer 互相干扰。 */
+
+/** 动画节拍：80ms 够顺滑，也不至于让主线程过忙 */
+const TICK_MS = 80;
+
+/** 同步：充满耗时 / 完成提示停留 / 重播前间隔 */
+const SYNC_FILL_MS = 8000;
+const SYNC_DONE_MS = 2000;
+const SYNC_RESTART_MS = 4000;
+
+/** 传输：充满耗时 / 完成提示停留 / 重播前间隔 */
+const XFER_FILL_MS = 6000;
+const XFER_DONE_MS = 3000;
+const XFER_RESTART_MS = 5000;
+
+/** 同步的常驻总量：充满即「全部已同步」 */
+const SYNC_TOTAL = 140;
+
+/** 一条进度的相位：running 推进中 / done 已完成提示 / idle 已淡出待重播 */
+type CyclePhase = 'running' | 'done' | 'idle';
+
+/** 同步相位与进度（0–1） */
+const syncPhase = ref<CyclePhase>('running');
+const syncProgress = ref(0);
+
+/** 传输相位与进度（0–1） */
+const xferPhase = ref<CyclePhase>('running');
+const xferProgress = ref(0);
+
+/** 已完成 / 总数：随进度实时变化 */
+const syncDone = computed(() => Math.round(syncProgress.value * SYNC_TOTAL));
+const syncPercent = computed(() => Math.round(syncProgress.value * 100));
+
+/** 传输速率：在基准值上下轻微浮动，读起来像真实吞吐而不是写死的字符串 */
+const xferSpeed = computed(() => {
+  const speed = 2.4 + Math.sin(xferProgress.value * 16) * 0.35;
+  return `${speed.toFixed(1)} MB/s`;
+});
+
+/** 每条进度各自的计时累加器（填充用时 / 停留计时） */
+let syncElapsed = 0;
+let syncHold = 0;
+let xferElapsed = 0;
+let xferHold = 0;
+let ticker: ReturnType<typeof setInterval> | null = null;
+
+/** 推进一条进度：running 累积填充，done 累积停留，idle 累积重播间隔 */
+function advance(
+  phase: CyclePhase,
+  elapsed: number,
+  hold: number,
+  fillMs: number,
+  doneMs: number,
+  restartMs: number,
+): { phase: CyclePhase; elapsed: number; hold: number; progress: number } {
+  if (phase === 'running') {
+    const next = elapsed + TICK_MS;
+    const progress = Math.min(1, next / fillMs);
+    return { phase: progress >= 1 ? 'done' : 'running', elapsed: progress >= 1 ? 0 : next, hold: 0, progress };
+  }
+  if (phase === 'done') {
+    const next = hold + TICK_MS;
+    return { phase: next >= doneMs ? 'idle' : 'done', elapsed: 0, hold: next, progress: 1 };
+  }
+  const next = hold + TICK_MS;
+  return { phase: next >= restartMs ? 'running' : 'idle', elapsed: 0, hold: next, progress: next >= restartMs ? 0 : 1 };
+}
+
+function tick(): void {
+  const syncNext = advance(syncPhase.value, syncElapsed, syncHold, SYNC_FILL_MS, SYNC_DONE_MS, SYNC_RESTART_MS);
+  syncPhase.value = syncNext.phase;
+  syncElapsed = syncNext.elapsed;
+  syncHold = syncNext.hold;
+  syncProgress.value = syncNext.progress;
+
+  const xferNext = advance(xferPhase.value, xferElapsed, xferHold, XFER_FILL_MS, XFER_DONE_MS, XFER_RESTART_MS);
+  xferPhase.value = xferNext.phase;
+  xferElapsed = xferNext.elapsed;
+  xferHold = xferNext.hold;
+  xferProgress.value = xferNext.progress;
+}
+
+/* 进入页面即开始循环；离开时清掉定时器，避免卸载后改状态 */
+ticker = setInterval(tick, TICK_MS);
+onBeforeUnmount(() => {
+  if (ticker) clearInterval(ticker);
+  ticker = null;
+});
+
+/** 窗口标题栏的同步汇总：用同一份实时进度 */
+const sync = computed<SidebarSync>(() => ({
+  done: syncDone.value,
+  pending: SYNC_TOTAL - syncDone.value,
+  percent: syncPercent.value,
+}));
 
 const HOST_ID = 'desktop-sidebar';
 
 const { t } = useI18n();
 const { dark, toggle } = useTheme();
 const { toast } = useToast(HOST_ID);
-
-/** 同步进度：百分比 = 已完成 / 总数 */
-const syncDone = ref(SIDEBAR_COUNTS.history * 10 + 8);
-const syncTotal = ref(syncDone.value + 12);
-const syncPercent = computed(() => Math.round((syncDone.value / syncTotal.value) * 100));
-const syncLeft = computed(() => syncTotal.value - syncDone.value);
-const sync = computed<SidebarSync>(() => ({
-  done: syncDone.value,
-  pending: syncLeft.value,
-  percent: syncPercent.value,
-}));
 
 /** 快捷栏：选中项 + 折叠态 + 条目（顺序即展示顺序，拖拽排序直接改这个数组） */
 const quickActive = ref<QuickKey>('all');
@@ -188,24 +281,8 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
         </button>
       </header>
 
-      <!-- 2 同步进度：进度轨下方给已完成 / 总数 -->
-      <div class="sb-d-sync">
-        <div class="sb-d-sync-top">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-cloud_sync" /></svg>
-          <b>{{ t('sidebar.sync.label') }}</b>
-          <span class="spacer"></span>
-          <span class="sb-d-pct">{{ syncPercent }}%</span>
-        </div>
-        <span class="sb-d-bar" role="progressbar" :aria-valuenow="syncPercent" aria-valuemin="0" aria-valuemax="100">
-          <i :style="{ width: `${syncPercent}%` }"></i>
-        </span>
-        <div class="sb-d-sync-num">
-          <span>{{ syncDone }}/{{ syncTotal }}</span>
-          <span class="muted">{{ t('sidebar.side.sync.left', { n: syncLeft }) }}</span>
-        </div>
-      </div>
-
-      <!-- 3 + 4 快捷栏与空白区同处一个滚动容器，整体一起滚 -->
+      <!-- 2 快捷栏与空白区同处一个滚动容器，整体一起滚。
+           同步进度已下移到主区底部状态条：侧栏只留导航，不再被状态信息打断视线 -->
       <div class="sb-d-scroll">
         <section class="sb-d-quick">
           <button class="sb-d-quick-head" type="button" :aria-expanded="quickOpen" @click="quickOpen = !quickOpen">
@@ -269,18 +346,85 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
     <div class="sb-d-shell">
       <main class="main sb-d-main"></main>
 
-      <!-- 状态条：左「在线 N 台」，右「N 个传输任务 + 传输进度」，两端 space-between；
-           没有传输任务时右侧整段不渲染，也不留进度条 -->
+      <!-- 状态条：左在线设备（点击弹设备列表）｜同步（进行中）…… 右：传输状态 / 版本号。
+           同步与传输各自是独立状态位，传输结束会先变「✓ 传输完成」再淡出，
+           底栏随之回到「在线设备 + 版本号」的空闲形态。 -->
       <footer class="sb-d-status">
-        <span class="sb-d-status-online">
-          <span class="dot ok" aria-hidden="true"></span>
-          <span>{{ t('sidebar.side.status.online', { n: SIDEBAR_COUNTS.devices }) }}</span>
-        </span>
-        <span v-if="SIDEBAR_COUNTS.files > 0" class="sb-d-status-xfer">
-          <span class="sb-d-status-tasks">{{ t('sidebar.side.status.transfer', { n: SIDEBAR_COUNTS.files }) }}</span>
-          <span class="sb-d-status-bar">
-            <CXferBar :value="XFER_VALUE" :left="t('component.xferBar.left1')" :right="t('component.xferBar.right1')" />
+        <span class="sb-d-status-left">
+          <!-- 在线设备：2px 微圆角 tag 框，内含通用设备图标 + 数量；
+               点击/悬浮展开设备清单。无设备时只剩图标，外框转浅灰表示离线 -->
+          <CPopover
+            align="start"
+            :trigger-class="onlineTagClass"
+            panel-class="sb-d-devices-panel"
+            :trigger-label="t('sidebar.side.status.online', { n: SIDEBAR_COUNTS.devices })"
+          >
+            <template #trigger>
+              <svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg>
+              <span v-if="SIDEBAR_COUNTS.devices > 0" class="sb-d-online-num">{{ SIDEBAR_COUNTS.devices }}</span>
+            </template>
+
+            <!-- 设备清单：品牌图标 + 名称/平台 + 在线点；底部「管理设备」联动侧栏入口 -->
+            <div class="sb-d-devices">
+              <div class="sb-d-devices-head">{{ t('sidebar.devices.title') }}</div>
+              <div v-for="device in ONLINE_DEVICES" :key="device.key" class="sb-d-device">
+                <span class="app-ico sb-d-device-ico">
+                  <svg class="icon" aria-hidden="true"><use :href="`#b-${device.platform}`" /></svg>
+                </span>
+                <span class="sb-d-device-main">
+                  <b>{{ t(`sidebar.device.${device.key}`) }}</b>
+                  <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
+                </span>
+                <span v-if="device.current" class="chip chip--static sb-d-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
+                <span v-else class="dot ok" aria-hidden="true"></span>
+              </div>
+              <button class="sb-d-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
+                {{ t('sidebar.devices.manage') }}
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+              </button>
+            </div>
+          </CPopover>
+
+          <!-- 竖向分隔线：仅在两侧都有内容时才有意义 -->
+          <span class="sb-d-status-sep" aria-hidden="true"></span>
+
+          <!-- 同步：进行中显示「环 + 同步中 + 计数」；完成后环与计数一起撤掉，
+               只留对勾与「全部已同步」——满格之后再挂个环等于零信息量的装饰 -->
+          <span class="sb-d-status-item">
+            <Transition name="sb-sync-text" mode="out-in">
+              <span v-if="syncPhase === 'running'" key="run" class="sb-d-status-line">
+                <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
+                <span class="sb-d-status-name">{{ t('sidebar.sync.label') }}</span>
+                <b class="sb-d-status-num">{{ syncDone }}/{{ SYNC_TOTAL }}</b>
+              </span>
+              <span v-else key="done" class="sb-d-status-line sb-d-status-ok">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+                <span>{{ t('sidebar.sync.done') }}</span>
+              </span>
+            </Transition>
           </span>
+        </span>
+
+        <!-- 右侧：传输进行中 → 完成提示 → 版本号，随后循环重播 -->
+        <span class="sb-d-status-right">
+          <Transition name="sb-xfer" mode="out-in">
+            <!-- 传输进行中：环形进度 + 实时速率 -->
+            <span v-if="xferPhase === 'running'" key="running" class="sb-d-status-item">
+              <CRingProgress :value="Math.round(xferProgress * 100)" :label="t('sidebar.side.status.transfer')" />
+              <span class="sb-d-status-name">{{ t('sidebar.side.status.transfer') }}</span>
+              <span class="sb-d-status-dot" aria-hidden="true">·</span>
+              <b class="sb-d-status-num">{{ xferSpeed }}</b>
+            </span>
+
+            <!-- 传输完成：绿色对勾 + 文案，停留后自动淡出 -->
+            <span v-else-if="xferPhase === 'done'" key="done" class="sb-d-status-item sb-d-status-done">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+              <span>{{ t('sidebar.side.status.done') }}</span>
+            </span>
+
+            <!-- 空闲：极淡版本号，只用来平衡左右视觉重量 -->
+            <span v-else key="idle" class="sb-d-version">{{ APP_VERSION }}</span>
+          </Transition>
         </span>
       </footer>
     </div>

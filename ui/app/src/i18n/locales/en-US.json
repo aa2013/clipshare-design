@@ -193,7 +193,8 @@
       "p_official": "Official blue",
       "hint": "Tell me the final hex to lock into tokens. Changes survive a refresh.",
       "reset": "Reset to settled",
-      "collapse": "Collapse/expand"
+      "collapse": "Collapse/expand",
+      "expand": "Expand brand tuner"
     },
     "rail": {
       "history": "History",
@@ -351,7 +352,7 @@
     "sync": {
       "label": "Syncing",
       "pending": "{n} pending",
-      "done": "All synced"
+      "done": "Sync complete"
     },
     "action": {
       "open": "Opened in the matching page"
@@ -395,8 +396,25 @@
       },
       "status": {
         "online": "{n} online",
-        "transfer": "{n} transfers running"
+        "transfer": "File transfer",
+        "done": "Transfer complete"
       }
+    },
+    "devices": {
+      "title": "Online devices",
+      "thisDevice": "This device",
+      "manage": "Manage devices",
+      "proto": {
+        "relay": "Relay sync",
+        "webdav": "WebDAV",
+        "s3": "S3 storage"
+      }
+    },
+    "device": {
+      "d1": "Pixel 9",
+      "d2": "Kite's MacBook",
+      "d3": "Workstation",
+      "d4": "iPad Air"
     }
   },
   "winBg": {

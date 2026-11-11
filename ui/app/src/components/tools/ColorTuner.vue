@@ -44,7 +44,8 @@ function initialState(): Record<TunerKey, string> {
 }
 
 const state = reactive<Record<TunerKey, string>>(initialState());
-const collapsed = ref(false);
+/** 默认收起：调色盘是评审工具，不该一进页面就把内容顶出视野 */
+const collapsed = ref(true);
 
 function lum(hex: string): number {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -108,15 +109,34 @@ function usePreset(name: string): void {
 </script>
 
 <template>
-  <aside class="tuner" :class="{ 'is-collapsed': collapsed }" :aria-label="t('component.tuner.title')">
-    <div class="tuner-head">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-palette" /></svg>
-      <span>{{ t('component.tuner.title') }}</span>
-      <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.tuner.collapse')" @click="collapsed = !collapsed">
-        <svg class="icon icon-sm" :class="{ flip: collapsed }" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+  <!-- 外层只负责定位；收起/展开两种形态各自带自己的材质与阴影，
+       用 Transition 在两者之间过渡（缩放 + 淡入淡出），不会出现半截面板 -->
+  <aside class="tuner" :aria-label="t('component.tuner.title')">
+    <Transition name="tuner" mode="out-in">
+      <!-- 收起态：整块是一个只有调色盘图标的圆角按钮，点击即整体展开。
+           不用内层按钮承接事件——整块都是命中区，避免「点了但没点到图标」 -->
+      <button
+        v-if="collapsed"
+        key="fab"
+        class="tuner-fab"
+        type="button"
+        :aria-label="t('component.tuner.expand')"
+        :title="t('component.tuner.title')"
+        @click="collapsed = false"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg>
       </button>
-    </div>
-    <div class="tuner-body">
+
+      <!-- 展开态：完整面板 -->
+      <div v-else key="panel" class="tuner-panel">
+        <div class="tuner-head">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-palette" /></svg>
+          <span>{{ t('component.tuner.title') }}</span>
+          <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.tuner.collapse')" @click="collapsed = true">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+          </button>
+        </div>
+        <div class="tuner-body">
       <div v-for="row in ROWS" :key="row.key" class="tuner-row">
         <label :for="`cc-${row.key}`">{{ t(`component.tuner.${row.label}`) }}</label>
         <span
@@ -143,28 +163,73 @@ function usePreset(name: string): void {
       <div class="tuner-actions">
         <button class="btn btn--sm tone-plain" type="button" @click="usePreset('settled')">{{ t('component.tuner.reset') }}</button>
       </div>
-    </div>
+      </div>
+      </div>
+    </Transition>
   </aside>
 </template>
 
 <style scoped>
 .tuner {
   /* 评审工具浮于普通内容之上，但让位于顶栏（z-nav=20）及其内部的语言下拉浮层；
-     CSelect 面板渲染在顶栏层叠上下文内，调色盘必须低于顶栏整体才能被下拉盖住 */
-  position: fixed; right: 20px; top: 76px; z-index: calc(var(--z-nav) - 1); width: 252px;
+     CSelect 面板渲染在顶栏层叠上下文内，调色盘必须低于顶栏整体才能被下拉盖住。
+     外层只管定位与宽度，材质放在两种形态各自的根节点上——
+     收起态是 40×40 按钮，展开态是 252 宽面板，共用材质会互相拖累 */
+  position: fixed; right: 20px; top: 76px; z-index: calc(var(--z-nav) - 1);
+  font-size: var(--fs-100);
+}
+/* 展开态面板：毛玻璃 + 阴影 + 内边距 */
+.tuner-panel {
+  width: 252px;
+  padding: var(--sp-3);
+  border: none;
+  border-radius: var(--r);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  /* 默认不描边（design.md 第 8 条） */
-  border: none; border-radius: var(--r);
-  box-shadow: var(--shadow-pop); padding: var(--sp-3);
-  font-size: var(--fs-100);
+  box-shadow: var(--shadow-pop);
+}
+/* 展开/收起过渡：缩放锚在右上角，视觉上像从调色盘按钮里长出来 */
+.tuner-enter-active,
+.tuner-leave-active {
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+  transform-origin: 100% 0;
+}
+.tuner-enter-from,
+.tuner-leave-to {
+  opacity: 0;
+  transform: scale(0.86);
 }
 .tuner-head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-200); font-weight: var(--fw-semibold); }
 .tuner-head .icon { color: var(--brand); }
 .tuner-head .icon-btn { margin-left: auto; }
-.tuner-head .icon.flip { transform: rotate(180deg); }
-.tuner.is-collapsed .tuner-body { display: none; }
+/* 收起态：整块是一个 40×40 的圆角图标按钮，尺寸与主 FAB 同档 */
+.tuner-fab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-lg);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-pop);
+  color: var(--brand);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+}
+.tuner-fab:hover {
+  background: var(--brand-softer);
+  transform: translateY(-1px);
+}
+.tuner-fab .icon {
+  width: 20px;
+  height: 20px;
+}
 .tuner-body { margin-top: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-2); }
 .tuner-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .tuner-row label { color: var(--ink-2); }
