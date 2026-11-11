@@ -133,7 +133,8 @@ function usePreset(name: string): void {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid var(--glass-border); border-radius: var(--r);
+  /* 默认不描边（design.md 第 8 条） */
+  border: none; border-radius: var(--r);
   box-shadow: var(--shadow-pop); padding: var(--sp-3);
   font-size: var(--fs-100);
 }

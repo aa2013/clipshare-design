@@ -307,13 +307,14 @@ textarea.input { resize: vertical; min-height: 96px; }
   transition: clip-path var(--dur-trans-lg) var(--ease-inout);
 }
 
-/* ============ 右键菜单（毛玻璃浮层） ============ */
+/* ============ 右键菜单（毛玻璃浮层） ============
+   默认不描边（design.md 第 8 条）：层次由底色、模糊与阴影表达。 */
 .menu {
   position: absolute; z-index: var(--z-dropdown); min-width: 180px; padding: 6px;
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid var(--glass-border); border-radius: var(--r);
+  border: none; border-radius: var(--r);
   box-shadow: var(--shadow-pop);
 }
 .menu-item {
@@ -328,6 +329,59 @@ textarea.input { resize: vertical; min-height: 96px; }
 .menu-item.danger, .menu-item.danger .icon { color: var(--danger); }
 .menu-item.danger:hover { background: var(--danger-soft); }
 .menu-sep { height: 1px; margin: 4px var(--sp-2); background: var(--line); }
+
+/* ============ 下拉选择（单选 · CSelect.vue） ============
+   触发器为轻量文本式：透明底、ink-2 文字，hover/展开才出灰底，与行内操作同调；
+   选项面板复用 .menu / .menu-item 材质，只补定位、宽度、高亮与滚动区。 */
+.cselect { position: relative; display: inline-flex; max-width: 100%; }
+.cselect-trigger {
+  min-height: 32px; min-width: 96px; padding: 0 var(--sp-2);
+  gap: var(--sp-2); justify-content: space-between;
+  color: var(--ink-2); font-size: var(--fs-200); font-weight: var(--fw-regular);
+}
+.cselect-trigger:hover:not(:disabled) { background: var(--state-hover); }
+/* 展开态与 hover 同底，键盘聚焦沿用全站 :focus-visible 品牌描边 */
+.cselect-trigger[aria-expanded='true'] { background: var(--state-hover); color: var(--ink); }
+.cselect-trigger:disabled { color: var(--faint); cursor: default; }
+.cselect-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.cselect-value.is-placeholder { color: var(--faint); }
+.cselect-arrow {
+  color: var(--muted); flex: none;
+  transition: transform var(--dur-micro-lg) var(--ease);
+}
+.cselect-arrow.is-open { transform: rotate(180deg); }
+
+/* 面板：绝对定位于触发器下方（翻转与夹取由 JS 量测后给 top/bottom/width）。
+   宽度口径由 JS 决定：max(120px, 触发器宽度, 最长文案 + 面板内衬 + 勾选标占用)，
+   再夹取到窗口右缘；选项行始终铺满面板宽度，超长文案才在内部省略。 */
+.cselect-pop {
+  position: absolute; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  overflow-y: auto; overscroll-behavior: contain;
+  transform-origin: top center;
+  /* design.md 第 8 条：组件默认无边框——浮层靠底色、模糊与阴影分层，不描边 */
+  border: none;
+}
+/* 行内：图标 / 文字 / 勾选标三段，文字不压缩，勾选标贴右端 */
+.cselect-opt { width: 100%; flex: none; }
+.cselect-opt-label { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 键盘高亮与鼠标 hover 同一视觉；已选项用品牌字色 + 末尾勾选标 */
+.cselect-opt.is-active { background: var(--state-hover); }
+.cselect-opt.is-on { color: var(--brand); font-weight: var(--fw-medium); }
+.cselect-opt.is-on .icon { color: var(--brand); }
+.cselect-opt.is-disabled { color: var(--faint); cursor: default; }
+.cselect-opt.is-disabled:hover { background: transparent; }
+.cselect-opt .cselect-check { margin-left: auto; flex: none; }
+/* 空态：没有选项时面板宽度只跟随提示文案，不撑到触发器或窗口宽度 */
+.cselect-pop.is-empty { width: fit-content; }
+.cselect-empty { padding: var(--sp-2) var(--sp-2); font-size: var(--fs-200); color: var(--muted); white-space: nowrap; }
+
+/* 面板进出：250ms 淡入 + 轻微缩放（--dur-trans），移出走更短的 150ms 微交互档 */
+.cselect-pop-enter-active,
+.cselect-pop-leave-active { transition: opacity var(--dur-trans) var(--ease), transform var(--dur-trans) var(--ease); }
+.cselect-pop-enter-from,
+.cselect-pop-leave-to { opacity: 0; transform: scale(0.98) translateY(-4px); }
+.cselect-pop-leave-active { transition-duration: var(--dur-micro); }
 
 /* ============ 遮罩与浮层容器 ============
    对齐 App 实现：遮罩=黑 10% + 背景模糊（抽屉 σ10 / 弹窗 σ5），200ms easeInOut 淡入；
@@ -435,14 +489,14 @@ textarea.input { resize: vertical; min-height: 96px; }
 .masonry { column-count: 2; column-gap: var(--sp-3); }
 .masonry > * { break-inside: avoid; margin-bottom: var(--sp-3); }
 
-/* ============ 底部导航（小屏，毛玻璃悬浮条） ============ */
+/* ============ 底部导航（小屏，毛玻璃悬浮条；默认无描边） ============ */
 .bottom-nav {
   position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-nav);
   display: flex; justify-content: space-around; padding: var(--sp-1);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid var(--glass-border); border-radius: var(--r-lg);
+  border: none; border-radius: var(--r-lg);
   box-shadow: var(--shadow-pop);
 }
 .bottom-nav a {

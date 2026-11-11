@@ -1,7 +1,8 @@
 import type { App } from 'vue';
 
 /* 全站水波纹：document 级委托，与静态版 app.js 逐行同义。
-   宿主清单与 app.js RIPPLE_HOSTS 保持一致——新增可点击组件时补进这里即可。 */
+   宿主清单与 app.js RIPPLE_HOSTS 保持一致——新增可点击组件时补进这里即可。
+   下拉选择（CSelect）的触发器用 .btn、选项行用 .menu-item，两者已在本清单内。 */
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .nav-item, .rail-item, .chip:not(.chip--static), ' +
   '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, [data-ripple]';

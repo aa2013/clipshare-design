@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import ButtonsSection from './components/ButtonsSection.vue';
 import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
+import SelectSection from './components/SelectSection.vue';
 import XferSection from './components/XferSection.vue';
 import RowsSection from './components/RowsSection.vue';
 import MiniWindowSection from './components/MiniWindowSection.vue';
@@ -42,6 +43,7 @@ useContextMenu({
       <ButtonsSection />
       <ChipsSection />
       <InputsSection />
+      <SelectSection />
       <XferSection />
       <RowsSection />
       <MiniWindowSection />

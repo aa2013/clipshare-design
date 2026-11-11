@@ -58,7 +58,8 @@ const { dark, toggle } = useTheme();
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-bottom: 1px solid var(--glass-border);
+  /* 默认无边框（design.md 第 8 条）：顶栏靠模糊与阴影与内容分层，不画下缘线 */
+  box-shadow: var(--shadow-pop);
 }
 .app-brand {
   display: flex;

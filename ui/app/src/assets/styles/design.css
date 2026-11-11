@@ -151,7 +151,8 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid var(--glass-border);
+  /* 默认不描边（design.md 第 8 条）：毛玻璃靠模糊与透明度分层 */
+  border: none;
   box-shadow: var(--shadow-pop);
 }
 .glass-card h5 { font-size: var(--fs-300); margin-bottom: var(--sp-2); }

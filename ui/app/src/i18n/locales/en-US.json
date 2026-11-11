@@ -89,6 +89,38 @@
       "fail": "Operation failed: device not responding, reverted",
       "arcNote": "Clicking spins a Material head-to-tail chase arc inside the knob; state lands on completion; failure flashes red and reverts."
     },
+    "select": {
+      "title": "Select",
+      "desc": "Single select: lightweight text trigger + frosted panel, 250ms fade-in with edge-aware flip; keyboard support, disabled options and empty state, same form on desktop and mobile",
+      "placeholder": "Choose a category",
+      "noOptions": "No options",
+      "disabled": "Source device (disabled)",
+      "disabledValue": "All devices",
+      "deviceTitle": "Pick a device",
+      "statusTitle": "Sync status",
+      "note": "While open, arrow keys move the highlight, Enter commits and Esc collapses; scrolling or clicking outside closes it.",
+      "picked": "Selected: {label}",
+      "cat": {
+        "all": "Everything",
+        "text": "Text",
+        "image": "Image",
+        "file": "File",
+        "sms": "SMS"
+      },
+      "device": {
+        "d1": "Pixel 9",
+        "d2": "Kite’s MacBook",
+        "d3": "Workstation",
+        "d4": "iPad Air",
+        "d5": "Old tablet (unpaired)"
+      },
+      "status": {
+        "all": "All status",
+        "synced": "Synced",
+        "pending": "Unsynced",
+        "failed": "Failed"
+      }
+    },
     "xferBar": {
       "title": "Transfer progress",
       "desc": "Auto demo of the dual-layer bar: brand fill inverts text via clip-path, text aligned across both layers",
