@@ -45,22 +45,29 @@ onBeforeUnmount(() => {
       <RouterLink to="/components">{{ t('nav.components') }}</RouterLink>
       <RouterLink to="/shell-variants">{{ t('nav.shellVariants') }}</RouterLink>
     </nav>
-    <button class="theme-btn" type="button" @click="toggle">
-      <svg class="icon icon--sm" aria-hidden="true">
-        <use :href="dark ? '#i-light_mode' : '#i-dark_mode'" />
-      </svg>
-      <span>{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
-    </button>
-    <!-- 语言切换：复用 CSelect 下拉（自绘按钮对方案弃用） -->
-    <CSelect
-      class="app-locale"
-      :model-value="locale"
-      :options="LOCALES"
-      :aria-label="t('locale.label')"
-      @update:model-value="setLocale($event as AppLocale)"
-    />
+    <div class="app-side">
+      <button class="theme-btn" type="button" @click="toggle">
+        <svg class="icon icon--sm" aria-hidden="true">
+          <use :href="dark ? '#i-light_mode' : '#i-dark_mode'" />
+        </svg>
+        <span>{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
+      </button>
+      <!-- 语言切换：复用 CSelect 下拉（自绘按钮对方案弃用） -->
+      <CSelect
+        class="app-locale"
+        :model-value="locale"
+        :options="LOCALES"
+        :aria-label="t('locale.label')"
+        @update:model-value="setLocale($event as AppLocale)"
+      />
+    </div>
   </header>
-  <RouterView />
+  <!-- 页面级转场：淡入 + 轻微上移，--dur-page 350ms（tokens 动效规范"页面级切换"档） -->
+  <RouterView v-slot="{ Component }">
+    <Transition name="page" mode="out-in">
+      <component :is="Component" />
+    </Transition>
+  </RouterView>
   <!-- 品牌调色盘：评审工具，全页面右上角悬浮 -->
   <ColorTuner />
 </template>
@@ -115,15 +122,41 @@ onBeforeUnmount(() => {
   font-size: var(--fs-100);
   font-weight: var(--fw-medium);
 }
+/* 导航绝对定位居中：左右两侧（品牌区 / 主题+语言）体量不等，flex 挤压会导致偏移，
+   定位居中保证三链接恒在顶栏水平中线 */
 .app-nav {
-  margin-left: auto;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   gap: var(--sp-1);
 }
+/* 右侧动作区：主题切换 + 语言下拉，flex 布局下 margin-left:auto 推到最右 */
+.app-side {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+/* 页面切换转场：旧页淡出、新页淡入并从下方 12px 浮起 */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity var(--dur-page) var(--ease), transform var(--dur-page) var(--ease);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+/* 导航字号取 tokens 字阶常规文字最大档 fs-400（16px） */
 .app-nav a {
   color: var(--ink-2);
   text-decoration: none;
-  font-size: var(--fs-200);
+  font-size: var(--fs-400);
   padding: var(--sp-1) var(--sp-3);
   border-radius: var(--r);
 }
