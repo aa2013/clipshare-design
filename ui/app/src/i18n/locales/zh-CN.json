@@ -398,5 +398,15 @@
         "transfer": "{n} 个传输任务进行中"
       }
     }
+  },
+  "winBg": {
+    "label": "窗口背景",
+    "toPlain": "纯色底",
+    "toMesh": "渐变底"
+  },
+  "winChrome": {
+    "label": "框架底色",
+    "clear": "清空框架底色",
+    "restore": "恢复框架底色"
   }
 }

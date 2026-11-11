@@ -46,6 +46,16 @@
 /* 窗口是本页主体：保持原生尺寸，不随舞台收缩 */
 .sb-window {
   flex: none;
+  /* ---- 窗口框架材质（顶栏 / 侧栏 / 状态条共用，三处同色才不散） ----
+     亮色：白面 46% 薄纱压在 mesh 光晕上，既看得见冷暖变化，又不至于糊成一片；
+     暗色：面板色 62%，暗背景下需要更实的底才压得住文字对比。
+     模糊半径与玻璃同档，材质语言与浮层一致但不抢层级。 */
+  --sb-frame-bg: color-mix(in srgb, var(--surface) 55%, transparent);
+  --sb-frame-blur: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  /* 同步块：比框架再深一档的柔和中层。品牌 13% 混白 ≈ #E6EAF6，
+     亮底上边界清楚但不刺眼；轨道再深到 22%，3px 细线才看得见 */
+  --sb-sync-bg: color-mix(in srgb, var(--brand) 13%, var(--surface));
+  --sb-sync-bg-inner: color-mix(in srgb, var(--brand) 22%, var(--surface));
   /* 色块专用的中间明度档：语义色本身偏暗（warning 近黑褐），直接做 10px 方块会发闷；
      只作用于快捷栏色块，不改 tokens.css 里承担文字对比度的语义色。
      定义在窗口作用域而非侧栏，弹窗里的色块才取得到值。 */
@@ -53,6 +63,18 @@
   --sb-d-success: #3F9E6A;
   --sb-d-warning: #D9A03A;
   --sb-d-danger: #D2635D;
+}
+/* 暗色：侧栏薄纱换成面板色，透光但不发白；
+   同步块用暗色品牌档提高占比，压在 surface-2 上才浮得起来 */
+html.theme-dark .sb-window {
+  --sb-frame-bg: color-mix(in srgb, var(--panel-bg) 62%, transparent);
+  --sb-sync-bg: color-mix(in srgb, var(--brand) 16%, var(--surface-2));
+  --sb-sync-bg-inner: color-mix(in srgb, var(--brand) 26%, var(--surface-3));
+}
+/* 纯色底：无光晕可透，框架退回实色 */
+html.win-bg-plain .sb-window {
+  --sb-frame-bg: var(--surface-2);
+  --sb-frame-blur: none;
 }
 
 /* ---------- 侧栏结构 ---------- */
@@ -70,7 +92,24 @@
   min-height: 0;
   padding: var(--sp-3) var(--sp-2) var(--sp-2);
   gap: var(--sp-3);
+  /* 框架材质：与顶栏、状态条共用 --sb-frame-bg（见 .sb-window），
+     整窗一张 mesh 底，框架压一层白纱透出光晕，内容区保持裸底 */
+  background: var(--sb-frame-bg);
+  -webkit-backdrop-filter: var(--sb-frame-blur);
+  backdrop-filter: var(--sb-frame-blur);
+}
+/* 纯色底模式下没有光晕可透，退回实色，保住框架与内容区的底色差 */
+html.win-bg-plain .sb-d {
   background: var(--surface-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* 「清空框架底色」开关：顶栏 / 侧栏 / 底栏的底色一并去掉，只剩内容底透上来，
+   用于对比「有框架材质 / 无框架材质」两种层次；与背景模式互不干扰 */
+html.win-chrome-clear .sb-d {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* 品牌行：22 图标 + 名称，二维码键贴右（32 命中区，与顶栏图标同档） */
@@ -99,17 +138,16 @@
   white-space: nowrap;
 }
 
-/* 同步胶囊：毛玻璃材质（design.md 第 2 条：玻璃只用于导航与浮层） */
+/* 同步块：比框架再深一档的柔和中层（--sb-sync-bg），
+   不放玻璃——底下就是侧栏自己的纱，再叠玻璃只会越叠越糊、块面边界消失 */
 .sb-d-sync {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2);
   border-radius: var(--r);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  background: var(--sb-sync-bg);
 }
 .sb-d-sync-top {
   display: flex;
@@ -136,7 +174,8 @@
   flex: none;
   height: 3px;
   border-radius: var(--r-full);
-  background: var(--surface-3);
+  /* 轨道比块底再深一点：3px 细线压在浅底上，用 --surface-3 会糊掉看不出进度 */
+  background: var(--sb-sync-bg-inner);
   overflow: hidden;
 }
 .sb-d-bar i {
@@ -343,33 +382,57 @@
 }
 
 /* 标题栏不放同步待办文案（同步进度已在侧栏胶囊里）；
-   右侧只留主题切换，并推到行尾——隐藏 .win-status 后它原本会紧贴品牌名 */
+   右侧只留品牌行的窗口外观动作（背景 / 主题切换），不贴行尾——贴边会被调色盘挡住 */
 .sb-d-window .win-status {
   display: none;
 }
+/* 标题栏同样用框架材质：整个窗口（含标题栏）同一张底，顶栏才不像单独贴的一条灰带 */
 .sb-d-window .win-bar {
-  padding-right: var(--sp-2);
+  background: var(--sb-frame-bg);
+  -webkit-backdrop-filter: var(--sb-frame-blur);
+  backdrop-filter: var(--sb-frame-blur);
 }
-.sb-d-window .win-bar .icon-btn {
-  margin-left: auto;
-  flex: none;
+html.win-bg-plain .sb-d-window .win-bar {
+  background: var(--surface-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.win-chrome-clear .sb-d-window .win-bar {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* 纯色底时图标降到辅助色，一眼能看出当前档位 */
+.win-bg-btn.is-plain {
+  color: var(--muted);
+}
+.win-bg-btn.is-plain .icon {
+  opacity: 0.6;
+}
+/* 框架底色清空时按钮点亮，提示「当前已是无底状态」 */
+.win-chrome-btn.is-cleared {
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 
-/* 主区外壳：空内容区 + 底部状态条竖排（状态条横跨主区，不含侧栏） */
+/* 主区外壳：空内容区 + 底部状态条竖排（状态条横跨主区，不含侧栏）
+   整块套用全站 mesh 渐变（与网页舞台同一配方），状态条自带实色底压在上面 */
 .sb-d-shell {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
-/* 内容区已整体移除：只保留占位与底色，后续按页面往里填 */
+/* 内容区：刻意不铺底色，直接露出窗口根节点的 mesh 渐变。
+   框架（顶栏 / 侧栏 / 状态条）压纱、内容区裸底，两层明度差就是层次所在；
+   若内容区也铺同色就会糊成一块，铺深色又会让光晕只在侧栏里可见，整体不协调。 */
 .sb-d-main {
   padding: var(--sp-4) var(--sp-5);
   gap: var(--sp-2);
-  background: var(--bg);
 }
 
-/* 状态条：左「在线 N 台」，右「N 个传输任务 + 传输进度」，两端 space-between */
+/* 状态条：与侧栏、顶栏同一份框架材质，横跨主区底部。
+   整窗底部因此是一条连续的框架带，不会左侧灰、右侧白的断色。 */
 .sb-d-status {
   flex: none;
   display: flex;
@@ -380,8 +443,20 @@
   padding: var(--sp-1) var(--sp-5);
   font-size: var(--fs-100);
   color: var(--muted);
-  background: var(--surface-2);
+  background: var(--sb-frame-bg);
+  -webkit-backdrop-filter: var(--sb-frame-blur);
+  backdrop-filter: var(--sb-frame-blur);
   font-variant-numeric: tabular-nums;
+}
+html.win-bg-plain .sb-d-status {
+  background: var(--surface-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.win-chrome-clear .sb-d-status {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .sb-d-status-online {
   flex: none;
@@ -500,6 +575,8 @@
   color: var(--faint);
 }
 .sb-d-swatch-btn {
+  position: relative;
+  overflow: hidden;
   flex: none;
   display: inline-flex;
   align-items: center;

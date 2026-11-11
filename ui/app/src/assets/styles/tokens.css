@@ -176,12 +176,17 @@
 
   /* ---------- 演示舞台（窗口容器外的页面底色，QQ 式粉彩 mesh 渐变）
      配方：三团品牌系光晕（左上青 → 中部蓝紫 → 右下主蓝）放进固定层整体
-     高斯模糊 blur(72px)，边缘融化无分界；叠法见 base.css 的 .stage-bg，
+     高斯模糊 blur(72px)，边缘融化无分界；叠法见 base.css 的 .mesh-bg，
      颜色只允许引用下列 token ---------- */
   --stage-base: #F0F5FB;                      /* 兜底浅蓝白 */
   --stage-cyan: rgba(79, 168, 232, 0.34);     /* 左上 · 青（grad-a 同源） */
   --stage-violet: rgba(139, 127, 240, 0.28);  /* 中部 · 蓝紫（grad-b 同源） */
   --stage-blue: rgba(37, 99, 235, 0.20);      /* 右下 · 主蓝 */
+  /* 配方本体：页面 body::before 与容器 .mesh-bg 共用同一份，改一处即两处同步 */
+  --mesh-glow:
+    radial-gradient(52% 46% at 8% 4%, var(--stage-cyan), transparent 72%),
+    radial-gradient(48% 44% at 64% 24%, var(--stage-violet), transparent 74%),
+    radial-gradient(52% 48% at 96% 96%, var(--stage-blue), transparent 72%);
 }
 
 /* ---------- 色彩 · 暗色（与亮色 token 一一对应） ---------- */

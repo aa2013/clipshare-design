@@ -398,5 +398,15 @@
         "transfer": "{n} transfers running"
       }
     }
+  },
+  "winBg": {
+    "label": "Window background",
+    "toPlain": "Solid",
+    "toMesh": "Mesh"
+  },
+  "winChrome": {
+    "label": "Frame background",
+    "clear": "Clear frame background",
+    "restore": "Restore frame background"
   }
 }

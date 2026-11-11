@@ -265,7 +265,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       </footer>
     </aside>
 
-    <!-- 主区空壳：内容区已移除，只保留底部状态条 -->
+    <!-- 主区空壳：内容区已移除，只保留底部状态条；渐变由窗口主体统一铺底 -->
     <div class="sb-d-shell">
       <main class="main sb-d-main"></main>
 

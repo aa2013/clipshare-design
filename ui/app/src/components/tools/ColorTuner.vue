@@ -65,10 +65,30 @@ const readouts = computed<Record<string, { ratio: number; label: string; min: nu
   track: { ratio: ratio('#FFFFFF', state.track), label: t('component.tuner.knobOnTrack'), min: AA_KNOB },
 }));
 
+/** 调色变量写入的样式元素 id：用样式表而非内联，才能按明暗分作用域写值 */
+const STYLE_ID = 'cs-brand-tune-style';
+
+/* 内联写 <html style> 会盖过 html.theme-dark 里的同名变量，导致暗色下
+   brand-soft 仍是亮色值（选中项在暗色里翻白底、文字失去对比）。
+   改为写 <style>：亮色直接用调色值；暗色把文字档/淡底按比例混色，
+   推导出与 tokens 暗色档同量级的浅品牌色与深淡底，调色盘在暗色下同样有效。 */
 function apply(): void {
-  for (const key of Object.keys(VARS) as TunerKey[]) {
-    document.documentElement.style.setProperty(VARS[key], state[key]);
+  let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!el) {
+    el = document.createElement('style');
+    el.id = STYLE_ID;
+    document.head.appendChild(el);
   }
+  const light = (Object.keys(VARS) as TunerKey[]).map((key) => `${VARS[key]}: ${state[key]};`).join(' ');  /* 暗色档由同一组输入推导：文字档提亮混白、淡底压深混窗口底，
+     填充档与轨道本身是实心色，明暗通用，直接沿用 */
+  const dark = [
+    `${VARS.brand}: color-mix(in srgb, ${state.brand} 45%, #FFFFFF);`,
+    `${VARS.fill}: ${state.fill};`,
+    `${VARS.strong}: ${state.strong};`,
+    `${VARS.soft}: color-mix(in srgb, ${state.brand} 32%, #0C0E11);`,
+    `${VARS.track}: ${state.track};`,
+  ].join(' ');
+  el.textContent = `:root:not(.theme-dark) { ${light} }\nhtml.theme-dark { ${dark} }`;
 }
 
 watch(state, () => {

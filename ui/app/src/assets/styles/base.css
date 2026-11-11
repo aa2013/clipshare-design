@@ -24,14 +24,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 /* mesh 光晕为全站默认；窗口页与评审页共用同一配方，页面级无需再声明 */
-body::before {
+body::before,
+.mesh-bg::before {
   content: '';
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(52% 46% at 8% 4%, var(--stage-cyan), transparent 72%),
-    radial-gradient(48% 44% at 64% 24%, var(--stage-violet), transparent 74%),
-    radial-gradient(52% 48% at 96% 96%, var(--stage-blue), transparent 72%);
+  pointer-events: none;
+  background: var(--mesh-glow);
+  transition: opacity var(--dur-trans) var(--ease);
+}
+body::before {
+  position: fixed; inset: 0; z-index: -1;
   filter: blur(72px);
+}
+/* 同一配方可在任意容器内复用（如窗口内容区）：容器需建立层叠上下文，
+   光晕铺满容器并裁在圆角内，内容自然浮在其上 */
+.mesh-bg {
+  position: relative;
+  isolation: isolate;
+  background: var(--stage-base);
+}
+.mesh-bg::before {
+  position: absolute; inset: 0; z-index: -1;
+  /* 容器比视口小，模糊半径等比收一档，光晕浓度才与网页背景看齐 */
+  filter: blur(48px);
+}
+/* 窗口内容区背景切换（仅窗口内，网页舞台的 body::before 不受影响） */
+html.win-bg-plain .mesh-bg {
+  background: var(--bg);
+}
+html.win-bg-plain .mesh-bg::before {
+  opacity: 0;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; } /* 组件按钮全部自带底色/边框声明，此处兜底原生样式 */
@@ -64,8 +85,12 @@ body.stage {
 .win-brand { display: flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); }
 .win-logo { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, var(--grad-a), var(--grad-b)); }
 .win-brand b { font-size: var(--fs-200); font-weight: var(--fw-semibold); }
-.win-status { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-100); }
+.win-status { display: flex; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-100); }
 .win-status .dot { background: var(--online); }
+/* 标题栏尾部：同步状态 + 窗口外观动作组，整组右对齐 */
+.win-tail { margin-left: auto; display: flex; align-items: center; gap: var(--sp-3); flex: none; }
+/* 窗口外观动作组：背景切换与主题切换成对出现，右对齐排列 */
+.win-chrome { display: flex; align-items: center; gap: var(--sp-1); }
 
 /* 移动端状态栏 */
 .status-bar {

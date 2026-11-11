@@ -2,10 +2,13 @@ import type { App } from 'vue';
 
 /* 全站水波纹：document 级委托，与静态版 app.js 逐行同义。
    宿主清单与 app.js RIPPLE_HOSTS 保持一致——新增可点击组件时补进这里即可。
-   下拉选择（CSelect）的触发器用 .btn、选项行用 .menu-item，两者已在本清单内。 */
+   下拉选择（CSelect）的触发器用 .btn、选项行用 .menu-item，两者已在本清单内。
+   侧栏快捷栏条目、折叠标题、管理入口、底部入口、改色按钮都是可点击项，一并纳入。 */
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .nav-item, .rail-item, .chip:not(.chip--static), ' +
-  '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, [data-ripple]';
+  '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, ' +
+  '.sb-d-item, .sb-d-quick-head, .sb-d-manage, .sb-d-foot-item, .sb-d-swatch-btn, ' +
+  '[data-ripple]';
 
 /** 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
 function spawnRipple(host: Element, x: number, y: number): void {
