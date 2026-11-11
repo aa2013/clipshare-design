@@ -443,7 +443,14 @@
     "placeholder": "Content coming soon",
     "history": {
       "title": "History",
-      "desc": "Clipboard history: search, filters, list and detail"
+      "desc": "Clipboard history: search, filters, list and detail",
+      "search": "Search clipboard content",
+      "empty": "No matching clipboard entries",
+      "toGrid": "Switch to grid",
+      "toList": "Switch to list",
+      "export": "Export",
+      "exported": "Current list exported",
+      "moreFilters": "More filters"
     },
     "rules": {
       "title": "Rules",
@@ -456,6 +463,72 @@
     "settings": {
       "title": "Settings",
       "desc": "Sync, appearance, shortcuts and account"
+    },
+    "time": {
+      "min3": "3 min ago",
+      "min12": "12 min ago",
+      "hour1": "1 hr ago",
+      "hour3": "3 hrs ago",
+      "abs": "2026-11-10 09:41:20"
+    },
+    "size": {
+      "chars42": "42 chars",
+      "chars128": "128 chars",
+      "kb520": "520 KB",
+      "mb184": "18.4 MB"
+    },
+    "card": {
+      "unsynced": "Unsynced",
+      "copy": "Copy content",
+      "toRaw": "Show raw content",
+      "toExtracted": "Show extracted content",
+      "noSource": "Unknown source"
+    },
+    "menu": {
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "segment": "Segment",
+      "copy": "Copy content",
+      "resync": "Re-sync",
+      "tag": "Tags",
+      "edit": "Edit content",
+      "delete": "Delete"
+    },
+    "item": {
+      "t1": "Meeting notes: review next Wednesday, share conclusions to the work group and check for gaps",
+      "r1": "Meeting notes: review next Wednesday, share conclusions to the work group and check for gaps. Also: send review docs a day early.",
+      "t2": "clipshare.coclyun.top/zh-CN/ official site link, forward later",
+      "r2": "https://clipshare.coclyun.top/zh-CN/",
+      "t3": "Design review whiteboard photo with three change notes",
+      "r3": "screenshot-20261111-1412.png",
+      "t4": "quarterly-review.pptx",
+      "r4": "/Users/kite/Docs/quarterly-review.pptx",
+      "t5": "SMS 1069****: your verification code is 482913",
+      "r5": "[Alipay] Your verification code is 482913, valid for 5 minutes. Do not share it.",
+      "t6": "Sync finished, new version pushed",
+      "r6": "ClipShare v1.0.2 released: segmentation and rule engine added.",
+      "t7": "This entry came from an unrecognized app",
+      "r7": "(Source app uninstalled, raw content unavailable)"
+    },
+    "todo": {
+      "segment": "Segmentation page coming soon",
+      "tag": "Tag editor coming soon",
+      "edit": "Content editor coming soon"
+    },
+    "deleted": "Entry deleted",
+    "confirmDelete": "This entry will be removed from all devices. Delete it?",
+    "resynced": "Entry re-pushed to devices",
+    "f": {
+      "date": "Date range",
+      "sync": "Sync status",
+      "devices": "Devices",
+      "tags": "Tags",
+      "sources": "Sources",
+      "sync_all": "All",
+      "sync_synced": "Synced",
+      "sync_unsynced": "Unsynced",
+      "reset": "Reset",
+      "apply": "Apply"
     }
   }
 }

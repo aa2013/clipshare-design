@@ -15,7 +15,7 @@ import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData'
 export type SidebarPage = 'history' | 'rules' | 'devices' | 'settings';
 
 const props = withDefaults(defineProps<{ page?: SidebarPage }>(), { page: 'history' });
-const emit = defineEmits<{ 'update:page': [value: SidebarPage] }>();
+const emit = defineEmits<{ 'update:page': [value: SidebarPage]; filter: [tag: string] }>();
 
 /* 桌面端外壳（空壳）：只保留窗口顶栏、侧栏、主区底部状态条。
    主区内容区已整体移除，留空位等待后续按页面填充。
@@ -199,9 +199,10 @@ function goPage(key: SidebarPage): void {
   emit('update:page', key);
 }
 
-/** 点快捷栏：选中即切回 history，标签作为筛选条件 */
+/** 点快捷栏：选中即切回 history，标签作为筛选条件抛给父级 */
 function pickQuick(key: QuickKey): void {
   quickActive.value = key;
+  emit('filter', key);
   if (props.page !== 'history') emit('update:page', 'history');
 }
 
