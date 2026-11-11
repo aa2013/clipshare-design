@@ -42,7 +42,7 @@ useContextMenu({
       <MiniWindowSection />
     </div>
     <CContextMenu />
-    <CToastHost />
+    <CToastHost host-id="page" />
   </main>
 </template>
 

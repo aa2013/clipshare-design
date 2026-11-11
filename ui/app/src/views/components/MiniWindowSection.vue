@@ -13,11 +13,17 @@ import { useToast } from '../../composables/useToast';
 import type { RailItem } from '../../components/cs/CNavRail.vue';
 
 /* 迷你演示窗：浮层/Toast/FAB 在真实客户端窗口容器（.window）中的表现。
-   结构对齐真实桌面壳：win-bar + rail + main + 浮层挂在 window 内。 */
+   结构对齐真实桌面壳：win-bar + rail + main + 浮层挂在 window 内。
+   toast 走窗口自己的宿主槽（host-id="mini"）：本页还有页级宿主，
+   不指定槽位时两条会同时渲染，出现"一次点击弹两条"。 */
+const MINI_TOAST_HOST = 'mini';
+
 const { t } = useI18n();
 const { dark, toggle } = useTheme();
 const { ask } = useConfirmDialog();
-const { toast } = useToast();
+/* onConfirm 挂在页级「删除确认」按钮上，不在窗口组件树内，inject 解析不到窗口宿主，
+   因此这里显式写死窗口槽，避免它落到页级槽、与窗口内宿主错位 */
+const { toast } = useToast(MINI_TOAST_HOST);
 
 const railKeys: ReadonlyArray<RailItem> = [
   { icon: 'history', label: 'component.rail.history' },
@@ -129,7 +135,7 @@ async function onConfirm(): Promise<void> {
         </CDrawer>
 
         <CConfirmDialog />
-        <CToastHost />
+        <CToastHost :host-id="MINI_TOAST_HOST" />
       </div>
     </div>
   </DemoSection>

@@ -22,6 +22,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 const SWITCH_ERROR_RESET = 600;
 
 const { t } = useI18n();
+/* toast 在 setTimeout 回调里触发，那时已无组件上下文，
+   所以 setup 阶段就把所在容器树的宿主槽解析并固定下来 */
 const { toast } = useToast();
 const loading = ref(false);
 const error = ref(false);
