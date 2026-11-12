@@ -5,15 +5,17 @@ import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
 import SelectSection from './components/SelectSection.vue';
 import PopoverSection from './components/PopoverSection.vue';
+import ContextMenuSection from './components/ContextMenuSection.vue';
 import FoldSection from './components/FoldSection.vue';
 import SidebarSection from './components/SidebarSection.vue';
 import TooltipSection from './components/TooltipSection.vue';
 import DeviceSection from './components/DeviceSection.vue';
 import XferSection from './components/XferSection.vue';
+import SkeletonSection from './components/SkeletonSection.vue';
 import RowsSection from './components/RowsSection.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
-import { useContextMenu, type MenuContext } from '../composables/useContextMenu';
+import { useContextMenu, type MenuContext, type MenuEntry } from '../composables/useContextMenu';
 import { PAGE_TOAST_HOST, toastHostOf, useToast, type ToastType } from '../composables/useToast';
 
 /* 组件库平铺页：全组件一页呈现（对齐旧 08 节），浮层/Toast/右键挂在页级宿主 */
@@ -26,14 +28,17 @@ function menuToast(key: string, type: ToastType, context?: MenuContext): void {
 }
 
 /* 右键菜单只注册 labelKey，渲染时翻译——语言切换即时生效，无需重建注册表 */
+const CARD_MENU: MenuEntry[] = [
+  { icon: 'open_in_new', labelKey: 'common.open', onClick: (context) => menuToast('component.menu.opened', 'ok', context) },
+  { icon: 'content_copy', labelKey: 'common.copy', onClick: (context) => menuToast('common.copied', 'ok', context) },
+  { icon: 'keep', labelKey: 'component.menu.pin', onClick: (context) => menuToast('component.menu.pinned', 'ok', context) },
+  { sep: true },
+  { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: (context) => menuToast('component.menu.deleted', 'err', context) },
+];
+
 useContextMenu({
-  card: [
-    { icon: 'open_in_new', labelKey: 'common.open', onClick: (context) => menuToast('component.menu.opened', 'ok', context) },
-    { icon: 'content_copy', labelKey: 'common.copy', onClick: (context) => menuToast('common.copied', 'ok', context) },
-    { icon: 'keep', labelKey: 'component.menu.pin', onClick: (context) => menuToast('component.menu.pinned', 'ok', context) },
-    { sep: true },
-    { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: (context) => menuToast('component.menu.deleted', 'err', context) },
-  ],
+  card: CARD_MENU,
+  'context-demo': CARD_MENU,
 });
 </script>
 
@@ -49,11 +54,13 @@ useContextMenu({
       <InputsSection />
       <SelectSection />
       <PopoverSection />
+      <ContextMenuSection />
       <FoldSection />
       <SidebarSection />
       <TooltipSection />
       <DeviceSection />
       <XferSection />
+      <SkeletonSection />
       <RowsSection />
     </div>
     <CContextMenu />

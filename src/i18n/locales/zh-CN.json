@@ -129,6 +129,13 @@
       "end": "终点对齐",
       "pick": "当前类别：{label}"
     },
+    "contextMenu": {
+      "title": "右键菜单",
+      "desc": "在列表行上右键打开菜单：图标项、分隔线与危险操作；点击空白处或 Esc 关闭",
+      "triggerTitle": "在此区域右键试试",
+      "triggerMeta": "菜单会出现在鼠标位置",
+      "note": "菜单包含图标、分隔线与危险项；点击菜单项后会以 toast 反馈操作结果。"
+    },
     "fold": {
       "title": "折叠面板",
       "desc": "标题行整行可点，内容区用 grid 0fr ↔ 1fr 过渡高度；箭头 90° 旋转表示展开态，水波纹与全站一致",
@@ -189,6 +196,17 @@
       "spareTile": "备",
       "emptyTitle": "没有匹配的结果",
       "emptyDesc": "试试更换关键字或清除筛选条件"
+    },
+    "skeleton": {
+      "title": "骨架屏",
+      "desc": "加载占位块：宽高、圆角、圆形由 props 控制；任意轮廓可用 class / style 覆盖",
+      "basic": "基础形状",
+      "circle": "圆形",
+      "square": "圆角方块",
+      "pill": "胶囊",
+      "custom": "自定义轮廓",
+      "customNote": "宽高、非对称圆角与 clip-path 全部由 class 定义，扫光自动跟随轮廓裁切",
+      "composite": "组合骨架"
     },
     "menu": {
       "pin": "置顶",

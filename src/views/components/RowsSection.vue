@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CSkeleton from '../../components/cs/CSkeleton.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
 /* 列表行与状态：右键行（菜单见页面级）、复制钮、骨架卡、品牌图标/头像、空态 */
@@ -28,8 +29,8 @@ const { t } = useI18n();
           </div>
         </div>
         <div class="skel-card">
-          <div class="skel" style="width: 32px; height: 32px; border-radius: var(--r-sm)"></div>
-          <div class="col"><div class="skel" style="height: 12px; width: 70%"></div><div class="skel" style="height: 10px; width: 45%"></div></div>
+          <CSkeleton :width="32" :height="32" />
+          <div class="col"><CSkeleton width="70%" :height="12" /><CSkeleton width="45%" :height="10" /></div>
         </div>
       </div>
       <div class="col">

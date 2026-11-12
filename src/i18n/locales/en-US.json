@@ -129,6 +129,13 @@
       "end": "Align end",
       "pick": "Current category: {label}"
     },
+    "contextMenu": {
+      "title": "Context menu",
+      "desc": "Right-click a row to open the menu: icon items, a separator and a danger action; click outside or press Esc to close",
+      "triggerTitle": "Right-click this row",
+      "triggerMeta": "The menu opens at the pointer position",
+      "note": "The menu includes icons, a separator and a danger action; menu clicks report through toast."
+    },
     "fold": {
       "title": "Fold panel",
       "desc": "The whole title row toggles the panel; content height animates via grid 0fr ↔ 1fr, the caret rotates 90°, and the ripple matches the rest of the app",
@@ -189,6 +196,17 @@
       "spareTile": "B",
       "emptyTitle": "No matches",
       "emptyDesc": "Try other keywords or clear filters"
+    },
+    "skeleton": {
+      "title": "Skeleton",
+      "desc": "Loading placeholder: size, radius and circle via props; override any silhouette with class / style",
+      "basic": "Basic shapes",
+      "circle": "Circle",
+      "square": "Rounded square",
+      "pill": "Pill",
+      "custom": "Custom silhouette",
+      "customNote": "Size, asymmetric radius and clip-path all come from class; the shimmer is clipped to the outline",
+      "composite": "Composed skeleton"
     },
     "menu": {
       "pin": "Pin to top",
