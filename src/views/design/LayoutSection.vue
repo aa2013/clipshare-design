@@ -6,8 +6,7 @@ import DsSection from './DsSection.vue';
 const { t } = useI18n();
 
 const NAV_SIZES = [
-  { token: 'sidebar', value: '240px', label: 'ds.layout.sidebar' },
-  { token: 'rail', value: '68 / 200px', label: 'ds.layout.rail' },
+  { token: 'sidebar', value: '240 / 64px', label: 'ds.layout.sidebar' },
   { token: 'breakpoint', value: '960 / 560px', label: 'ds.layout.breaks' },
 ];
 

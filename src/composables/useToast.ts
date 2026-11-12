@@ -1,7 +1,7 @@
 import { inject, provide, reactive, onMounted, onUnmounted, type InjectionKey } from 'vue';
 
 /* toast 队列：按宿主（hostId）分槽，每个 CToastHost 只渲染自己那一槽。
-   同一个页面里可以有多个宿主（例如组件库页的页级宿主 + 迷你演示窗内的宿主），
+   同一个页面里可以有多个宿主（例如页级宿主 + 窗口内宿主），
    一次 toast() 只进一个槽，因此只会被渲染一次。
    时序与静态版一致：停留 2600ms → .is-out 播 220ms 退场 → 移除。 */
 export type ToastType = 'ok' | 'err' | 'warn';

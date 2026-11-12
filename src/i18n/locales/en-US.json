@@ -19,7 +19,7 @@
       },
       "components": {
         "title": "Components",
-        "desc": "One page per component: buttons, switches, transfer progress, navigation rail…"
+        "desc": "All components on one page: buttons, inputs, overlays, folds, sidebar and rows…"
       },
       "shellVariants": {
         "title": "Shell Variants",
@@ -190,32 +190,6 @@
       "emptyTitle": "No matches",
       "emptyDesc": "Try other keywords or clear filters"
     },
-    "mini": {
-      "title": "Mini demo window",
-      "desc": "Overlays inside a real client window container: right-click rows, open dialog/drawer, toasts and FAB",
-      "connected": "Connected · 3 devices",
-      "overlays": "Overlays",
-      "openDlg": "Open dialog",
-      "openDrw": "Open drawer 400px",
-      "confirmBtn": "Delete confirm (Promise)",
-      "okToast": "Success toast",
-      "errToastBtn": "Failure toast",
-      "errToast": "Sync failed: device offline",
-      "rows": "List rows (right-click)",
-      "new": "New",
-      "dlgTitle": "Export clipboard history",
-      "dlgMsg": "Exports 128 entries under current filters: content, source and tags, no device IPs.",
-      "dlgOk": "Export JSON",
-      "exported": "Exported history-20261110.json",
-      "drwTitle": "Entry details",
-      "drwBody": "Long-content drawers expand to 80% of the window; click the scrim to collapse.",
-      "drwMeta": "from WeChat · Pixel 9 · 3 min ago · 42 chars · #work #link",
-      "toggleWide": "Toggle wide",
-      "confirmTitle": "Delete this clipboard entry?",
-      "confirmMsg": "Removed from all devices. This cannot be undone.",
-      "confirmedYes": "Deleted",
-      "confirmedNo": "Cancelled"
-    },
     "menu": {
       "pin": "Pin to top",
       "pinned": "Pinned",
@@ -243,15 +217,6 @@
       "collapse": "Collapse/expand",
       "expand": "Expand brand tuner"
     },
-    "rail": {
-      "history": "History",
-      "devices": "Devices",
-      "files": "Files",
-      "rules": "Rules",
-      "settings": "Settings",
-      "extend": "Extend",
-      "collapse": "Collapse"
-    },
     "device": {
       "title": "Device status & popover",
       "desc": "Online-count tag (8px radius frame) plus a click-to-open device list popover; when nothing is online the number and its spacing collapse away",
@@ -270,7 +235,7 @@
     "copied": "Copied to clipboard"
   },
   "componentsPage": {
-    "note": "Every component is truly interactive (ripple / sliding indicator / 300ms overlays / async progress are implemented, not screenshots). Dialogs, drawers and toasts live in the mini demo window below — overlays only work inside their real host (the client window container)."
+    "note": "Every component is truly interactive (ripple / sliding indicator / 300ms overlays / async progress are implemented, not screenshots)."
   },
   "ds": {
     "hero": {
@@ -315,7 +280,7 @@
       "icons": "Material Symbols (Outlined, localized SVG sprite, prefix i-) carry functional icons; simple_icons carry source-app and platform brand marks (prefix b-, tinted in brand colors, black marks auto-lighten in dark mode).",
       "states": "States are part of the interface language: hover / pressed / selected / disabled / focus each have fixed values. The translucent brand hover deepens automatically with the surface — no per-surface override needed.",
       "themes": "The same semantic tokens in both themes. Both columns read live from tokens.css; nothing is hard-coded. The page itself follows the current theme, this section pins both side by side.",
-      "layout": "Container sizes, navigation widths and stacking order are fixed values: 1000×600 desktop, 470×800 mobile; sidebar 240, rail 68/200; overlays from sticky 10 to toast 400."
+      "layout": "Container sizes, navigation widths and stacking order are fixed values: 1000×600 desktop, 470×800 mobile; sidebar 240 / 64 (collapsed); overlays from sticky 10 to toast 400."
     },
     "color": {
       "g1": "Surfaces",
@@ -477,8 +442,7 @@
       "desc": "Native design sizes; mobile is a separate layout, not a scaled desktop.",
       "desktop": "Desktop window",
       "mobile": "Mobile window",
-      "sidebar": "Sidebar",
-      "rail": "Rail collapsed / expanded",
+      "sidebar": "Sidebar (expanded / collapsed)",
       "breaks": "Breakpoints",
       "zTitle": "Stacking order",
       "zDesc": "Higher values sit above; compare only within the same group.",

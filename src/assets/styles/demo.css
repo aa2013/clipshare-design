@@ -13,24 +13,3 @@
 /* 骨架卡片（列表行同构） */
 .skel-card { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
 .skel-card .col { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); }
-
-/* 迷你演示窗：浮层在真实客户端窗口容器中的载体 */
-.demo-win-wrap { display: flex; justify-content: center; padding: var(--sp-4); background: var(--surface-2); border-radius: var(--r); }
-.demo-win-wrap .window { box-shadow: var(--shadow-pop); }
-
-/* 迷你窗内小节标题 */
-.mini-sec { margin-bottom: var(--sp-5); }
-.mini-sec:last-child { margin-bottom: 0; }
-.mini-sec > h4 { font-size: var(--fs-200); font-weight: var(--fw-semibold); color: var(--muted); margin-bottom: var(--sp-2); }
-
-/* ---- 小屏适配：迷你窗定宽横向滚动 ---- */
-@media (max-width: 1040px) {
-  .demo-win-wrap {
-    width: 100%;
-    overflow-x: auto;
-    justify-content: flex-start;
-  }
-  .demo-win-wrap > * {
-    margin-inline: auto;
-  }
-}

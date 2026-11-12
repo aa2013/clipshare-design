@@ -19,7 +19,7 @@
       },
       "components": {
         "title": "组件库",
-        "desc": "每个组件独立页面：按钮、开关、传输进度、导航 Rail…"
+        "desc": "全部组件一页呈现：按钮、输入、浮层、折叠、侧栏与列表…"
       },
       "shellVariants": {
         "title": "侧栏方案",
@@ -190,32 +190,6 @@
       "emptyTitle": "没有匹配的结果",
       "emptyDesc": "试试更换关键字或清除筛选条件"
     },
-    "mini": {
-      "title": "迷你演示窗",
-      "desc": "浮层在真实客户端窗口容器中的表现：右键列表行、打开弹窗/抽屉、toast 与 FAB",
-      "connected": "已连接 3 台设备",
-      "overlays": "浮层",
-      "openDlg": "打开弹窗",
-      "openDrw": "打开抽屉 400px",
-      "confirmBtn": "删除确认（Promise）",
-      "okToast": "成功 toast",
-      "errToastBtn": "失败 toast",
-      "errToast": "同步失败：设备离线",
-      "rows": "列表行（右键试试）",
-      "new": "新建",
-      "dlgTitle": "导出剪贴板历史",
-      "dlgMsg": "将按当前筛选条件导出 128 条记录，包含内容、来源与标签，不含设备 IP 信息。",
-      "dlgOk": "导出 JSON",
-      "exported": "已导出 history-20261110.json",
-      "drwTitle": "记录详情",
-      "drwBody": "长内容抽屉可展开至窗口宽度的 80%，点击空白处收起。",
-      "drwMeta": "来自 微信 · Pixel 9 · 3 分钟前 · 42 字 · #工作 #链接",
-      "toggleWide": "展开/收起",
-      "confirmTitle": "删除这条剪贴板记录？",
-      "confirmMsg": "删除后所有设备同步移除，不可撤销。",
-      "confirmedYes": "已删除",
-      "confirmedNo": "已取消"
-    },
     "menu": {
       "pin": "置顶",
       "pinned": "已置顶",
@@ -243,15 +217,6 @@
       "collapse": "收起/展开",
       "expand": "展开品牌调色"
     },
-    "rail": {
-      "history": "历史",
-      "devices": "设备",
-      "files": "文件",
-      "rules": "规则",
-      "settings": "设置",
-      "extend": "展开",
-      "collapse": "收敛"
-    },
     "device": {
       "title": "设备状态与浮层",
       "desc": "在线数标签（8px 圆角外框）+ 点击展开的设备清单浮层；无设备时数字与留白一并收起",
@@ -270,7 +235,7 @@
     "copied": "已复制到剪贴板"
   },
   "componentsPage": {
-    "note": "全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / 异步进度为实装行为，非截图）；弹窗、抽屉、toast 请在下方迷你演示窗内体验——浮层只在其真实宿主（客户端窗口容器）内工作。"
+    "note": "全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / 异步进度为实装行为，非截图）。"
   },
   "ds": {
     "hero": {
@@ -315,7 +280,7 @@
       "icons": "Material Symbols（Outlined，本地化 SVG 雪碧图，前缀 i-）承担功能图标；simple_icons 承担来源 App 与平台品牌标（前缀 b-，按品牌色着色，纯黑标在暗色下自动换浅）。",
       "states": "状态是界面语言的一部分：hover / pressed / selected / disabled / focus 各有固定取值。半透明品牌 hover 会随底材自动加深——白卡片与蓝紫弹窗上都不用换色。",
       "themes": "同一组语义 token 的亮暗对照。两列都从 tokens.css 实时读取，不写死色值；页面本身只显示当前主题，这里固定并排展示两套值。",
-      "layout": "容器尺寸、导航宽度与层级顺序都是定值：桌面窗口 1000×600，小屏 470×800；侧栏 240，rail 68/200；遮罩从 sticky 10 到 toast 400。"
+      "layout": "容器尺寸、导航宽度与层级顺序都是定值：桌面窗口 1000×600，小屏 470×800；侧栏 240 / 64（折叠）；遮罩从 sticky 10 到 toast 400。"
     },
     "color": {
       "g1": "表面",
@@ -477,8 +442,7 @@
       "desc": "按设计稿原生尺寸标注；小屏不是缩放，而是独立布局。",
       "desktop": "桌面窗口",
       "mobile": "小屏窗口",
-      "sidebar": "侧栏",
-      "rail": "Rail 收敛 / 展开",
+      "sidebar": "侧栏（展开 / 折叠）",
       "breaks": "断点",
       "zTitle": "层级 Z-index",
       "zDesc": "数值越大越靠上；只在同一层级组内比较。",

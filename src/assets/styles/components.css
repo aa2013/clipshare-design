@@ -162,38 +162,6 @@ textarea.input { resize: vertical; min-height: 96px; }
 .row--click:hover { background: var(--state-hover); }
 .row.is-on { background: var(--brand-soft); }
 
-/* ============ 导航栏 Rail（对齐 App MyNavigationRail：WinUI 式左侧胶囊指示条） ============
-   68px 收敛（图标+tooltip）/ 200px 展开（图标+12px 间距+标签），宽度切换 200ms；
-   指示条 3×20px 胶囊位于 x=16，切换三段动画（JS 逐段设 transition，对齐 Flutter 时序）：
-   拉伸=180ms 线性(50ms 被打断)，移动=180ms Curves.easeInOut(0.42,0,1,1)，收缩=180ms 线性；
-   选中=品牌 12% 底+品牌字+600，悬停=灰 8% 底，圆角 8，背景过渡 100ms。 */
-.rail {
-  position: relative; flex: none; width: 68px;
-  padding: var(--sp-1) 12px;
-  background: var(--surface-2);
-  display: flex; flex-direction: column; overflow: hidden;
-  transition: width var(--dur-trans) var(--ease-inout);
-}
-.rail.is-extended { width: 200px; }
-.rail-pill {
-  position: absolute; left: 16px; width: 3px; height: 20px;
-  border-radius: var(--r-full); background: var(--brand);
-  transition: top 180ms var(--ease-inout), height 180ms var(--ease-inout);
-}
-.rail-item {
-  position: relative; display: flex; align-items: center; gap: 12px; flex: none;
-  margin: 2px 0; padding: 10px 12px; border-radius: var(--r);
-  color: var(--ink-2); font-size: var(--fs-300); white-space: nowrap;
-  text-decoration: none; cursor: pointer; overflow: hidden;
-  background: none; border: none;
-  transition: background-color 100ms var(--ease), color 100ms var(--ease);
-}
-.rail-item .icon { flex: none; }
-.rail-item:hover:not(.is-on) { background: var(--state-hover); }
-.rail-item.is-on { background: var(--brand-soft); color: var(--brand-soft-ink); font-weight: var(--fw-semibold); }
-.rail-item:focus-visible { outline: none; background: var(--brand-soft); }
-.rail:not(.is-extended) .rail-item { justify-content: center; padding: 10px 0; }
-.rail:not(.is-extended) .rail-item span { display: none; }
 
 /* ============ 导航项（侧栏 / 列表式导航） ============ */
 .nav-item {

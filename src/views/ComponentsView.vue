@@ -11,13 +11,12 @@ import TooltipSection from './components/TooltipSection.vue';
 import DeviceSection from './components/DeviceSection.vue';
 import XferSection from './components/XferSection.vue';
 import RowsSection from './components/RowsSection.vue';
-import MiniWindowSection from './components/MiniWindowSection.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import { useContextMenu, type MenuContext } from '../composables/useContextMenu';
 import { PAGE_TOAST_HOST, toastHostOf, useToast, type ToastType } from '../composables/useToast';
 
-/* 组件库平铺页：全组件一页呈现（对齐旧 08 节），浮层/Toast/右键挂在页级或迷你窗宿主 */
+/* 组件库平铺页：全组件一页呈现（对齐旧 08 节），浮层/Toast/右键挂在页级宿主 */
 const { t } = useI18n();
 const { toast } = useToast();
 
@@ -56,7 +55,6 @@ useContextMenu({
       <DeviceSection />
       <XferSection />
       <RowsSection />
-      <MiniWindowSection />
     </div>
     <CContextMenu />
     <CToastHost host-id="page" />
