@@ -91,6 +91,26 @@
       "fail": "Operation failed: device not responding, reverted",
       "arcNote": "Clicking spins a Material head-to-tail chase arc inside the knob; state lands on completion; failure flashes red and reverts."
     },
+    "choice": {
+      "title": "Radio & checkbox",
+      "desc": "Choice controls keep the switch's solid-fill language: light grey fill unchecked, brand fill with a white glyph checked, never outlined; checking pops with the spring easing and a drawn checkmark, checkboxes add indeterminate for select-all linking",
+      "radioLabel": "Trigger timing (radio group)",
+      "radioAfterCopy": "After copy",
+      "radioNotify": "On new notification",
+      "radioManual": "Manually",
+      "radioDisabled": "Disabled option",
+      "checkLabel": "Sync content types (checkbox group)",
+      "selectAll": "Select all",
+      "cText": "Text",
+      "cImage": "Images",
+      "cFile": "Files",
+      "statesLabel": "Standalone checkbox states",
+      "plainOn": "Checked by default",
+      "disabledOff": "Disabled · unchecked",
+      "disabledOn": "Disabled · checked",
+      "indet": "Indeterminate",
+      "note": "Arrow keys move within a radio group; unchecking only reverses — the spring belongs to selecting."
+    },
     "select": {
       "title": "Select",
       "desc": "Single select: lightweight text trigger + frosted panel, 250ms fade-in with edge-aware flip; keyboard support, disabled options and empty state, same form on desktop and mobile",

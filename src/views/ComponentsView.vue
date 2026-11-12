@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import ButtonsSection from './components/ButtonsSection.vue';
 import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
+import ChoiceSection from './components/ChoiceSection.vue';
 import SelectSection from './components/SelectSection.vue';
 import PopoverSection from './components/PopoverSection.vue';
 import ContextMenuSection from './components/ContextMenuSection.vue';
@@ -52,6 +53,7 @@ useContextMenu({
       <ButtonsSection />
       <ChipsSection />
       <InputsSection />
+      <ChoiceSection />
       <SelectSection />
       <PopoverSection />
       <ContextMenuSection />
