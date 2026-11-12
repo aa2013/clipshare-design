@@ -2,13 +2,14 @@
 import { useI18n } from 'vue-i18n';
 import DsSection from './DsSection.vue';
 
-/* 03 圆角与间距：四档圆角 + 4 的倍数间距标尺 */
+/* 03 圆角与间距：五档圆角（含浮层容器别名 --r-overlay）+ 4 的倍数间距标尺 */
 const { t } = useI18n();
 
 const RADII = [
   { css: 'var(--r-sm)', label: '--r-sm 6', use: 'ds.radius.rSm' },
   { css: 'var(--r)', label: '--r 8', use: 'ds.radius.r' },
   { css: 'var(--r-lg)', label: '--r-lg 12', use: 'ds.radius.rLg' },
+  { css: 'var(--r-overlay)', label: '--r-overlay', use: 'ds.radius.rOverlay' },
   { css: 'var(--r-full)', label: 'full', use: 'ds.radius.rFull', narrow: true },
 ];
 const SPACINGS = [

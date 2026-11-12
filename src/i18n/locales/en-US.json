@@ -292,7 +292,7 @@
     "note": {
       "color": "Semantic groups, not a decorative palette: each color only appears in its semantic position. Cards have no border — white cards sit on gray bg, inputs use gray fill, swatches sit on gray tracks; separation comes from bg differences alone. Contrast readouts are computed live (WCAG relative luminance) and refresh with the theme.",
       "type": "Latin & digits use the Inter variable font (local woff2); Chinese falls back to the system stack (Microsoft YaHei UI / PingFang). Seven steps, 12px floor; the mono face covers paths, packages, code and numerals. Rows are separated by spacing, never rules.",
-      "radius": "design.md mandates 8px for cards, menus and dialogs; the system has only 6 / 8 / 12 / full, with 12 reserved for the client window frame. Spacing is multiples of 4 — with no borders, padding is what lets cards breathe.",
+      "radius": "design.md mandates 8px for cards, menus and buttons; floating containers (dialogs/drawers/bottom sheets) step up to 12px via --r-overlay, matching the window frame. Spacing is multiples of 4 — with no borders, padding is what lets cards breathe.",
       "shadow": "Cards stay flat: no shadow, no border, separated by bg differences and padding. Shadows only appear on layers that truly float above content — context menus, toasts, dialogs, drawers, and the window container itself.",
       "motion": "Every interaction answers back: buttons are text-style site-wide (transparent bg + semantic text color, radius 8) with a unified ripple on press; micro 150–200ms, transitions 250–350ms, easing unified to cubic-bezier(.2,.8,.2,1), spring only for selection. Demos below are live (mouse and keyboard both ripple); with reduced motion everything becomes instant.",
       "glass": "Frosted glass is limited to menus, toasts, navigation and floating action bars. Dialogs, drawers and sheets use a blurred scrim plus a solid tinted panel; the panel itself has no backdrop blur.",
@@ -376,8 +376,9 @@
     },
     "radius": {
       "rSm": "badges / swatches / input blocks",
-      "r": "cards / menus / dialogs / buttons",
+      "r": "cards / menus / buttons",
       "rLg": "client window frame",
+      "rOverlay": "dialogs / drawers / bottom sheets",
       "rFull": "pills / avatars"
     },
     "shadow": {

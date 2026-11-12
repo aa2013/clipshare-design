@@ -382,7 +382,7 @@ textarea.input { resize: vertical; min-height: 96px; }
   position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%); opacity: 0;
   width: min(480px, calc(100% - var(--sp-10)));
-  border-radius: var(--r);
+  border-radius: var(--r-overlay);
   box-shadow: var(--shadow-overlay); padding: var(--sp-6);
   transition: opacity var(--dur-overlay) var(--ease-inout);
 }
@@ -402,7 +402,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .drawer {
   position: absolute; top: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2);
   width: 400px; max-width: calc(100% - var(--sp-2) * 2);
-  border-radius: var(--r);
+  border-radius: var(--r-overlay);
   box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column;
   transform: translateX(calc(100% + var(--sp-2)));
@@ -421,7 +421,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .overlay--sheet { z-index: var(--z-drawer); }
 .sheet {
   position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); max-height: 76%;
-  border-radius: var(--r);
+  border-radius: var(--r-overlay);
   box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column;
   transform: translateY(calc(100% + var(--sp-2)));
