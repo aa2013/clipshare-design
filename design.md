@@ -134,3 +134,4 @@
 9. **状态**：用 `WidgetStateProperty.resolveWith` 实现 hover/pressed/selected/disabled；选中导航的背景是 `primaryContainer.withValues(alpha: .70)`，不是实色。
 10. **字体**：打包 Inter 可变字体；中文回退 `Segoe UI / Microsoft YaHei UI / PingFang SC / Noto Sans CJK SC`；字号/行高按 `tokens.md` 的 `fs-*` / `lh-*` 建 `TextTheme`。
 11. **ColorTuner 不移植**：Flutter 主题以 `tokens.md` 的定案值为唯一来源，不读取浏览器 localStorage。
+12. **单选/复选**：未选中态是实色浅灰填充（无边框约束），Flutter 侧勿用描边 `Radio`/`Checkbox`；选中 `primary`/`onPrimary`，禁用选中用 `primaryContainer`/`onPrimaryContainer`；半选对应 `Checkbox.tristate`；勾选回弹对应 M3 emphasized spring。
