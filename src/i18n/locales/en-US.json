@@ -11,19 +11,23 @@
     "pages": "Pages"
   },
   "home": {
-    "desc": "Design prototype for the cross-platform clipboard sync app: tokens, component library and pages, bilingual.",
+    "desc": "Design prototype for the cross-platform clipboard sync app: tokens, components, layout and pages, bilingual.",
     "cards": {
       "designSystem": {
         "title": "Design System",
-        "desc": "Color / Type / Radius & Spacing / Overlay shadows / Motion / Glass / Icons / States / Light & dark / Layout / Components"
+        "desc": "Color / Type / Radius & spacing / Overlay shadows / Motion / Glass / Icons / States / Light & dark / Layout"
       },
       "components": {
         "title": "Components",
-        "desc": "All components on one page: buttons, inputs, overlays, folds, sidebar and rows…"
+        "desc": "Buttons / Inputs / Selects / Overlays / Folds / Sidebar / Skeleton / Context menu / List rows"
       },
-      "shellVariants": {
-        "title": "Shell Variants",
-        "desc": "Three desktop shell candidates: sync hub / icon rail + panel / plain nav + status bar"
+      "layout": {
+        "title": "Layout",
+        "desc": "Desktop layout prototype: sidebar collapse, quick bar and overlays inside a real 1000×600 window"
+      },
+      "pages": {
+        "title": "Pages",
+        "desc": "App pages prototype: the whole app's pages and interactions inside a real client window; history is implemented, with devices, rules and settings to follow"
       }
     }
   },
@@ -33,9 +37,6 @@
   "theme": {
     "toDark": "Dark",
     "toLight": "Light"
-  },
-  "placeholder": {
-    "wip": "Content is being migrated: static version at ui/review/ (port 8642)"
   },
   "component": {
     "buttons": {

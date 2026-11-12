@@ -1,5 +1,5 @@
 /* =========================================================
-   ClipShare · csidebar.css — 桌面端侧栏原型（/shell-variants）
+   ClipShare · sidebar.css — 桌面端侧栏原型（/layout）
    依赖 tokens.css + base.css + components.css。
    页面骨架（.sb-page-）与侧栏本体（.sb-d / .sb-d-）两段；组件类（.clip-card / .nav-item …）原样复用。
    视觉约束沿用 design.md：容器一律不描边，层次靠底色差 / 阴影 / 内边距；

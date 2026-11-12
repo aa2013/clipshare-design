@@ -6,7 +6,8 @@ const { t } = useI18n();
 const cards = [
   { to: '/design-system', titleKey: 'home.cards.designSystem.title', descKey: 'home.cards.designSystem.desc' },
   { to: '/components', titleKey: 'home.cards.components.title', descKey: 'home.cards.components.desc' },
-  { to: '/shell-variants', titleKey: 'home.cards.shellVariants.title', descKey: 'home.cards.shellVariants.desc' },
+  { to: '/layout', titleKey: 'home.cards.layout.title', descKey: 'home.cards.layout.desc' },
+  { to: '/pages', titleKey: 'home.cards.pages.title', descKey: 'home.cards.pages.desc' },
 ] as const;
 </script>
 
@@ -15,8 +16,6 @@ const cards = [
     <section class="home-hero">
       <h1>{{ t('app.title') }}</h1>
       <p>{{ t('home.desc') }}</p>
-      <!-- Tailwind 管线探针：bg/text 走 @theme→tokens 变量，验证工具类实时解析 -->
-      <span class="hero-chip bg-surface3 text-muted">M0.5a · Vue3 + Vite + TS + Tailwind4 + i18n</span>
     </section>
     <section class="home-grid">
       <RouterLink v-for="c in cards" :key="c.to" class="home-card" :to="c.to">
@@ -45,18 +44,10 @@ const cards = [
   color: var(--ink-2);
   margin-top: var(--sp-2);
 }
-.hero-chip {
-  display: inline-block;
-  margin-top: var(--sp-3);
-  padding: var(--sp-1) var(--sp-3);
-  border-radius: var(--r-full);
-  font-size: var(--fs-100);
-  font-family: var(--font-mono);
-}
 .home-grid {
   margin-top: var(--sp-8);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--sp-4);
 }
 .home-card {
