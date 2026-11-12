@@ -51,9 +51,11 @@ function initialChrome(): boolean {
   const query = /chrome=(0|1)/.exec(window.location.search);
   if (query) return query[1] === '1';
   try {
-    return localStorage.getItem(CHROME_STORAGE_KEY) === '1';
+    const stored = localStorage.getItem(CHROME_STORAGE_KEY);
+    /* 默认清空框架底色：窗口默认呈现纯玻璃观感，需要实色框架时才关掉 */
+    return stored === null ? true : stored === '1';
   } catch {
-    return false;
+    return true;
   }
 }
 

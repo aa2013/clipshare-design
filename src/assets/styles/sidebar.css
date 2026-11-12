@@ -351,9 +351,15 @@ html.win-chrome-clear .sb-d-window .win-bar {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* 纯色底时图标降到辅助色，一眼能看出当前档位 */
+/* 渐变底 = 玻璃底：按钮与「清空框架底色」同一套选中语言，默认就点亮 */
+.win-bg-btn[aria-pressed='true'] {
+  color: var(--brand-soft-ink);
+  background: var(--brand-soft);
+}
+/* 纯色底时图标降到辅助色并撤掉选中底，一眼能看出当前档位 */
 .win-bg-btn.is-plain {
   color: var(--muted);
+  background: transparent;
 }
 .win-bg-btn.is-plain .icon {
   opacity: 0.6;

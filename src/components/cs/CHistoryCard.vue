@@ -144,7 +144,10 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   box-sizing: border-box;
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r);
-  background: var(--surface);
+  /* 试验：卡片改毛玻璃，透出主区 mesh 底色（与浮层同一份玻璃语言） */
+  background: color-mix(in srgb, var(--surface) 40%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease);
 }
