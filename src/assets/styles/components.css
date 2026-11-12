@@ -320,6 +320,9 @@ textarea.input { resize: vertical; min-height: 96px; }
   display: flex; flex-direction: column; gap: 2px;
   overflow-y: auto; overscroll-behavior: contain;
   transform-origin: top center;
+  /* 与 .menu 同一毛玻璃材质；顶栏这类带 backdrop-filter 的容器会形成 backdrop root，
+     面板在其中采样不到页面内容，需由调用方 teleport 到 body（见 CSelect.teleport） */
+  background: var(--glass-bg);
   /* design.md 第 8 条：组件默认无边框——浮层靠底色、模糊与阴影分层，不描边 */
   border: none;
 }

@@ -65,14 +65,24 @@ onBeforeUnmount(() => {
         </svg>
         <span class="theme-btn-label">{{ dark ? t('theme.toLight') : t('theme.toDark') }}</span>
       </button>
-      <!-- 语言切换：复用 CSelect 下拉（自绘按钮对方案弃用） -->
+      <!-- 语言切换：复用 CSelect 下拉；触发器补语言图标，小屏只留图标 -->
       <CSelect
         class="app-locale"
+        teleport
         :model-value="locale"
         :options="LOCALES"
         :aria-label="t('locale.label')"
         @update:model-value="setLocale($event as AppLocale)"
-      />
+      >
+        <template #trigger="{ label }">
+          <span class="app-locale-value">
+            <svg class="icon icon-sm" viewBox="0 -960 960 960" aria-hidden="true">
+              <path d="m476-80 182-480h84L924-80h-84l-43-122H603L560-80h-84ZM160-200l-56-56 202-202q-35-35-63.5-80T190-640h84q20 39 40 68t48 58q33-33 68.5-92.5T484-720H40v-80h280v-80h80v80h280v80H564q-21 72-63 148t-83 116l96 98-30 82-122-125-202 201Zm468-72h144l-72-204-72 204Z" />
+            </svg>
+            <span class="cselect-value">{{ label }}</span>
+          </span>
+        </template>
+      </CSelect>
     </div>
   </header>
   <!-- 页面级转场：淡入 + 轻微上移，--dur-page 350ms（tokens 动效规范"页面级切换"档） -->
@@ -246,8 +256,27 @@ onBeforeUnmount(() => {
 .app-locale {
   min-width: 0;
 }
+.app-locale-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
 .app-locale :deep(.cselect-trigger) {
   min-width: 0;
   padding: 0 var(--sp-2);
+}
+/* 小屏只留语言图标：文字与下拉箭头收起，触发器收成方形图标钮 */
+@media (max-width: 560px) {
+  .app-locale :deep(.cselect-trigger) {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .app-locale :deep(.cselect-value),
+  .app-locale :deep(.cselect-arrow) {
+    display: none;
+  }
 }
 </style>

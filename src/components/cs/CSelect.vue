@@ -26,8 +26,10 @@ const props = withDefaults(
     /** 无值时的触发器提示文本 */
     placeholder?: string;
     disabled?: boolean;
+    /** 面板 Teleport 到 body：用于顶栏等带 backdrop-filter 的容器，避免其形成 backdrop root 吃掉面板模糊 */
+    teleport?: boolean;
   }>(),
-  { modelValue: null, placeholder: '', disabled: false },
+  { modelValue: null, placeholder: '', disabled: false, teleport: false },
 );
 
 const emit = defineEmits<{ 'update:modelValue': [value: SelectValue] }>();
@@ -153,9 +155,35 @@ async function placePop(): Promise<void> {
   const pop = popEl.value;
   if (!trigger || !pop) return;
 
+  const triggerRect = trigger.getBoundingClientRect();
+
+  /* Teleport 到 body 时用视口坐标：面板已不在 .window / 顶栏的层叠上下文里 */
+  if (props.teleport) {
+    const width = popWidth(triggerRect, window.innerWidth, 0);
+    const height = Math.min(pop.scrollHeight, POP_MAX_HEIGHT);
+    const spaceBelow = window.innerHeight - triggerRect.bottom - EDGE;
+    const spaceAbove = triggerRect.top - EDGE;
+    const flip = spaceBelow < Math.min(height, MIN_POP_HEIGHT) && spaceAbove > spaceBelow;
+    const left = Math.min(
+      Math.max(triggerRect.left, EDGE),
+      Math.max(window.innerWidth - width - EDGE, EDGE),
+    );
+    popStyle.value = {
+      position: 'fixed',
+      width: `${Math.round(width)}px`,
+      minWidth: '',
+      maxWidth: '',
+      left: `${Math.round(left)}px`,
+      top: flip ? '' : `${Math.round(triggerRect.bottom + POP_GAP)}px`,
+      bottom: flip ? `${Math.round(window.innerHeight - triggerRect.top + POP_GAP)}px` : '',
+    };
+    await nextTick();
+    scrollActiveIntoView();
+    return;
+  }
+
   const host = trigger.closest<HTMLElement>('.window');
   const bounds = host?.getBoundingClientRect() ?? null;
-  const triggerRect = trigger.getBoundingClientRect();
   const top = bounds?.top ?? 0;
   const left = bounds?.left ?? 0;
   const right = bounds?.right ?? window.innerWidth;
@@ -324,7 +352,7 @@ function onTriggerKeydownAll(event: KeyboardEvent): void {
 function onDocumentPointerDown(event: PointerEvent): void {
   if (!open.value) return;
   const target = event.target as Element | null;
-  if (!target || rootEl.value?.contains(target)) return;
+  if (!target || rootEl.value?.contains(target) || popEl.value?.contains(target)) return;
   close();
 }
 
@@ -382,37 +410,39 @@ onBeforeUnmount(() => {
       </svg>
     </button>
 
-    <Transition name="cselect-pop">
-      <div
-        v-if="open"
-        :id="popId"
-        ref="popEl"
-        class="menu cselect-pop"
-        :class="{ 'is-empty': !options.length }"
-        role="listbox"
-        :style="popStyle"
-      >
-        <div v-if="!options.length" class="cselect-empty">{{ t('component.select.noOptions') }}</div>
-        <template v-else>
-          <div
-            v-for="(option, index) in options"
-            :key="option.value"
-            class="menu-item cselect-opt"
-            :class="{ 'is-active': index === active, 'is-on': option.value === modelValue, 'is-disabled': option.disabled }"
-            role="option"
-            :aria-selected="option.value === modelValue"
-            :aria-disabled="option.disabled"
-            @click="pick(option)"
-            @pointerenter="onItemEnter(index)"
-          >
-            <svg v-if="option.icon" class="icon" aria-hidden="true"><use :href="`#i-${option.icon}`" /></svg>
-            <span class="cselect-opt-label">{{ option.label }}</span>
-            <svg v-if="option.value === modelValue" class="icon icon-sm cselect-check" aria-hidden="true">
-              <use href="#i-check" />
-            </svg>
-          </div>
-        </template>
-      </div>
-    </Transition>
+    <Teleport to="body" :disabled="!teleport">
+      <Transition name="cselect-pop">
+        <div
+          v-if="open"
+          :id="popId"
+          ref="popEl"
+          class="menu cselect-pop"
+          :class="{ 'is-empty': !options.length }"
+          role="listbox"
+          :style="popStyle"
+        >
+          <div v-if="!options.length" class="cselect-empty">{{ t('component.select.noOptions') }}</div>
+          <template v-else>
+            <div
+              v-for="(option, index) in options"
+              :key="option.value"
+              class="menu-item cselect-opt"
+              :class="{ 'is-active': index === active, 'is-on': option.value === modelValue, 'is-disabled': option.disabled }"
+              role="option"
+              :aria-selected="option.value === modelValue"
+              :aria-disabled="option.disabled"
+              @click="pick(option)"
+              @pointerenter="onItemEnter(index)"
+            >
+              <svg v-if="option.icon" class="icon" aria-hidden="true"><use :href="`#i-${option.icon}`" /></svg>
+              <span class="cselect-opt-label">{{ option.label }}</span>
+              <svg v-if="option.value === modelValue" class="icon icon-sm cselect-check" aria-hidden="true">
+                <use href="#i-check" />
+              </svg>
+            </div>
+          </template>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
