@@ -107,6 +107,24 @@ const xferProgress = ref(0);
 const syncDone = computed(() => Math.round(syncProgress.value * SYNC_TOTAL));
 const syncPercent = computed(() => Math.round(syncProgress.value * 100));
 
+/** 各设备同步进度演示：140 条按端分摊，整体进度 × 各自系数，多端有先有后；
+   某端到 100% 即切换完成态（对勾 + 同步完成），与状态栏同步行同款 */
+const DEVICE_SYNC_SHARE = [1.15, 0.92, 1.28] as const;
+const DEVICE_SYNC_TOTAL = [56, 46, 38] as const;
+const deviceSync = computed(() =>
+  ONLINE_DEVICES.map((device, i) => {
+    const p = Math.min(1, syncProgress.value * DEVICE_SYNC_SHARE[i]);
+    const total = DEVICE_SYNC_TOTAL[i];
+    return {
+      ...device,
+      total,
+      done: Math.round(p * total),
+      percent: Math.round(p * 100),
+      complete: p >= 1,
+    };
+  }),
+);
+
 /** 传输速率：在基准值上下轻微浮动，读起来像真实吞吐而不是写死的字符串 */
 const xferSpeed = computed(() => {
   const speed = 2.4 + Math.sin(xferProgress.value * 16) * 0.35;
@@ -501,20 +519,55 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
           <span class="sb-d-status-sep" aria-hidden="true"></span>
 
           <!-- 同步：进行中显示「环 + 同步中 + 计数」；完成后环与计数一起撤掉，
-               只留对勾与「全部已同步」——满格之后再挂个环等于零信息量的装饰 -->
-          <span class="sb-d-status-item">
-            <Transition name="sb-sync-text" mode="out-in">
-              <span v-if="syncPhase === 'running'" key="run" class="sb-d-status-line">
-                <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
-                <span class="sb-d-status-name">{{ t('sidebar.sync.label') }}</span>
-                <b class="sb-d-status-num">{{ syncDone }}/{{ SYNC_TOTAL }}</b>
+               只留对勾与「全部已同步」——满格之后再挂个环等于零信息量的装饰。
+               悬浮展开各设备同步进度（平台图标 + 进度条），与在线设备清单同构 -->
+          <CPopover
+            align="start"
+            trigger="hover"
+            trigger-class="sb-d-sync-trigger"
+            panel-class="pop-sync-panel"
+            :trigger-label="t('sidebar.sync.label')"
+          >
+            <template #trigger>
+              <span class="sb-d-status-item">
+                <Transition name="sb-sync-text" mode="out-in">
+                  <span v-if="syncPhase === 'running'" key="run" class="sb-d-status-line">
+                    <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
+                    <span class="sb-d-status-name">{{ t('sidebar.sync.label') }}</span>
+                    <b class="sb-d-status-num">{{ syncDone }}/{{ SYNC_TOTAL }}</b>
+                  </span>
+                  <span v-else key="done" class="sb-d-status-line sb-d-status-ok">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+                    <span>{{ t('sidebar.sync.done') }}</span>
+                  </span>
+                </Transition>
               </span>
-              <span v-else key="done" class="sb-d-status-line sb-d-status-ok">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                <span>{{ t('sidebar.sync.done') }}</span>
-              </span>
-            </Transition>
-          </span>
+            </template>
+
+            <div class="pop-sync">
+              <div class="pop-devices-head">{{ t('sidebar.sync.devices') }}</div>
+              <div v-for="device in deviceSync" :key="device.key" class="pop-device">
+                <span class="app-ico pop-device-ico">
+                  <svg class="icon" aria-hidden="true"><use :href="`#b-${device.platform}`" /></svg>
+                </span>
+                <span class="pop-device-main">
+                  <b>{{ t(`sidebar.device.${device.key}`) }}</b>
+                  <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
+                </span>
+                <Transition name="sb-sync-text" mode="out-in">
+                  <span v-if="!device.complete" key="run" class="pop-sync-line">
+                    <CRingProgress :value="device.percent" :size="16" :label="t(`sidebar.device.${device.key}`)" />
+                    <span class="pop-sync-state">{{ t('sidebar.sync.label') }}</span>
+                    <b class="pop-sync-num">{{ device.done }}/{{ device.total }}</b>
+                  </span>
+                  <span v-else key="ok" class="pop-sync-line pop-sync-ok">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+                    <span>{{ t('sidebar.sync.done') }}</span>
+                  </span>
+                </Transition>
+              </div>
+            </div>
+          </CPopover>
         </span>
 
         <!-- 右侧：传输进行中 → 完成提示 → 版本号，随后循环重播 -->

@@ -567,6 +567,15 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .pop-device-ico .icon { width: 14px; height: 14px; }
 .pop-device-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: var(--lh-snug); }
+/* 同步进度 popover 行右段：环 + 状态 + 计数（与状态栏同步行同款），完成态换对勾 */
+.pop-sync-line { display: flex; align-items: center; gap: var(--sp-1); white-space: nowrap; }
+.pop-sync-state { font-size: var(--fs-100); color: var(--ink-2); }
+.pop-sync-num {
+  font-weight: var(--fw-medium); color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.pop-sync-ok, .pop-sync-ok .icon { color: var(--success); }
+.pop-sync-panel { min-width: 300px; }
 .pop-device-main b { font-size: var(--fs-200); font-weight: var(--fw-medium); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop-device-main .muted { font-size: var(--fs-100); }
 .pop-device-tag { flex: none; height: 18px; font-size: 10px; padding: 0 var(--sp-1); }

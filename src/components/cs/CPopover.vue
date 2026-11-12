@@ -20,8 +20,10 @@ const props = withDefaults(
     panelClass?: string;
     /** 触发器无障碍标签；只放图标时必填 */
     triggerLabel?: string;
+    /** 触发方式：click 点击开合（默认）；hover 悬浮展开、移出后延时收起 */
+    trigger?: 'click' | 'hover';
   }>(),
-  { gap: 6, align: 'start', triggerClass: '', panelClass: '', triggerLabel: '' },
+  { gap: 6, align: 'start', triggerClass: '', panelClass: '', triggerLabel: '', trigger: 'click' },
 );
 
 /** 面板距窗口边缘的最小留白 */
@@ -137,17 +139,52 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+/* hover 触发：进入展开；离开触发器/面板后延时收起，
+   从触发器移入面板的间隙不会误关（定时器被面板进入取消） */
+const HOVER_CLOSE_MS = 160;
+let hoverTimer: number | null = null;
+
+function cancelHoverClose(): void {
+  if (hoverTimer) {
+    clearTimeout(hoverTimer);
+    hoverTimer = null;
+  }
+}
+
+function scheduleHoverClose(): void {
+  if (props.trigger !== 'hover') return;
+  cancelHoverClose();
+  hoverTimer = window.setTimeout(() => {
+    hoverTimer = null;
+    close();
+  }, HOVER_CLOSE_MS);
+}
+
+function onTriggerEnter(): void {
+  if (props.trigger !== 'hover') return;
+  cancelHoverClose();
+  openPanel();
+}
+
+function onPanelEnter(): void {
+  cancelHoverClose();
+}
+
 watch(open, (value) => {
   if (value) {
     document.addEventListener('pointerdown', onDocumentPointerDown, true);
     document.addEventListener('scroll', onPageScroll, true);
   } else {
+    cancelHoverClose();
     document.removeEventListener('pointerdown', onDocumentPointerDown, true);
     document.removeEventListener('scroll', onPageScroll, true);
   }
 });
 
-onBeforeUnmount(close);
+onBeforeUnmount(() => {
+  cancelHoverClose();
+  close();
+});
 </script>
 
 <template>
@@ -162,6 +199,8 @@ onBeforeUnmount(close);
       :aria-label="triggerLabel || undefined"
       @click="toggle"
       @keydown="onKeydown"
+      @mouseenter="onTriggerEnter"
+      @mouseleave="scheduleHoverClose"
     >
       <slot name="trigger" :open="open" />
     </button>
@@ -175,6 +214,8 @@ onBeforeUnmount(close);
           :class="panelClass"
           role="dialog"
           :style="popStyle"
+          @mouseenter="onPanelEnter"
+          @mouseleave="scheduleHoverClose"
         >
           <slot :close="close" />
         </div>

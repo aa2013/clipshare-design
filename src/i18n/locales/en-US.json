@@ -505,7 +505,8 @@
     "sync": {
       "label": "Syncing",
       "pending": "{n} pending",
-      "done": "Sync complete"
+      "done": "Sync complete",
+      "devices": "Sync progress by device"
     },
     "action": {
       "open": "Opened in the matching page"

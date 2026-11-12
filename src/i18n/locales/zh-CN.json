@@ -505,7 +505,8 @@
     "sync": {
       "label": "同步中",
       "pending": "{n} 条待同步",
-      "done": "同步完成"
+      "done": "同步完成",
+      "devices": "各设备同步进度"
     },
     "action": {
       "open": "已打开对应页面"
