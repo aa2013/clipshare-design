@@ -270,6 +270,7 @@
     "cancel": "取消",
     "confirm": "确定",
     "delete": "删除",
+    "stop": "停止",
     "copy": "复制",
     "copied": "已复制到剪贴板",
     "backTop": "回到顶部",
@@ -553,7 +554,9 @@
       "status": {
         "online": "在线 {n} 台",
         "transfer": "文件传输中",
-        "done": "传输完成"
+        "done": "传输完成",
+        "files": "传输文件",
+        "stopped": "已停止传输"
       }
     },
     "devices": {

@@ -270,6 +270,7 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "delete": "Delete",
+    "stop": "Stop",
     "copy": "Copy",
     "copied": "Copied to clipboard",
     "backTop": "Back to top",
@@ -553,7 +554,9 @@
       "status": {
         "online": "{n} online",
         "transfer": "File transfer",
-        "done": "Transfer complete"
+        "done": "Transfer complete",
+        "files": "Files",
+        "stopped": "Transfer stopped"
       }
     },
     "devices": {

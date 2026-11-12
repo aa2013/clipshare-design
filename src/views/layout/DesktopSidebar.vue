@@ -125,6 +125,34 @@ const deviceSync = computed(() =>
   }),
 );
 
+/** 传输文件清单演示：整体传输进度 × 各自系数，小文件先完成；完成即换对勾。
+   行内不展示大小/百分比值，只有 速率 + 停止按钮；已停止的文件停在当前进度 */
+const XFER_FILES = [
+  { name: '季度汇报.pptx', share: 1.05 },
+  { name: '产品手册.pdf', share: 0.9 },
+  { name: '会议纪要_v3.txt', share: 1.35 },
+] as const;
+const xferStopped = ref<string[]>([]);
+const xferFiles = computed(() =>
+  XFER_FILES.map((file, i) => {
+    const p = Math.min(1, xferProgress.value * file.share);
+    const speed = (0.6 + Math.sin(xferProgress.value * 14 + i * 2.1) * 0.3).toFixed(1) + ' MB/s';
+    return {
+      ...file,
+      percent: Math.round(p * 100),
+      speed,
+      stopped: xferStopped.value.includes(file.name),
+      complete: p >= 1,
+    };
+  }),
+);
+
+/** 停止单个文件：该行转为「已停止」，其余文件继续 */
+function stopXfer(name: string): void {
+  if (!xferStopped.value.includes(name)) xferStopped.value.push(name);
+  toast(t('sidebar.side.status.stopped'), 'warn');
+}
+
 /** 传输速率：在基准值上下轻微浮动，读起来像真实吞吐而不是写死的字符串 */
 const xferSpeed = computed(() => {
   const speed = 2.4 + Math.sin(xferProgress.value * 16) * 0.35;
@@ -570,27 +598,70 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
           </CPopover>
         </span>
 
-        <!-- 右侧：传输进行中 → 完成提示 → 版本号，随后循环重播 -->
-        <span class="sb-d-status-right">
-          <Transition name="sb-xfer" mode="out-in">
-            <!-- 传输进行中：环形进度 + 实时速率 -->
-            <span v-if="xferPhase === 'running'" key="running" class="sb-d-status-item">
-              <CRingProgress :value="Math.round(xferProgress * 100)" :label="t('sidebar.side.status.transfer')" />
-              <span class="sb-d-status-name">{{ t('sidebar.side.status.transfer') }}</span>
-              <span class="sb-d-status-dot" aria-hidden="true">·</span>
-              <b class="sb-d-status-num">{{ xferSpeed }}</b>
-            </span>
+        <!-- 右侧：传输进行中 → 完成提示 → 版本号，随后循环重播。
+             悬浮展开传输文件清单（文件名 + 环形进度 / 传输完成），与设备同步浮窗同构 -->
+        <CPopover
+          align="end"
+          trigger="hover"
+          trigger-class="sb-d-xfer-trigger"
+          panel-class="pop-sync-panel"
+          :trigger-label="t('sidebar.side.status.transfer')"
+        >
+          <template #trigger>
+            <span class="sb-d-status-right">
+              <Transition name="sb-xfer" mode="out-in">
+                <!-- 传输进行中：环形进度 + 实时速率 -->
+                <span v-if="xferPhase === 'running'" key="running" class="sb-d-status-item">
+                  <CRingProgress :value="Math.round(xferProgress * 100)" :label="t('sidebar.side.status.transfer')" />
+                  <span class="sb-d-status-name">{{ t('sidebar.side.status.transfer') }}</span>
+                  <span class="sb-d-status-dot" aria-hidden="true">·</span>
+                  <b class="sb-d-status-num">{{ xferSpeed }}</b>
+                </span>
 
-            <!-- 传输完成：绿色对勾 + 文案，停留后自动淡出 -->
-            <span v-else-if="xferPhase === 'done'" key="done" class="sb-d-status-item sb-d-status-done">
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-              <span>{{ t('sidebar.side.status.done') }}</span>
-            </span>
+                <!-- 传输完成：绿色对勾 + 文案，停留后自动淡出 -->
+                <span v-else-if="xferPhase === 'done'" key="done" class="sb-d-status-item sb-d-status-done">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+                  <span>{{ t('sidebar.side.status.done') }}</span>
+                </span>
 
-            <!-- 空闲：极淡版本号，只用来平衡左右视觉重量 -->
-            <span v-else key="idle" class="sb-d-version">{{ APP_VERSION }}</span>
-          </Transition>
-        </span>
+                <!-- 空闲：极淡版本号，只用来平衡左右视觉重量 -->
+                <span v-else key="idle" class="sb-d-version">{{ APP_VERSION }}</span>
+              </Transition>
+            </span>
+          </template>
+
+          <div class="pop-sync">
+            <div class="pop-devices-head">{{ t('sidebar.side.status.files') }}</div>
+            <div v-for="file in xferFiles" :key="file.name" class="pop-device">
+              <span class="app-ico pop-device-ico">
+                <svg class="icon" aria-hidden="true"><use href="#i-description" /></svg>
+              </span>
+              <span class="pop-device-main"><b>{{ file.name }}</b></span>
+              <Transition name="sb-xfer" mode="out-in">
+                <span v-if="file.stopped" key="stop" class="pop-sync-line pop-xfer-stopped">
+                  {{ t('sidebar.side.status.stopped') }}
+                </span>
+                <span v-else-if="!file.complete" key="run" class="pop-sync-line">
+                  <CRingProgress :value="file.percent" :size="16" :label="file.name" />
+                  <b class="pop-sync-num">{{ file.speed }}</b>
+                  <button
+                    class="icon-btn icon-btn--sm pop-xfer-stop"
+                    type="button"
+                    :title="t('common.stop')"
+                    :aria-label="t('common.stop')"
+                    @click="stopXfer(file.name)"
+                  >
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+                  </button>
+                </span>
+                <span v-else key="ok" class="pop-sync-line pop-sync-ok">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
+                  <span>{{ t('sidebar.side.status.done') }}</span>
+                </span>
+              </Transition>
+            </div>
+          </div>
+        </CPopover>
       </footer>
     </div>
 
