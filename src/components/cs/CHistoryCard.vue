@@ -190,9 +190,19 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   overflow: hidden;
 }
 .hc-chip {
-  height: 16px;
-  padding: 0 var(--sp-1);
-  font-size: 10px;
+  /* 16px/10px 时标签弱成一条细纹，与 14px 来源图标不成比例；提到 fs-100 档才读得清 */
+  height: 20px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-100);
+  font-weight: var(--fw-medium);
+  /* 品牌淡底：比选中 chip 的实色 brand-soft 弱一档（70% 混透明），
+     在玻璃卡上有明确色彩又不抢「选中」语义；文字用 brand 文字档 */
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+}
+.hc-chip:hover {
+  /* 展示态不响应悬停，锁住淡底不被 .chip--static:hover 翻成灰底 */
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
 }
 .hc-flex {
   flex: 1;
