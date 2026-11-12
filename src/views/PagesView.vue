@@ -268,62 +268,64 @@ const layoutTitle = computed(() =>
           <template #page="{ page: current }">
             <!-- 历史：第一张真实页面（搜索 + 类别筛选 + 数据卡片 + 右键菜单） -->
             <template v-if="current === 'history'">
-              <div class="pg-head">
-                <h4>{{ t(PAGE_META.history.titleKey) }}</h4>
-                <p class="muted">{{ t(PAGE_META.history.descKey) }}</p>
-              </div>
+              <!-- 标题行与工具行合并：搜索/筛选/视图都是列表级操作，与标题同行省一行高度 -->
+              <div class="pg-head pg-head--row">
+                <div class="pg-title">
+                  <h4>{{ t(PAGE_META.history.titleKey) }}</h4>
+                  <p class="muted">{{ t(PAGE_META.history.descKey) }}</p>
+                </div>
 
-              <!-- 工具行：搜索 + 导出 + 更多筛选 + 排布切换（design.md 1.1 / 1.8） -->
-              <div class="pg-toolbar">
-                <label class="pg-search">
-                  <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-                  <input
-                    ref="searchInput"
-                    v-model="keyword"
-                    type="text"
-                    :placeholder="t('pages.history.search')"
-                    autocomplete="off"
-                  />
+                <div class="pg-toolbar">
+                  <label class="pg-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                    <input
+                      ref="searchInput"
+                      v-model="keyword"
+                      type="text"
+                      :placeholder="t('pages.history.search')"
+                      autocomplete="off"
+                    />
+                    <button
+                      v-if="keyword"
+                      class="pg-search-clear"
+                      type="button"
+                      :title="t('pages.history.clearSearch')"
+                      :aria-label="t('pages.history.clearSearch')"
+                      @click.prevent.stop="clearKeyword"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                    </button>
+                  </label>
                   <button
-                    v-if="keyword"
-                    class="pg-search-clear"
+                    class="icon-btn icon-btn--sm"
                     type="button"
-                    :title="t('pages.history.clearSearch')"
-                    :aria-label="t('pages.history.clearSearch')"
-                    @click.prevent.stop="clearKeyword"
+                    :title="t('pages.history.export')"
+                    :aria-label="t('pages.history.export')"
+                    @click="exportHistory"
                   >
-                    <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                    <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
                   </button>
-                </label>
-                <button
-                  class="icon-btn icon-btn--sm"
-                  type="button"
-                  :title="t('pages.history.export')"
-                  :aria-label="t('pages.history.export')"
-                  @click="exportHistory"
-                >
-                  <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
-                </button>
-                <button
-                  class="icon-btn icon-btn--sm pg-filter-btn"
-                  :class="{ 'has-filter': filterActive }"
-                  type="button"
-                  :title="t('pages.history.moreFilters')"
-                  :aria-label="t('pages.history.moreFilters')"
-                  @click="openFilters"
-                >
-                  <svg class="icon" aria-hidden="true"><use href="#i-filter_alt" /></svg>
-                  <i v-if="filterActive" class="pg-filter-dot" aria-hidden="true"></i>
-                </button>
-                <button
-                  class="icon-btn icon-btn--sm"
-                  type="button"
-                  :title="layoutTitle"
-                  :aria-label="layoutTitle"
-                  @click="cardLayout = cardLayout === 'list' ? 'grid' : 'list'"
-                >
-                  <svg class="icon" aria-hidden="true"><use :href="layoutIcon" /></svg>
-                </button>
+                  <button
+                    class="icon-btn icon-btn--sm pg-filter-btn"
+                    :class="{ 'has-filter': filterActive }"
+                    type="button"
+                    :title="t('pages.history.moreFilters')"
+                    :aria-label="t('pages.history.moreFilters')"
+                    @click="openFilters"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="#i-filter_alt" /></svg>
+                    <i v-if="filterActive" class="pg-filter-dot" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    class="icon-btn icon-btn--sm"
+                    type="button"
+                    :title="layoutTitle"
+                    :aria-label="layoutTitle"
+                    @click="cardLayout = cardLayout === 'list' ? 'grid' : 'list'"
+                  >
+                    <svg class="icon" aria-hidden="true"><use :href="layoutIcon" /></svg>
+                  </button>
+                </div>
               </div>
 
               <!-- 数据卡片列表：design.md 1.2 十要素 + 1.3.1 右键菜单；可单列 / 多列 -->
@@ -457,6 +459,18 @@ const layoutTitle = computed(() =>
   gap: var(--sp-1);
   padding-bottom: var(--sp-3);
 }
+/* 历史页标题行：标题块在左，搜索/按钮组在右，同一行省一行高度 */
+.pg-head--row {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-6);
+}
+.pg-title {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
 .pg-head h4 {
   font-size: var(--fs-400);
   font-weight: var(--fw-semibold);
@@ -484,11 +498,12 @@ const layoutTitle = computed(() =>
 
 /* 历史页：工具行（搜索 + 类别筛选）与卡片列表 */
 .pg-toolbar {
-  flex: none;
+  /* 行内随标题行走：占满标题块右侧，行高与底距由 .pg-head--row 统一 */
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding-bottom: var(--sp-3);
 }
 /* 搜索框：surface-2 灰底 + 前置放大镜，无边框（design.md 第 8 条） */
 .pg-search {
