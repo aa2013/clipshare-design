@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-/* 品牌调色盘（评审工具，浮在右上角）：五个关键色实时改写 tokens 变量 +
-   AA 对比度读数 + 预设四档；持久化 localStorage，样式与操作逻辑对齐旧评审页。 */
+/* 品牌调色盘（评审工具，浮在右上角）：运行时临时改写 tokens 变量 +
+   AA 对比度读数 + 预设四档。只影响当前页面会话：不读写 localStorage，
+   刷新即回到 tokens.css 的定案值。 */
 const { t } = useI18n();
 
-const STORAGE_KEY = 'cs-brand-tune';
 const AA_TEXT = 4.5;
 const AA_KNOB = 3;
 
@@ -14,10 +14,6 @@ type TunerKey = 'brand' | 'fill' | 'strong' | 'soft' | 'track';
 
 const DEFAULTS: Record<TunerKey, string> = {
   brand: '#4262B8', fill: '#4E71C6', strong: '#3D549E', soft: '#CFDAF6', track: '#4E71C6',
-};
-/* 旧默认软色/轨道偏灰或偏青，已改为更实的同相淡蓝：仅迁移仍是旧默认的项，用户自定义值不动 */
-const LEGACY_DEFAULTS: Partial<Record<TunerKey, string[]>> = {
-  soft: ['#DCEAF5', '#E5E9F5', '#E1E8FB'], track: ['#5D81D0'],
 };
 const PRESETS: Record<string, Record<TunerKey, string>> = {
   settled: DEFAULTS,
@@ -37,26 +33,7 @@ const ROWS: Array<{ key: TunerKey; label: string; readout?: 'brand' | 'fill' | '
   { key: 'track', label: 'l5', readout: 'track' },
 ];
 
-function initialState(): Record<TunerKey, string> {
-  const state = { ...DEFAULTS };
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const stored = JSON.parse(raw) as Partial<Record<TunerKey, string>>;
-      for (const key of Object.keys(LEGACY_DEFAULTS) as TunerKey[]) {
-        const value = stored[key];
-        if (value && LEGACY_DEFAULTS[key]?.includes(value)) stored[key] = DEFAULTS[key];
-      }
-      Object.assign(state, stored);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-  } catch {
-    /* 解析失败按默认色 */
-  }
-  return state;
-}
-
-const state = reactive<Record<TunerKey, string>>(initialState());
+const state = reactive<Record<TunerKey, string>>({ ...DEFAULTS });
 /** 默认收起：调色盘是评审工具，不该一进页面就把内容顶出视野 */
 const collapsed = ref(true);
 
@@ -112,18 +89,29 @@ function apply(): void {
   el.textContent = `:root:not(.theme-dark) { ${light} }\nhtml.theme-dark { ${dark} }`;
 }
 
+/** 重置期间抑制写样式，避免重置后立刻又被运行时值覆盖 */
+let suppress = false;
+
 watch(state, () => {
+  if (suppress) return;
   apply();
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    /* 隐私模式下忽略 */
-  }
 });
 
-onMounted(apply);
+/** 回到 tokens.css 的定案值：移除运行时覆盖，而不是把默认色再写一遍 */
+function reset(): void {
+  suppress = true;
+  Object.assign(state, DEFAULTS);
+  document.getElementById(STYLE_ID)?.remove();
+  void nextTick(() => {
+    suppress = false;
+  });
+}
 
 function usePreset(name: string): void {
+  if (name === 'settled') {
+    reset();
+    return;
+  }
   Object.assign(state, PRESETS[name]);
 }
 </script>

@@ -15,7 +15,7 @@
     "cards": {
       "designSystem": {
         "title": "设计系统",
-        "desc": "色彩 / 字体 / 圆角间距 / 浮层阴影 / 动效 / 毛玻璃 / 图标 / 组件库"
+        "desc": "色彩 / 字体 / 圆角间距 / 浮层阴影 / 动效 / 毛玻璃 / 图标 / 状态 / 明暗 / 布局 / 组件库"
       },
       "components": {
         "title": "组件库",
@@ -192,7 +192,7 @@
       "p_deep": "更深夜蓝",
       "p_navy": "藏蓝",
       "p_official": "官网蓝",
-      "hint": "改完把最终 hex 告诉我，写入 tokens。刷新会保留本次调整。",
+      "hint": "运行时预览：不写入 tokens，也不持久化，刷新即回到定案色。",
       "reset": "重置定案色",
       "collapse": "收起/展开",
       "expand": "展开品牌调色"
@@ -233,7 +233,7 @@
     },
     "stat": {
       "s1": "主蓝",
-      "s1b": "文字档 #4262B8 · 填充档 #4E71C6 · 浅底 #DCEAF5（用户调色）",
+      "s1b": "文字档 #4262B8 · 填充档 #4E71C6 · 浅底 #CFDAF6 · 选中字 #3955A0（用户调色）",
       "s2": "品牌渐变",
       "s2b": "#4FA8E8 → #8B7FF0",
       "s3": "卡片",
@@ -254,7 +254,10 @@
       "shadow": "浮层阴影",
       "motion": "动效与交互",
       "glass": "毛玻璃",
-      "icons": "图标"
+      "icons": "图标",
+      "states": "状态与交互",
+      "themes": "明暗对照",
+      "layout": "布局与层级"
     },
     "note": {
       "color": "语义分组而非装饰色板：每个颜色只出现在它的语义位置。卡片不描边——白卡压在灰底上、输入用灰填色、色样放在灰轨道上，全靠底色差分隔。对比度读数按 WCAG 相对亮度公式实时计算，随明暗切换同步刷新。",
@@ -262,8 +265,11 @@
       "radius": "design.md 规定卡片、菜单、弹窗等一律 8px；本系统只有 6 / 8 / 12 / 全圆四档，12 仅用于窗口外框。间距为 4 的倍数——无描边后，内边距就是卡片的呼吸感来源。",
       "shadow": "卡片一律扁平：无阴影、无描边，靠底色差与内边距分隔。阴影只出现在真正悬浮于内容之上的层——右键菜单、toast、弹窗、抽屉，以及窗口容器本身。",
       "motion": "所有交互都有反馈：按钮全站为文本按钮（透明底+语义色文字，圆角 8px），按下统一触发水波纹；微交互 150–200ms、转场 250–350ms，缓动统一 cubic-bezier(.2,.8,.2,1)，回弹只用于选中/勾选。下方演示可直接操作（鼠标/键盘按下都有水波纹），系统开启「减少动态效果」时全部退化为瞬时。",
-      "glass": "克制使用：毛玻璃只出现在导航栏、菜单、悬浮操作条、toast；弹窗与抽屉为实色面板 + 背景模糊遮罩（黑 10%，抽屉 σ10 / 弹窗 σ5，对齐真实 App 的 BackdropFilter 实现）。",
-      "icons": "Material Symbols（Outlined，本地化 SVG 雪碧图，前缀 i-）承担功能图标；simple_icons 承担来源 App 与平台品牌标（前缀 b-，按品牌色着色，纯黑标在暗色下自动换浅）。"
+      "glass": "毛玻璃只用于菜单、toast、导航与悬浮操作条；弹窗/抽屉/底部面板是「毛玻璃遮罩 + 实色微渐变面板」，面板本身不再叠加模糊。",
+      "icons": "Material Symbols（Outlined，本地化 SVG 雪碧图，前缀 i-）承担功能图标；simple_icons 承担来源 App 与平台品牌标（前缀 b-，按品牌色着色，纯黑标在暗色下自动换浅）。",
+      "states": "状态是界面语言的一部分：hover / pressed / selected / disabled / focus 各有固定取值。半透明品牌 hover 会随底材自动加深——白卡片与蓝紫弹窗上都不用换色。",
+      "themes": "同一组语义 token 的亮暗对照。两列都从 tokens.css 实时读取，不写死色值；页面本身只显示当前主题，这里固定并排展示两套值。",
+      "layout": "容器尺寸、导航宽度与层级顺序都是定值：桌面窗口 1000×600，小屏 470×800；侧栏 240，rail 68/200；遮罩从 sticky 10 到 toast 400。"
     },
     "color": {
       "g1": "表面",
@@ -302,10 +308,41 @@
       "uDanger": "删除 / 传输失败",
       "uInfo": "中性提示",
       "uLine": "菜单分组线 / 表头下缘",
-      "uLine2": "强调分隔（悬停态）"
+      "uLine2": "强调分隔（悬停态）",
+      "g6": "品牌状态与浮层",
+      "g6s": "hover / 选中文字 / 弹窗面板",
+      "g7": "演示舞台",
+      "g7s": "mesh 光晕配方",
+      "g8": "开关",
+      "g8s": "轨道与圆钮",
+      "uBrandSoftInk": "选中态文字/图标",
+      "uBrandSofter": "浅底品牌 hover",
+      "uBrandHover": "文本按钮 hover（半透明）",
+      "uOverlayPanel": "弹窗/抽屉/底部面板",
+      "uStageBase": "兜底底色",
+      "uStageCyan": "左上光晕",
+      "uStageViolet": "中部蓝紫",
+      "uStageBlue": "右下主蓝",
+      "uSwitchOff": "关闭态",
+      "uSwitchOn": "开启态",
+      "hoverSample": "Hover",
+      "overlaySample": "面板",
+      "stageSample": "Mesh",
+      "softInkSample": "选中文字"
     },
     "type": {
-      "caption": "同步状态：等待设备上线后自动补发 · 密钥已于 11-08 轮换"
+      "caption": "同步状态：等待设备上线后自动补发 · 密钥已于 11-08 轮换",
+      "weightTitle": "字重",
+      "weightDesc": "四档字重；正文 400，UI 强调 500/600，大标题 700。",
+      "lhTitle": "行高",
+      "lhDesc": "三档行高按字号搭配，大标题紧、正文松。",
+      "w400": "常规 400",
+      "w500": "中等 500",
+      "w600": "半粗 600",
+      "w700": "粗体 700",
+      "lhTight": "标题 1.25",
+      "lhSnug": "小标题 1.4",
+      "lhNormal": "正文 1.55"
     },
     "radius": {
       "rSm": "徽标 / 色样 / 输入内块",
@@ -346,10 +383,66 @@
     },
     "glass": {
       "title": "重新同步这条记录？",
-      "body": "将向 3 台在线设备重新推送此剪贴板内容，已有内容不会被覆盖。"
+      "body": "将向 3 台在线设备重新推送此剪贴板内容，已有内容不会被覆盖。",
+      "scrimTitle": "遮罩与面板是两层",
+      "scrimDesc": "弹窗/抽屉：遮罩 blur 5/10px；内容面板是实色微渐变，不叠加 backdrop-filter。",
+      "panelSample": "面板微渐变",
+      "scrimSample": "遮罩 blur 5px"
     },
     "icons": {
-      "ph": "搜索 Material 图标名，如 copy / pin / sync"
+      "ph": "搜索 Material 图标名，如 copy / pin / sync",
+      "sizeTitle": "尺寸",
+      "sizeDesc": "16 / 20 / 24 三档；默认 20。",
+      "sizeSm": "16 · 小",
+      "sizeMd": "20 · 默认",
+      "sizeLg": "24 · 大"
+    },
+    "states": {
+      "title": "状态速查",
+      "default": "默认",
+      "hover": "Hover",
+      "pressed": "按下",
+      "selected": "选中",
+      "selectedNav": "导航选中",
+      "disabled": "禁用",
+      "focus": "键盘焦点",
+      "hoverTitle": "Hover 随底材自适应",
+      "hoverDesc": "同一个 --brand-hover-bg 叠在白卡片与蓝紫面板上，合成色不同，始终比底材深一档。",
+      "plain": "白卡片",
+      "tint": "弹窗面板",
+      "btnTitle": "按钮状态",
+      "btnDesc": "默认 / 危险 / 禁用；鼠标移上去可直接看 hover。",
+      "useDefault": "无底，主色文字",
+      "useHover": "品牌色 10% 半透明",
+      "usePressed": "中性按下",
+      "useSelected": "实色淡底 + 深品牌字",
+      "useSelectedNav": "70% 半透明淡底 + 深品牌字",
+      "useDisabled": "不承担可读性",
+      "useFocus": "2px 品牌描边"
+    },
+    "themes": {
+      "light": "亮色",
+      "dark": "暗色",
+      "title": "核心 token 并排",
+      "desc": "同一语义位置的两套取值；色块高度一致，便于直接比对明暗层级。"
+    },
+    "layout": {
+      "title": "窗口尺寸",
+      "desc": "按设计稿原生尺寸标注；小屏不是缩放，而是独立布局。",
+      "desktop": "桌面窗口",
+      "mobile": "小屏窗口",
+      "sidebar": "侧栏",
+      "rail": "Rail 收敛 / 展开",
+      "breaks": "断点",
+      "zTitle": "层级 Z-index",
+      "zDesc": "数值越大越靠上；只在同一层级组内比较。",
+      "zSticky": "粘性",
+      "zNav": "导航",
+      "zDropdown": "下拉/菜单",
+      "zDrawer": "抽屉",
+      "zModal": "弹窗",
+      "zToast": "Toast",
+      "navTitle": "导航尺寸"
     }
   },
   "sidebar": {

@@ -36,11 +36,24 @@ const filtered = computed(() => {
   if (!q) return materials.value;
   return materials.value.filter((m) => m.name.includes(q));
 });
+
+const SIZES = [
+  { size: 16, label: 'ds.icons.sizeSm' },
+  { size: 20, label: 'ds.icons.sizeMd' },
+  { size: 24, label: 'ds.icons.sizeLg' },
+];
 </script>
 
 <template>
   <DsSection id="icons" no="07" :title="t('ds.sec.icons')" :note="t('ds.note.icons')">
     <div class="card">
+      <div class="icon-size-row">
+        <div v-for="s in SIZES" :key="s.label" class="icon-size-item">
+          <svg class="icon" :style="{ width: `${s.size}px`, height: `${s.size}px` }" aria-hidden="true"><use href="#i-content_copy" /></svg>
+          <span>{{ t(s.label) }}</span>
+        </div>
+        <span class="icon-size-note">{{ t('ds.icons.sizeDesc') }}</span>
+      </div>
       <label class="icon-search">
         <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
         <input v-model="query" type="text" :placeholder="t('ds.icons.ph')" autocomplete="off" />

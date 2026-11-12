@@ -1,11 +1,13 @@
 /* =========================================================
    ClipShare · 设计令牌 tokens.css
    Design tokens — single source of truth for color/type/space/radius/motion.
-   亮色为默认，暗色由 html.theme-dark 整组覆盖；两组取值一一对应。
+   亮色为默认，暗色由 html.theme-dark / .theme-dark 整组覆盖；两组取值一一对应。
 
    品牌色（用户调色定案 2026-11-10 第二版）：柔和蓝双档，官网蓝 #2563EB 留档备选。
      文字档 #4262B8（按钮文字/链接/图标） · 填充档 #4E71C6（FAB/进度/实心选中，白字 4.7）
-     品牌浅底 #DCEAF5 · 开关轨道 #5D81D0/白钮 3.8(图形≥3) · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事）
+     选中淡底 #CFDAF6 · 选中文字 #3955A0 · hover #EDF1FC / 品牌 10% 半透明
+     开关轨道 = brand-fill（白钮 4.7） · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事）
+     弹窗/抽屉面板：亮色微渐变 #E3EFF9→#E4E7FA，暗色 #24292F
 
    分隔策略（无描边扁平）：
      容器一律不描边——卡片靠 surface 与 bg 的底色差分隔，内边距给足；
@@ -17,6 +19,8 @@
            success/soft 4.6 · warning/soft 5.1 · danger/soft 4.8 · info/soft 5.8
      暗色  ink/surface 12+ · muted/surface 6.0 · brand/surface 7.6
            on-brand/brand-fill 5.0 · 状态色 6+
+
+   ColorTuner 仅运行时改写变量，不读写 localStorage；刷新即回到本文件定案值。
    ========================================================= */
 
 /* 拉丁字符与数字用 Inter 可变字体（本地 vendor），中文回退系统栈 */
@@ -28,7 +32,8 @@
   font-display: swap;
 }
 
-:root {
+:root,
+.theme-light {
   /* ---------- 字体 Font ---------- */
   --font-ui: 'Inter Variable', 'Inter', 'Segoe UI', 'Microsoft YaHei UI',
     'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
@@ -196,7 +201,8 @@
 }
 
 /* ---------- 色彩 · 暗色（与亮色 token 一一对应） ---------- */
-html.theme-dark {
+html.theme-dark,
+.theme-dark {
   --bg: #0C0E11;
   --surface: #24292F;
   --surface-2: #15181C;

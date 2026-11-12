@@ -7,8 +7,11 @@ import ShadowSection from './design/ShadowSection.vue';
 import MotionSection from './design/MotionSection.vue';
 import GlassSection from './design/GlassSection.vue';
 import IconsSection from './design/IconsSection.vue';
+import StatesSection from './design/StatesSection.vue';
+import ThemeCompareSection from './design/ThemeCompareSection.vue';
+import LayoutSection from './design/LayoutSection.vue';
 
-/* 设计系统页（对齐旧评审页 tokens-preview）：hero + 01–07 节全量平铺 */
+/* 设计系统页（对齐旧评审页 tokens-preview）：hero + 01–10 节全量平铺 */
 const { t } = useI18n();
 
 const STATS: Array<{ text: string; bold: string }> = [
@@ -42,5 +45,8 @@ const STATS: Array<{ text: string; bold: string }> = [
     <MotionSection />
     <GlassSection />
     <IconsSection />
+    <StatesSection />
+    <ThemeCompareSection />
+    <LayoutSection />
   </main>
 </template>

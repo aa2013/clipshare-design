@@ -15,7 +15,7 @@
     "cards": {
       "designSystem": {
         "title": "Design System",
-        "desc": "Color / Type / Radius & Spacing / Overlay shadows / Motion / Glass / Icons / Components"
+        "desc": "Color / Type / Radius & Spacing / Overlay shadows / Motion / Glass / Icons / States / Light & dark / Layout / Components"
       },
       "components": {
         "title": "Components",
@@ -192,7 +192,7 @@
       "p_deep": "Deep navy",
       "p_navy": "Navy",
       "p_official": "Official blue",
-      "hint": "Tell me the final hex to lock into tokens. Changes survive a refresh.",
+      "hint": "Runtime preview only: nothing is written to tokens or persisted; refresh restores the settled values.",
       "reset": "Reset to settled",
       "collapse": "Collapse/expand",
       "expand": "Expand brand tuner"
@@ -233,7 +233,7 @@
     },
     "stat": {
       "s1": "Primary blue",
-      "s1b": "text #4262B8 · fill #4E71C6 · soft #DCEAF5 (user tuned)",
+      "s1b": "text #4262B8 · fill #4E71C6 · soft #CFDAF6 · ink #3955A0 (user tuned)",
       "s2": "Brand gradient",
       "s2b": "#4FA8E8 → #8B7FF0",
       "s3": "Cards",
@@ -254,7 +254,10 @@
       "shadow": "Overlay shadows",
       "motion": "Motion & interaction",
       "glass": "Glassmorphism",
-      "icons": "Icons"
+      "icons": "Icons",
+      "states": "States & interaction",
+      "themes": "Light & dark",
+      "layout": "Layout & stacking"
     },
     "note": {
       "color": "Semantic groups, not a decorative palette: each color only appears in its semantic position. Cards have no border — white cards sit on gray bg, inputs use gray fill, swatches sit on gray tracks; separation comes from bg differences alone. Contrast readouts are computed live (WCAG relative luminance) and refresh with the theme.",
@@ -262,8 +265,11 @@
       "radius": "design.md mandates 8px for cards, menus and dialogs; the system has only 6 / 8 / 12 / full, with 12 reserved for the client window frame. Spacing is multiples of 4 — with no borders, padding is what lets cards breathe.",
       "shadow": "Cards stay flat: no shadow, no border, separated by bg differences and padding. Shadows only appear on layers that truly float above content — context menus, toasts, dialogs, drawers, and the window container itself.",
       "motion": "Every interaction answers back: buttons are text-style site-wide (transparent bg + semantic text color, radius 8) with a unified ripple on press; micro 150–200ms, transitions 250–350ms, easing unified to cubic-bezier(.2,.8,.2,1), spring only for selection. Demos below are live (mouse and keyboard both ripple); with reduced motion everything becomes instant.",
-      "glass": "Used sparingly: glass only on the nav bar, menus, floating bars and toasts; dialogs and drawers are solid panels + blurred scrims (black 10%, drawer σ10 / dialog σ5, matching the app's BackdropFilter).",
-      "icons": "Material Symbols (Outlined, localized SVG sprite, prefix i-) carry functional icons; simple_icons carry source-app and platform brand marks (prefix b-, tinted in brand colors, black marks auto-lighten in dark mode)."
+      "glass": "Frosted glass is limited to menus, toasts, navigation and floating action bars. Dialogs, drawers and sheets use a blurred scrim plus a solid tinted panel; the panel itself has no backdrop blur.",
+      "icons": "Material Symbols (Outlined, localized SVG sprite, prefix i-) carry functional icons; simple_icons carry source-app and platform brand marks (prefix b-, tinted in brand colors, black marks auto-lighten in dark mode).",
+      "states": "States are part of the interface language: hover / pressed / selected / disabled / focus each have fixed values. The translucent brand hover deepens automatically with the surface — no per-surface override needed.",
+      "themes": "The same semantic tokens in both themes. Both columns read live from tokens.css; nothing is hard-coded. The page itself follows the current theme, this section pins both side by side.",
+      "layout": "Container sizes, navigation widths and stacking order are fixed values: 1000×600 desktop, 470×800 mobile; sidebar 240, rail 68/200; overlays from sticky 10 to toast 400."
     },
     "color": {
       "g1": "Surfaces",
@@ -302,10 +308,41 @@
       "uDanger": "delete / transfer failed",
       "uInfo": "neutral hint",
       "uLine": "menu group dividers / header underline",
-      "uLine2": "strong divider (hover state)"
+      "uLine2": "strong divider (hover state)",
+      "g6": "Brand states & overlays",
+      "g6s": "hover / selected ink / dialog panel",
+      "g7": "Stage mesh",
+      "g7s": "glow recipe",
+      "g8": "Switch",
+      "g8s": "track & knob",
+      "uBrandSoftInk": "selected text / icon",
+      "uBrandSofter": "light-surface brand hover",
+      "uBrandHover": "text-button hover (translucent)",
+      "uOverlayPanel": "dialog / drawer / sheet",
+      "uStageBase": "fallback base",
+      "uStageCyan": "top-left glow",
+      "uStageViolet": "center blue-violet",
+      "uStageBlue": "bottom-right blue",
+      "uSwitchOff": "off",
+      "uSwitchOn": "on",
+      "hoverSample": "Hover",
+      "overlaySample": "Panel",
+      "stageSample": "Mesh",
+      "softInkSample": "Selected ink"
     },
     "type": {
-      "caption": "Sync: queued until the device comes online · keys rotated 11-08"
+      "caption": "Sync: queued until the device comes online · keys rotated 11-08",
+      "weightTitle": "Weights",
+      "weightDesc": "Four weights: 400 body, 500/600 UI emphasis, 700 display.",
+      "lhTitle": "Line heights",
+      "lhDesc": "Three line heights paired by size: tight for display, normal for body.",
+      "w400": "Regular 400",
+      "w500": "Medium 500",
+      "w600": "Semibold 600",
+      "w700": "Bold 700",
+      "lhTight": "Display 1.25",
+      "lhSnug": "Subhead 1.4",
+      "lhNormal": "Body 1.55"
     },
     "radius": {
       "rSm": "badges / swatches / input blocks",
@@ -346,10 +383,66 @@
     },
     "glass": {
       "title": "Re-sync this entry?",
-      "body": "Pushes this clipboard content to 3 online devices again; existing content will not be overwritten."
+      "body": "Pushes this clipboard content to 3 online devices again; existing content will not be overwritten.",
+      "scrimTitle": "Scrim and panel are two layers",
+      "scrimDesc": "Dialog/drawer: scrim blur 5/10px; the content panel is a solid tinted gradient with no backdrop-filter.",
+      "panelSample": "Panel gradient",
+      "scrimSample": "Scrim blur 5px"
     },
     "icons": {
-      "ph": "Search Material icon names, e.g. copy / pin / sync"
+      "ph": "Search Material icon names, e.g. copy / pin / sync",
+      "sizeTitle": "Sizes",
+      "sizeDesc": "16 / 20 / 24; 20 is the default.",
+      "sizeSm": "16 · small",
+      "sizeMd": "20 · default",
+      "sizeLg": "24 · large"
+    },
+    "states": {
+      "title": "State reference",
+      "default": "Default",
+      "hover": "Hover",
+      "pressed": "Pressed",
+      "selected": "Selected",
+      "selectedNav": "Nav selected",
+      "disabled": "Disabled",
+      "focus": "Keyboard focus",
+      "hoverTitle": "Hover adapts to the surface",
+      "hoverDesc": "One --brand-hover-bg token composited over a white card and a tinted dialog panel; both end up one step darker than the surface.",
+      "plain": "White card",
+      "tint": "Dialog panel",
+      "btnTitle": "Button states",
+      "btnDesc": "Default / danger / disabled; hover the buttons to see the live state.",
+      "useDefault": "no fill, brand text",
+      "useHover": "brand at 10% alpha",
+      "usePressed": "neutral pressed",
+      "useSelected": "solid tint + deep brand ink",
+      "useSelectedNav": "70% tint + deep brand ink",
+      "useDisabled": "not for readability",
+      "useFocus": "2px brand outline"
+    },
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "title": "Core tokens side by side",
+      "desc": "Two values for the same semantic slot; equal swatch heights make the hierarchy easy to compare."
+    },
+    "layout": {
+      "title": "Window sizes",
+      "desc": "Native design sizes; mobile is a separate layout, not a scaled desktop.",
+      "desktop": "Desktop window",
+      "mobile": "Mobile window",
+      "sidebar": "Sidebar",
+      "rail": "Rail collapsed / expanded",
+      "breaks": "Breakpoints",
+      "zTitle": "Stacking order",
+      "zDesc": "Higher values sit above; compare only within the same group.",
+      "zSticky": "Sticky",
+      "zNav": "Nav",
+      "zDropdown": "Dropdown / menu",
+      "zDrawer": "Drawer",
+      "zModal": "Dialog",
+      "zToast": "Toast",
+      "navTitle": "Navigation sizes"
     }
   },
   "sidebar": {

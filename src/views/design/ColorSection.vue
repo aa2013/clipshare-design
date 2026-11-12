@@ -20,6 +20,33 @@ function tokenValue(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/** 用临时元素 + canvas 把 token（含 color-mix / var 引用）解析成可计算的 rgba */
+let colorCanvas: HTMLCanvasElement | null = null;
+function resolveColor(name: string): Rgba | null {
+  const probe = document.createElement('span');
+  probe.style.color = `var(${name})`;
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const computed = getComputedStyle(probe).color;
+  probe.remove();
+  colorCanvas ??= document.createElement('canvas');
+  const ctx = colorCanvas.getContext('2d');
+  if (!ctx) return parseColor(computed);
+  ctx.fillStyle = computed;
+  return parseColor(ctx.fillStyle);
+}
+
+function formatColor(name: string): string {
+  const c = resolveColor(name);
+  if (!c) return tokenValue(name).toUpperCase();
+  const hex = `#${[c.r, c.g, c.b]
+    .map((v) => Math.round(v).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+  if (c.a < 1) return `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${Number(c.a.toFixed(2))})`;
+  return hex;
+}
+
 interface Rgba {
   r: number;
   g: number;
@@ -51,6 +78,16 @@ function parseColor(str: string): Rgba | null {
     const p = m[1].split(',').map((s) => parseFloat(s));
     return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
   }
+  /* color-mix() 在现代 Chromium 里解析为 color(srgb r g b / a)，分量是 0–1 */
+  m = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/i.exec(str);
+  if (m) {
+    return {
+      r: parseFloat(m[1]) * 255,
+      g: parseFloat(m[2]) * 255,
+      b: parseFloat(m[3]) * 255,
+      a: m[4] ? parseFloat(m[4]) : 1,
+    };
+  }
   return null;
 }
 
@@ -64,8 +101,8 @@ function luminance(c: Rgba): number {
 
 /* 透明底色先合成到白/黑上再算，保证读数可复现 */
 function contrast(fgName: string, bgName: string): number | null {
-  const fg = parseColor(tokenValue(fgName));
-  const bg = parseColor(tokenValue(bgName));
+  const fg = resolveColor(fgName);
+  const bg = resolveColor(bgName);
   if (!fg || !bg) return null;
   const comp = (c: Rgba, onto: Rgba): Rgba => ({
     r: c.r * c.a + onto.r * (1 - c.a),
@@ -90,7 +127,7 @@ function cr(fg: string, bg: string): { text: string; ok: boolean } {
 
 function hex(name: string): string {
   void tick.value;
-  return tokenValue(`--${name}`).toUpperCase();
+  return formatColor(`--${name}`);
 }
 
 const PAIRS: Array<[string, string]> = [
@@ -99,7 +136,13 @@ const PAIRS: Array<[string, string]> = [
   ['ink', 'bg'],
   ['ink-2', 'bg'],
   ['brand', 'bg'],
+  ['brand-soft-ink', 'brand-soft'],
   ['on-brand', 'brand-fill'],
+  ['on-brand', 'brand-fill-strong'],
+  ['success', 'success-soft'],
+  ['warning', 'warning-soft'],
+  ['danger', 'danger-soft'],
+  ['info', 'info-soft'],
 ];
 const pairs = computed(() => {
   void tick.value;
@@ -141,7 +184,10 @@ const pairs = computed(() => {
         ]" :key="row.tok">
           <div class="sw-chip"><div class="sw-fill" style="background: var(--surface)"><span class="sample-text" :style="{ color: row.cls }">{{ t('ds.color.sample') }}</span></div></div>
           <div class="sw-meta">
-            <span class="sw-name">{{ row.tok }} <span class="cr" :class="cr(row.tok, 'surface').ok ? 'ok' : 'low'">{{ cr(row.tok, 'surface').text }}</span></span>
+            <span class="sw-name">{{ row.tok }}
+              <span v-if="row.tok === 'faint'" class="cr exempt">—</span>
+              <span v-else class="cr" :class="cr(row.tok, 'surface').ok ? 'ok' : 'low'">{{ cr(row.tok, 'surface').text }}</span>
+            </span>
             <span class="sw-hex">{{ hex(row.tok) }}</span><span class="sw-use">{{ t(`ds.color.${row.use}`) }}</span>
           </div>
         </div>
@@ -166,6 +212,61 @@ const pairs = computed(() => {
         <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--brand-2)"></div></div>
           <div class="sw-meta"><span class="sw-name">brand-2</span>
             <span class="sw-hex">{{ hex('brand-2') }}</span><span class="sw-use">{{ t('ds.color.uBrand2') }}</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>{{ t('ds.color.g6') }} <span>{{ t('ds.color.g6s') }}</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--brand-soft)"><span class="sample-text" style="color: var(--brand-soft-ink)">{{ t('ds.color.softInkSample') }}</span></div></div>
+          <div class="sw-meta"><span class="sw-name">brand-soft-ink</span>
+            <span class="sw-hex">{{ hex('brand-soft-ink') }}</span><span class="sw-use">{{ t('ds.color.uBrandSoftInk') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--brand-softer)"><span class="sample-text" style="color: var(--brand)">{{ t('ds.color.hoverSample') }}</span></div></div>
+          <div class="sw-meta"><span class="sw-name">brand-softer</span>
+            <span class="sw-hex">{{ hex('brand-softer') }}</span><span class="sw-use">{{ t('ds.color.uBrandSofter') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: linear-gradient(var(--brand-hover-bg), var(--brand-hover-bg)), var(--surface)"><span class="sample-text" style="color: var(--brand-soft-ink)">{{ t('ds.color.hoverSample') }}</span></div></div>
+          <div class="sw-meta"><span class="sw-name">brand-hover-bg</span>
+            <span class="sw-hex">{{ hex('brand-hover-bg') }}</span><span class="sw-use">{{ t('ds.color.uBrandHover') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--overlay-panel-bg)"></div></div>
+          <div class="sw-meta"><span class="sw-name">overlay-panel-bg</span>
+            <span class="sw-hex">{{ hex('overlay-panel-tint-from') }} → {{ hex('overlay-panel-tint-to') }}</span><span class="sw-use">{{ t('ds.color.uOverlayPanel') }}</span></div></div>
+      </div>
+    </div>
+
+    <div class="sw-group">
+      <h4>{{ t('ds.color.g7') }} <span>{{ t('ds.color.g7s') }}</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--stage-base)"></div></div>
+          <div class="sw-meta"><span class="sw-name">stage-base</span>
+            <span class="sw-hex">{{ hex('stage-base') }}</span><span class="sw-use">{{ t('ds.color.uStageBase') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--stage-cyan)"></div></div>
+          <div class="sw-meta"><span class="sw-name">stage-cyan</span>
+            <span class="sw-hex">grad-a · 34%</span><span class="sw-use">{{ t('ds.color.uStageCyan') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--stage-violet)"></div></div>
+          <div class="sw-meta"><span class="sw-name">stage-violet</span>
+            <span class="sw-hex">grad-b · 28%</span><span class="sw-use">{{ t('ds.color.uStageViolet') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--stage-blue)"></div></div>
+          <div class="sw-meta"><span class="sw-name">stage-blue</span>
+            <span class="sw-hex">primary · 20%</span><span class="sw-use">{{ t('ds.color.uStageBlue') }}</span></div></div>
+      </div>
+      <div class="mesh-preview" :aria-label="t('ds.color.stageSample')"></div>
+    </div>
+
+    <div class="sw-group">
+      <h4>{{ t('ds.color.g8') }} <span>{{ t('ds.color.g8s') }}</span></h4>
+      <div class="sw-grid">
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--switch-track-off)"><span class="sample-text" style="color: var(--switch-knob-off)">Off</span></div></div>
+          <div class="sw-meta"><span class="sw-name">switch-track-off</span>
+            <span class="sw-hex">{{ hex('switch-track-off') }}</span><span class="sw-use">{{ t('ds.color.uSwitchOff') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--switch-track-off)"><span style="display:block;width:22px;height:22px;border-radius:999px;background:var(--switch-knob-off);margin:auto 4px"></span></div></div>
+          <div class="sw-meta"><span class="sw-name">switch-knob-off</span>
+            <span class="sw-hex">{{ hex('switch-knob-off') }}</span><span class="sw-use">{{ t('ds.color.uSwitchOff') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--switch-track-on)"><span class="sample-text" style="color: var(--switch-knob-on)">On</span></div></div>
+          <div class="sw-meta"><span class="sw-name">switch-track-on</span>
+            <span class="sw-hex">{{ hex('switch-track-on') }}</span><span class="sw-use">{{ t('ds.color.uSwitchOn') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--switch-track-on)"><span style="display:block;width:22px;height:22px;border-radius:999px;background:var(--switch-knob-on);margin:auto 4px"></span></div></div>
+          <div class="sw-meta"><span class="sw-name">switch-knob-on</span>
+            <span class="sw-hex">{{ hex('switch-knob-on') }}</span><span class="sw-use">{{ t('ds.color.uSwitchOn') }}</span></div></div>
       </div>
     </div>
 

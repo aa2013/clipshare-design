@@ -1,12 +1,11 @@
 ## ClipShare UI 设计 · 提示词
 
 **参考**：这是一份 UI 设计索引参考。请参照其三段式结构：①项目叙事头；②页面卡片网格（每卡含 CSS 绘制的微型线框缩略图 + 页面名 + 一句核心用途描述 + 跳转入口）；③设计 token 与原则区。视觉风格不照搬。
-**参考文件**：[example](example) 这是相关参考文件，只能参考不能照搬
 
 ### 一、全局约束
 
 1. **品牌与 token**：品牌主题蓝色调；两份明暗主题文件作为色板起点，可调整以形成独立品牌感。色彩以 swatch 呈现（色块+命名+hex），字体以分层样张呈现。
-2. **毛玻璃**：克制使用，仅浮层类元素（弹窗、抽屉、导航栏、菜单、悬浮操作）；内容区用实色或半透明实色；须含模糊+透明度两要素，**默认不描边**（见第 8 条）。
+2. **毛玻璃**：克制使用。菜单、toast、悬浮操作条、导航栏使用毛玻璃面板；弹窗/抽屉/底部面板的**遮罩**使用高斯模糊，**内容面板本身是实色微渐变**，不叠加 backdrop-filter。毛玻璃面板须含模糊+透明度两要素，全部默认不描边（见第 8 条）。
 3. **动效**：所有交互有动效反馈，分层为微交互 150–200ms、转场 250–350ms，缓动统一，页面级特殊动效单独标注时长与缓动。交互与动效规范为本轮新增章节，独立成节。
 4. **图标**：使用 Material Icon 和 simple_icons。
 5. **圆角**：所有卡片、菜单、弹窗等均为圆角 8px。
@@ -19,7 +18,7 @@
 1. **容器**：每个 HTML 内容渲染在模拟客户端窗口容器内，居中，不铺满 viewport，周围留背景色，无浏览器 UI。大屏容器 1000×600；小屏容器 470×800。
 2. **双端交付**：针对大屏和小屏分别给两套 UI，不用媒体查询切换。大屏页后缀 `-desktop`，小屏页后缀 `-mobile。两套 UI 风格一致，仅调整布局，不是分别设计。
 3. **索引页**：作为入口，仅一套，每张卡片给两个入口按钮，分别跳转 `-desktop` 与 `-mobile`。
-4. **交付粒度**：以下每个页面/层单独以Vue项目([app](ui/app)) 交付，要有真实交互，内容可虚构写死数据。
+4. **交付粒度**：以下每个页面/层在本目录的 Vue 工程中交付，要有真实交互，内容可虚构写死数据。
 
 ### 三、详细需求（与上述原则冲突时以其为准，可能会提供几张局部现有 UI 给参考）
 
@@ -92,4 +91,46 @@
 **6. 导航**
 - 小屏：底部导航。大屏：侧面导航；需丰富利用侧边栏空间，不能只是几个页面菜单平铺，需结合上述内容做排版/布局/功能调整。
 
-**大屏抽屉与弹窗**：背景均为毛玻璃/高斯模糊；弹窗通常居中；抽屉通常占右侧 400px。
+**大屏抽屉与弹窗**：遮罩为毛玻璃/高斯模糊（弹窗 σ5、抽屉 σ10），内容面板为实色微渐变（亮色 `#E3EFF9 → #E4E7FA`，暗色 `#24292F`）；弹窗通常居中；抽屉通常占右侧 400px。内容面板不要再叠加 backdrop-filter，避免与遮罩模糊重复。
+
+### 四、设计系统落地约定（当前实现）
+
+> 详细取值、暗色对应与对比度见 [tokens.md](tokens.md)；本节只记录会影响设计判断的约定。
+
+1. **Token 分层**：原始色（brand/status/grad）→ 语义层（surface 层级、文字层级、brand 三档）→ 组件层 → 状态层。组件样式只引用 token，不写裸色值。
+2. **品牌三档**：`brand` 是文字档（链接/按钮文字），`brand-fill` 是填充档（FAB/进度/实心选中），`brand-soft` 是选中淡底；三者不可互换。
+3. **选中态**：
+   - 白色卡片上的 chip/tab/avatar 用实色 `brand-soft` + `brand-soft-ink`。
+   - 侧栏快捷栏、底部固定项、顶部导航可能压在透明框架/渐变上，用 `color-mix(in srgb, var(--brand-soft) 70%, transparent)` + `brand-soft-ink`，靠透明度透出底材。
+   - **不加描边、不加内阴影**；边界只靠填充与底材的色差。
+4. **Hover**：
+   - 文本按钮用 `brand-hover-bg`（品牌色 10% 半透明）+ `brand-soft-ink`；白卡片上轻、蓝紫面板上加深，避免“hover 比面板还亮”的白洞。
+   - 弹窗/抽屉内的次级按钮用 `color-mix(in srgb, var(--ink) 8%, transparent)`，避免实色灰在蓝紫面板上发脏。
+5. **无边框**：卡片、弹窗、抽屉、菜单、输入框一律不描边；焦点态描边属于交互反馈，不算装饰边框。选中态也不允许用边框/内发丝线表达。
+6. **浮层材质**：菜单/toast 是毛玻璃面板；弹窗/抽屉是“毛玻璃遮罩 + 实色微渐变面板”；两者不要混用。
+7. **ColorTuner**：只在运行时临时改写 token，不写 tokens、不读写 localStorage、不持久化；刷新即回到定案值。运行时预览值不进入提交。
+8. **无障碍**：正文与按钮文字 ≥ 4.5:1；图形/开关轨道 ≥ 3:1；半透明填充按合成后的颜色计算对比度。
+9. **设计系统页**：网页端只展示纯设计内容（token、状态、材质、布局），**不出现 Flutter 代码或映射表**；跨端内容统一放在本文件。
+
+### 五、Flutter 移植注意事项
+
+> 当前仅为移植预案，尚未进入 Flutter 实现阶段。Web 设计系统页不展示本节内容。
+
+1. **ColorScheme 映射**：
+   - `primary` / `onPrimary` ← `brand-fill` / `on-brand`
+   - `primaryContainer` / `onPrimaryContainer` ← `brand-soft` / `brand-soft-ink`
+   - `surface` / `onSurface` ← `surface` / `ink`
+   - `onSurfaceVariant` ← `ink-2`
+   - `surfaceContainerLow` / `surfaceContainer` / `surfaceContainerHigh` / `surfaceContainerHighest` ← `bg` / `surface-2` / `surface-3` / `panel-bg`
+   - `outline` / `outlineVariant` ← `line-2` / `line`
+   - `error` / `errorContainer` ← `danger` / `danger-soft`
+2. **M3 没有的文字档**：`brand`（按钮/链接文字）比 `primary`（填充档）深，不能直接塞进 `primary`；放进 `ThemeExtension<ClipShareColors>`，同时承载 `brand-softer`、`brand-hover-bg`、success/warning/info、stage 光晕、glass 底色等。
+3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包一层 `DecoratedBox`，用 `LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [#E3EFF9, #E4E7FA])`；暗色用 `#24292F` 实色。
+4. **模糊换算**：CSS `blur(20px)` ≈ Flutter `ImageFilter.blur(sigmaX: 10, sigmaY: 10)`。遮罩 5px → 2.5，抽屉 10px → 5，毛玻璃 20px → 10，mesh 72px → 36。
+5. **`color-mix()` 没有对应函数**：`brand-soft-ink`、`brand-hover-bg`、弹窗渐变端点必须在 Dart 里写成预计算 ARGB，或运行时用 `Color.lerp`/`withValues(alpha:)` 复刻。
+6. **透明度**：CSS `rgba(...)` 直接转 `Color(0xAARRGGBB)`；`withValues(alpha: ...)` 用于状态叠加。
+7. **阴影**：`BoxShadow` 与 CSS `box-shadow` 的模糊算法不完全一致，按视觉微调；CSS 的 spread 为 0 时 Flutter `spreadRadius` 也取 0。
+8. **saturate**：Flutter 的 `ImageFilter.blur` 不带饱和度，`glass-saturate: 1.5` 只能用 `ColorFiltered` 的饱和度矩阵近似，或省略。
+9. **状态**：用 `WidgetStateProperty.resolveWith` 实现 hover/pressed/selected/disabled；选中导航的背景是 `primaryContainer.withValues(alpha: .70)`，不是实色。
+10. **字体**：打包 Inter 可变字体；中文回退 `Segoe UI / Microsoft YaHei UI / PingFang SC / Noto Sans CJK SC`；字号/行高按 `tokens.md` 的 `fs-*` / `lh-*` 建 `TextTheme`。
+11. **ColorTuner 不移植**：Flutter 主题以 `tokens.md` 的定案值为唯一来源，不读取浏览器 localStorage。
