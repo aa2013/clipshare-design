@@ -186,6 +186,10 @@ function usePreset(name: string): void {
   position: fixed; right: 20px; top: 76px; z-index: calc(var(--z-nav) - 1);
   font-size: var(--fs-100);
 }
+/* 手机宽（384）下右上角压正文，移到右下角当 FAB */
+@media (max-width: 480px) {
+  .tuner { top: auto; bottom: 16px; right: 16px; }
+}
 /* 展开态面板：毛玻璃 + 阴影 + 内边距 */
 .tuner-panel {
   width: 252px;

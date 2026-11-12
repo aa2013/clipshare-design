@@ -72,10 +72,15 @@ html.theme-dark .sw-chip { background: var(--line-2); }
 
 /* ---- 02 字体（行间靠间距，不画分隔线） ---- */
 .type-row {
-  display: grid; grid-template-columns: 150px 1fr; gap: var(--sp-4);
+  /* minmax(0,1fr)：样张 nowrap 时 grid 轨道默认 min-width:auto 会被撑开，须显式归零 */
+  display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--sp-4);
   padding: var(--sp-5) 0; align-items: baseline;
 }
 .type-row:last-child { padding-bottom: var(--sp-2); }
+@media (max-width: 480px) {
+  /* 手机宽 384：令牌列与样张并排放不下，改为上下堆叠 */
+  .type-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); padding: var(--sp-4) 0; }
+}
 .type-token { font-family: var(--font-mono); font-size: var(--fs-100); color: var(--muted); }
 .type-token b { display: block; color: var(--ink); font-size: var(--fs-200); }
 .type-sample-cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -146,7 +151,16 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   transform: translateX(100%); transition: transform var(--dur-trans-lg) var(--ease);
 }
 .demo-track.is-open .demo-pane { transform: translateX(0); }
-.motion-table { width: 100%; border-collapse: separate; border-spacing: 0 var(--sp-1); font-size: var(--fs-200); }
+/* 令牌总表：token 列 nowrap，窄屏容器装不下时横向滚动而不是撑破页面。
+   fixed 布局定死前三列比例，避免自动布局把剩余宽度分给取值列、
+   把用途列挤成一字一行（可见区只剩大片空白的假错位） */
+.table-scroll { overflow-x: auto; }
+.motion-table {
+  min-width: 420px; width: 100%; table-layout: fixed;
+  border-collapse: separate; border-spacing: 0 var(--sp-1); font-size: var(--fs-200);
+}
+.motion-table th:nth-child(1) { width: 34%; }
+.motion-table th:nth-child(2) { width: 24%; }
 .motion-table th {
   text-align: left; color: var(--muted); font-weight: var(--fw-medium);
   padding: var(--sp-2) var(--sp-3); background: var(--surface-2); border-radius: var(--r-sm);

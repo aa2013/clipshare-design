@@ -200,7 +200,8 @@ onBeforeUnmount(() => {
 
 /* ---- 小屏适配 ----
    ≤960px：导航只留图标（文字溢出顶栏），副标题收起；
-   ≤560px：品牌文字也收起（logo 足以识别），内边距收紧 */
+   ≤560px：主题钮只留图标，内边距收紧；
+   ≤480px：品牌文字收起（logo 足以识别）——导航绝对居中，与品牌文字在 <424px 会相撞 */
 @media (max-width: 960px) {
   .app-nav {
     gap: var(--sp-1);
@@ -232,6 +233,11 @@ onBeforeUnmount(() => {
   }
   .theme-btn {
     padding: var(--sp-2);
+  }
+}
+@media (max-width: 480px) {
+  .app-brand-text {
+    display: none;
   }
 }
 /* 主题切换：与旧评审页 .theme-btn 同款（无边框文本钮，悬停 brand） */

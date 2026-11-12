@@ -123,9 +123,12 @@ function initialActive(): number {
  * 内衬从真实元素量取，不靠常量估算：外层 .menu 的左右内边距 + 选项行 .menu-item 的左右内边距。
  * 两层内边距都要算进去，少算任一层勾选标就会压到面板边缘，看起来「宽度不够」。
  * 文字宽度只量文字节点本身（不含任何图标）；勾选标是文字之外的额外占用，
- * 按当前是否有选中项补一列。最后夹取到窗口右缘，超长文案才会在面板内省略。
+ * 按当前是否有选中项补一列。
+ * clamp 为 true 时再夹取到右缘（window 内绝对定位的面板只能向右伸展）；
+ * teleport 面板传 false 取期望宽度，由调用方平移 left 让面板整体留在视口内，
+ * 否则窄屏下面板会被压到几十像素宽，选项挤压变形。
  */
-function popWidth(triggerRect: DOMRect, right: number, left: number): number {
+function popWidth(triggerRect: DOMRect, right: number, left: number, clamp = true): number {
   const pop = popEl.value;
   const firstItem = pop?.querySelector<HTMLElement>('.cselect-opt');
   const paddingX = (pop ? horizontalPadding(pop) : POP_CHROME_X) + (firstItem ? horizontalPadding(firstItem) : OPT_ITEM_PADDING_X);
@@ -134,8 +137,10 @@ function popWidth(triggerRect: DOMRect, right: number, left: number): number {
     : 0;
   const hasCheck = props.modelValue != null && props.options.some((option) => option.value === props.modelValue);
   const contentWidth = labelWidth + paddingX + (hasCheck ? OPT_CHECK_SLOT + OPT_CHECK_INSET : 0);
+  const width = Math.max(contentWidth, triggerRect.width, POP_MIN_WIDTH);
+  if (!clamp) return width;
   const availableRight = right - EDGE - Math.max(triggerRect.left, left + EDGE);
-  return Math.min(Math.max(contentWidth, triggerRect.width, POP_MIN_WIDTH), availableRight);
+  return Math.min(width, availableRight);
 }
 
 /** 元素左右内边距之和（px） */
@@ -157,9 +162,10 @@ async function placePop(): Promise<void> {
 
   const triggerRect = trigger.getBoundingClientRect();
 
-  /* Teleport 到 body 时用视口坐标：面板已不在 .window / 顶栏的层叠上下文里 */
+  /* Teleport 到 body 时用视口坐标：面板已不在 .window / 顶栏的层叠上下文里。
+     宽度取期望值不夹取，靠 left 平移保证面板整体落在视口内 */
   if (props.teleport) {
-    const width = popWidth(triggerRect, window.innerWidth, 0);
+    const width = popWidth(triggerRect, window.innerWidth, 0, false);
     const height = Math.min(pop.scrollHeight, POP_MAX_HEIGHT);
     const spaceBelow = window.innerHeight - triggerRect.bottom - EDGE;
     const spaceAbove = triggerRect.top - EDGE;

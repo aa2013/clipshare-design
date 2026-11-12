@@ -54,7 +54,8 @@ const TABLE: Array<{ token: string; value: string; use: string }> = [
       </div>
     </div>
     <div class="card card--mt">
-      <table class="motion-table">
+      <div class="table-scroll">
+        <table class="motion-table">
         <thead>
           <tr><th>{{ t('ds.motion.thToken') }}</th><th>{{ t('ds.motion.thValue') }}</th><th>{{ t('ds.motion.thUse') }}</th></tr>
         </thead>
@@ -65,7 +66,8 @@ const TABLE: Array<{ token: string; value: string; use: string }> = [
             <td>{{ t(row.use) }}</td>
           </tr>
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   </DsSection>
 </template>
