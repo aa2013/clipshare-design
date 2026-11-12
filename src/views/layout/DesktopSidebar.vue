@@ -619,5 +619,10 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       </template>
       <button class="btn" type="button" @click="manageOpen = false">{{ t('common.confirm') }}</button>
     </CDialog>
+
+    <!-- 调用方浮层（确认弹窗/高级筛选）转发进窗体：.overlay 以 .window 为定位容器，遮罩只罩住客户端窗口 -->
+    <template #overlays>
+      <slot name="overlays" />
+    </template>
   </DesktopWindow>
 </template>

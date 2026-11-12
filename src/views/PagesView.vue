@@ -363,16 +363,12 @@ const layoutTitle = computed(() =>
               </div>
             </template>
           </template>
-        </DesktopSidebar>
-      </section>
 
-      <!-- 右键菜单宿主 + 确认弹窗 + 页级 toast：删除确认、右键菜单与复制反馈都在窗口外挂载 -->
-      <CContextMenu />
-      <CConfirmDialog />
-      <CToastHost host-id="page" />
-
-      <!-- 高级筛选（design.md 1.8）：日期范围 / 同步状态 / 设备 / 标签 / 来源 -->
-      <CDialog :open="filterOpen" :title="t('pages.history.moreFilters')" @update:open="filterOpen = false">
+          <!-- 确认弹窗与高级筛选：经 #overlays 转发进窗体，.overlay 以 .window 为定位容器，遮罩只罩住客户端窗口 -->
+          <template #overlays>
+            <CConfirmDialog />
+            <!-- 高级筛选（design.md 1.8）：日期范围 / 同步状态 / 设备 / 标签 / 来源 -->
+            <CDialog :open="filterOpen" :title="t('pages.history.moreFilters')" @update:open="filterOpen = false">
         <template #body>
           <div class="pg-filters">
             <div class="pg-f-row">
@@ -447,7 +443,14 @@ const layoutTitle = computed(() =>
         </template>
         <button class="btn tone-plain" type="button" @click="resetDraft">{{ t('pages.f.reset') }}</button>
         <button class="btn" type="button" @click="applyFilters">{{ t('pages.f.apply') }}</button>
-      </CDialog>
+          </CDialog>
+          </template>
+        </DesktopSidebar>
+      </section>
+
+      <!-- 右键菜单宿主 + 页级 toast：菜单为 fixed 定位（已按窗体夹取避让），toast 为页级槽 -->
+      <CContextMenu />
+      <CToastHost host-id="page" />
     </main>
 </template>
 
