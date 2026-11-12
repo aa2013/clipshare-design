@@ -157,8 +157,8 @@ const pairs = computed(() => {
         <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--surface)"><span class="sample-text" style="color: var(--brand)">{{ t('ds.color.brandSample') }}</span></div></div>
           <div class="sw-meta"><span class="sw-name">brand <span class="cr" :class="cr('brand', 'surface').ok ? 'ok' : 'low'">{{ cr('brand', 'surface').text }}</span></span>
             <span class="sw-hex">{{ hex('brand') }}</span><span class="sw-use">{{ t('ds.color.uBrand') }}</span></div></div>
-        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--brand-soft)"><span class="sample-text" style="color: var(--brand)">{{ t('ds.color.softSample') }}</span></div></div>
-          <div class="sw-meta"><span class="sw-name">brand-soft <span class="cr" :class="cr('brand', 'brand-soft').ok ? 'ok' : 'low'">{{ cr('brand', 'brand-soft').text }}</span></span>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--brand-soft)"><span class="sample-text" style="color: var(--brand-soft-ink)">{{ t('ds.color.softSample') }}</span></div></div>
+          <div class="sw-meta"><span class="sw-name">brand-soft <span class="cr" :class="cr('brand-soft-ink', 'brand-soft').ok ? 'ok' : 'low'">{{ cr('brand-soft-ink', 'brand-soft').text }}</span></span>
             <span class="sw-hex">{{ hex('brand-soft') }}</span><span class="sw-use">{{ t('ds.color.uBrandSoft') }}</span></div></div>
         <div class="sw"><div class="sw-chip"><div class="sw-fill center" style="background: linear-gradient(92deg, var(--grad-a), var(--grad-b))"><span class="fill-label" style="color: #fff">ClipShare</span></div></div>
           <div class="sw-meta"><span class="sw-name">grad-a → grad-b</span>

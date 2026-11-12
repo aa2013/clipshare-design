@@ -226,9 +226,10 @@ html.win-chrome-clear .sb-d {
   background: var(--state-hover);
   color: var(--ink);
 }
+/* 选中：半透明品牌淡底，透出框架/渐变；靠填充与底材的色差分层，不描边 */
 .sb-d-item.is-on {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  color: var(--brand-soft-ink);
   font-weight: var(--fw-medium);
 }
 .sb-d-item-name {
@@ -318,15 +319,15 @@ html.win-chrome-clear .sb-d {
 .sb-d-foot-item:hover .icon {
   color: var(--brand);
 }
-/* 当前页：与快捷栏选中态同一套语言（品牌淡底 + 品牌字），
-   图标一并转品牌色，避免「文字亮了图标还灰着」 */
+/* 当前页：与快捷栏选中态同一套语言（品牌淡底 + 深品牌字），
+   图标一并转深品牌色，避免「文字亮了图标还灰着」 */
 .sb-d-foot-item.is-on {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  color: var(--brand-soft-ink);
   font-weight: var(--fw-medium);
 }
 .sb-d-foot-item.is-on .icon {
-  color: var(--brand);
+  color: var(--brand-soft-ink);
 }
 
 /* 标题栏不放同步待办文案（同步进度已在侧栏胶囊里）；
@@ -359,7 +360,7 @@ html.win-chrome-clear .sb-d-window .win-bar {
 }
 /* 框架底色清空时按钮点亮，提示「当前已是无底状态」 */
 .win-chrome-btn.is-cleared {
-  color: var(--brand);
+  color: var(--brand-soft-ink);
   background: var(--brand-soft);
 }
 

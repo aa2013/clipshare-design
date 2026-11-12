@@ -19,7 +19,9 @@
   min-height: 32px; padding: var(--sp-1) var(--sp-3);
   transition: background-color var(--dur-micro) var(--ease);
 }
-.btn:hover { background: var(--brand-softer); }
+/* hover：半透明品牌色而不是固定浅色——白卡片上轻，蓝紫弹窗面板上加深，
+   不会出现「hover 比面板还亮」的白洞；文字同步压深一档保证两种底上都 ≥4.5 */
+.btn:hover { background: var(--brand-hover-bg); color: var(--brand-soft-ink); }
 .btn .icon { width: var(--icon-sm); height: var(--icon-sm); }
 .btn.tone-plain { color: var(--ink-2); }
 .btn.tone-plain:hover { background: var(--surface-3); }
@@ -40,7 +42,7 @@
   transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
 .icon-btn:hover { background: var(--state-hover); color: var(--ink); }
-.icon-btn.is-on { color: var(--brand); background: var(--brand-soft); }
+.icon-btn.is-on { color: var(--brand-soft-ink); background: var(--brand-soft); }
 .icon-btn--sm { width: 28px; height: 28px; }
 
 .fab {
@@ -71,7 +73,7 @@
               color var(--dur-micro-lg) var(--ease-pop);
 }
 .chip:hover { background: var(--surface-3); }
-.chip.is-on { color: var(--brand); background: var(--brand-soft); font-weight: var(--fw-medium); }
+.chip.is-on { color: var(--brand-soft-ink); background: var(--brand-soft); font-weight: var(--fw-medium); }
 .chip .icon { width: var(--icon-sm); height: var(--icon-sm); }
 .chip--static { cursor: default; }          /* 展示态（卡片上的标签） */
 .chip--static:hover { background: var(--surface-2); }
@@ -188,7 +190,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .rail-item .icon { flex: none; }
 .rail-item:hover:not(.is-on) { background: var(--state-hover); }
-.rail-item.is-on { background: var(--brand-soft); color: var(--brand); font-weight: var(--fw-semibold); }
+.rail-item.is-on { background: var(--brand-soft); color: var(--brand-soft-ink); font-weight: var(--fw-semibold); }
 .rail-item:focus-visible { outline: none; background: var(--brand-soft); }
 .rail:not(.is-extended) .rail-item { justify-content: center; padding: 10px 0; }
 .rail:not(.is-extended) .rail-item span { display: none; }
@@ -203,7 +205,7 @@ textarea.input { resize: vertical; min-height: 96px; }
   transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
 .nav-item:hover { background: var(--state-hover); color: var(--ink); }
-.nav-item.is-on { background: var(--brand-soft); color: var(--brand); font-weight: var(--fw-medium); }
+.nav-item.is-on { background: var(--brand-soft); color: var(--brand-soft-ink); font-weight: var(--fw-medium); }
 .nav-item .count { margin-left: auto; font-size: var(--fs-100); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ============ 徽标 / 状态点 ============ */
@@ -230,7 +232,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .avatar {
   width: 32px; height: 32px; flex: none; border-radius: var(--r-full);
   display: flex; align-items: center; justify-content: center;
-  background: var(--brand-soft); color: var(--brand);
+  background: var(--brand-soft); color: var(--brand-soft-ink);
   font-size: var(--fs-200); font-weight: var(--fw-semibold);
 }
 
@@ -251,7 +253,7 @@ textarea.input { resize: vertical; min-height: 96px; }
   transition: color var(--dur-micro) var(--ease);
 }
 .tab:hover { color: var(--ink); }
-.tab.is-on { color: var(--brand); font-weight: var(--fw-medium); }
+.tab.is-on { color: var(--brand-soft-ink); font-weight: var(--fw-medium); }
 /* 滑动指示器：从旧激活项滑到新激活项，350ms（--dur-indicator） */
 .cs-thumb {
   position: absolute; left: 0; z-index: 0; border-radius: var(--r-sm); pointer-events: none;
@@ -385,7 +387,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 
 /* ============ 遮罩与浮层容器 ============
    对齐 App 实现：遮罩=黑 10% + 背景模糊（抽屉 σ10 / 弹窗 σ5），200ms easeInOut 淡入；
-   抽屉=实色面板四周 8px 内缩从右侧滑入；弹窗=实色面板纯淡入。
+   抽屉=毛玻璃面板四周 8px 内缩从右侧滑入；弹窗=毛玻璃面板纯淡入。
    <div class="overlay" id="..."><div class="scrim" data-close></div> + .dialog/.drawer/.sheet */
 /* 遮罩容器始终渲染（display:none 会吞掉子元素过渡），用 visibility 切换：
    关闭时延迟到动画结束再隐藏，让退场动画能播完 */
@@ -408,12 +410,16 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .overlay.is-open .scrim { opacity: 1; }
 
-/* 弹窗：居中实色面板，纯淡入（对齐 App：无位移） */
+/* 弹窗/抽屉/底部面板共用面板材质：淡蓝紫渐变呼应品牌，靠阴影与遮罩表达悬浮层级 */
+.dialog, .drawer, .sheet {
+  background: var(--overlay-panel-bg);
+}
+
+/* 弹窗：居中毛玻璃面板，纯淡入（对齐 App：无位移） */
 .dialog {
   position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%); opacity: 0;
   width: min(480px, calc(100% - var(--sp-10)));
-  background: var(--panel-bg);
   border-radius: var(--r);
   box-shadow: var(--shadow-overlay); padding: var(--sp-6);
   transition: opacity var(--dur-overlay) var(--ease-inout);
@@ -422,13 +428,18 @@ textarea.input { resize: vertical; min-height: 96px; }
 .dialog h3 { font-size: var(--fs-400); font-weight: var(--fw-semibold); margin-bottom: var(--sp-2); }
 .dialog p { font-size: var(--fs-300); color: var(--ink-2); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-5); }
+/* 面板自身带蓝紫渐变：次级按钮的实色灰 hover 会显脏，改用半透明中性色随底材走 */
+.dialog .btn.tone-plain:hover,
+.drawer .btn.tone-plain:hover,
+.sheet .btn.tone-plain:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
 
-/* 抽屉：右侧 400px 实色面板，四周 8px 内缩，从右滑入；可展开至 80%（.drawer.is-wide） */
+/* 抽屉：右侧 400px 毛玻璃面板，四周 8px 内缩，从右滑入；可展开至 80%（.drawer.is-wide） */
 .overlay--drawer { z-index: var(--z-drawer); }
 .drawer {
   position: absolute; top: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2);
   width: 400px; max-width: calc(100% - var(--sp-2) * 2);
-  background: var(--panel-bg);
   border-radius: var(--r);
   box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column;
@@ -444,11 +455,10 @@ textarea.input { resize: vertical; min-height: 96px; }
   display: flex; flex-direction: column; gap: var(--sp-4);
 }
 
-/* 底部面板（小屏）：实色，从下滑入 */
+/* 底部面板（小屏）：毛玻璃，从下滑入 */
 .overlay--sheet { z-index: var(--z-drawer); }
 .sheet {
   position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); max-height: 76%;
-  background: var(--panel-bg);
   border-radius: var(--r);
   box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column;

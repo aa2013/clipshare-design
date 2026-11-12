@@ -13,6 +13,8 @@ export default defineConfig({
     },
   },
   server: {
+    // host: true 监听 0.0.0.0，局域网其他机器可通过本机 IP 访问
+    host: true,
     port: 5173,
     strictPort: true,
   },

@@ -13,7 +13,11 @@ const AA_KNOB = 3;
 type TunerKey = 'brand' | 'fill' | 'strong' | 'soft' | 'track';
 
 const DEFAULTS: Record<TunerKey, string> = {
-  brand: '#4262B8', fill: '#4E71C6', strong: '#3D549E', soft: '#DCEAF5', track: '#5D81D0',
+  brand: '#4262B8', fill: '#4E71C6', strong: '#3D549E', soft: '#CFDAF6', track: '#4E71C6',
+};
+/* 旧默认软色/轨道偏灰或偏青，已改为更实的同相淡蓝：仅迁移仍是旧默认的项，用户自定义值不动 */
+const LEGACY_DEFAULTS: Partial<Record<TunerKey, string[]>> = {
+  soft: ['#DCEAF5', '#E5E9F5', '#E1E8FB'], track: ['#5D81D0'],
 };
 const PRESETS: Record<string, Record<TunerKey, string>> = {
   settled: DEFAULTS,
@@ -36,7 +40,16 @@ const ROWS: Array<{ key: TunerKey; label: string; readout?: 'brand' | 'fill' | '
 function initialState(): Record<TunerKey, string> {
   const state = { ...DEFAULTS };
   try {
-    Object.assign(state, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<Record<TunerKey, string>>;
+      for (const key of Object.keys(LEGACY_DEFAULTS) as TunerKey[]) {
+        const value = stored[key];
+        if (value && LEGACY_DEFAULTS[key]?.includes(value)) stored[key] = DEFAULTS[key];
+      }
+      Object.assign(state, stored);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
   } catch {
     /* 解析失败按默认色 */
   }
@@ -59,10 +72,17 @@ function ratio(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+/** 与 tokens 的 --brand-soft-ink 同配方：主色 80% + 深蓝 20%，选中态文字比主色深一档 */
+function inkFor(brand: string): string {
+  const fg = [1, 3, 5].map((i) => parseInt(brand.slice(i, i + 2), 16));
+  const bg = [0x14, 0x20, 0x3f];
+  return `#${fg.map((v, i) => Math.round(v * 0.8 + bg[i] * 0.2).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const readouts = computed<Record<string, { ratio: number; label: string; min: number }>>(() => ({
   brand: { ratio: ratio(state.brand, '#FFFFFF'), label: t('component.tuner.vsWhite'), min: AA_TEXT },
   fill: { ratio: ratio('#FFFFFF', state.fill), label: t('component.tuner.whiteText'), min: AA_TEXT },
-  soft: { ratio: ratio(state.brand, state.soft), label: t('component.tuner.textOnSoft'), min: AA_TEXT },
+  soft: { ratio: ratio(inkFor(state.brand), state.soft), label: t('component.tuner.textOnSoft'), min: AA_TEXT },
   track: { ratio: ratio('#FFFFFF', state.track), label: t('component.tuner.knobOnTrack'), min: AA_KNOB },
 }));
 

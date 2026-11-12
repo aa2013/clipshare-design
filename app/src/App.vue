@@ -183,8 +183,8 @@ onBeforeUnmount(() => {
   background: var(--brand-softer);
 }
 .app-nav a.router-link-active {
-  color: var(--brand);
-  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
   font-weight: var(--fw-semibold);
 }
 

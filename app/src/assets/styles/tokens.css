@@ -13,7 +13,7 @@
 
    对比度预算（WCAG AA，正文 4.5:1）：
      亮色  ink/surface 15.8 · ink-2/surface 7.1 · muted/surface 5.3 · muted/surface-2 4.5
-           brand(文字档)/surface 5.7 · brand/brand-soft 4.7 · on-brand/brand-fill 4.7 · on-brand/fill-strong 7.1 · 开关钮/轨道 3.8(图形≥3)
+           brand(文字档)/surface 5.7 · brand-soft-ink/brand-soft 5.0 · on-brand/brand-fill 4.7 · on-brand/fill-strong 7.1 · 开关钮/轨道 4.7(图形≥3)
            success/soft 4.6 · warning/soft 5.1 · danger/soft 4.8 · info/soft 5.8
      暗色  ink/surface 12+ · muted/surface 6.0 · brand/surface 7.6
            on-brand/brand-fill 5.0 · 状态色 6+
@@ -75,7 +75,11 @@
   --surface: #FFFFFF;    /* 卡片/浮层底 */
   --surface-2: #EBEEF2;  /* 内嵌面：输入框、侧栏、代码块、色样轨道 */
   --surface-3: #E3E7ED;  /* 更深一档：hover 填充 */
-  --panel-bg: #DDE1E3;   /* 弹窗/抽屉/底部面板底（对齐 App dialogTheme 亮色值；注意亮色卡片为纯白，二者不同） */
+  --panel-bg: #DDE1E3;   /* 实色面板底：侧栏框等沿用 */
+  /* 弹窗/抽屉/底部面板：舞台蓝白分别混入品牌蓝/紫的淡渐变，方向与 mesh 光晕一致（左上冷 → 右下紫） */
+  --overlay-panel-tint-from: color-mix(in srgb, var(--stage-base) 92%, var(--grad-a) 8%);
+  --overlay-panel-tint-to: color-mix(in srgb, var(--stage-base) 88%, var(--grad-b) 12%);
+  --overlay-panel-bg: linear-gradient(135deg, var(--overlay-panel-tint-from), var(--overlay-panel-tint-to));
   /* 文字（对齐官网灰阶） */
   --ink: #1F2329;        /* 主文字 */
   --ink-2: #4E5969;      /* 次级文字 */
@@ -88,8 +92,10 @@
   --brand: #4262B8;        /* 文字档：链接/按钮文字/强调图标（surface 上 5.7） */
   --brand-fill: #4E71C6;   /* 填充档：FAB/进度/实心选中（白字 4.7，AA 达标） */
   --brand-fill-strong: #3D549E; /* 填充 hover/按下（白字 7.1） */
-  --brand-soft: #DCEAF5;   /* 选中/品牌淡底（brand 文字 4.7） */
-  --brand-softer: #EDF4FA; /* 品牌 hover 淡底 */
+  --brand-soft: #CFDAF6;   /* 选中/品牌淡底：够实的蓝紫，透明框架与浅渐变上也分得清 */
+  --brand-soft-ink: color-mix(in srgb, var(--brand) 80%, #14203F); /* 选中态文字/图标：比主色深一档，压在淡底上 5.0 */
+  --brand-softer: #EDF1FC; /* 品牌 hover 淡底：同相再浅一档 */
+  --brand-hover-bg: color-mix(in srgb, var(--brand) 10%, transparent); /* 文本按钮 hover：半透明品牌色，随底材深浅自适应 */
   --on-brand: #FFFFFF;
   --brand-2: #35A3E5;      /* 天蓝，仅装饰（插画/光晕），不作文字 */
   --grad-a: #4FA8E8;       /* 品牌渐变起（logo、索引叙事、大标题） */
@@ -103,7 +109,7 @@
   /* 开关（M3 大圆钮；轨道随用户调色，圆钮白色保证 ≥3:1） */
   --switch-track-off: #E3E7ED;
   --switch-knob-off: #616D7B;
-  --switch-track-on: #5D81D0;
+  --switch-track-on: var(--brand-fill);
   --switch-knob-on: #FFFFFF;
   /* 遮罩（对齐 App：黑 10% + 背景模糊，而非深色压暗；模糊量分抽屉 10 / 弹窗 5） */
   --scrim: rgba(0, 0, 0, 0.10);
@@ -195,7 +201,8 @@ html.theme-dark {
   --surface: #24292F;
   --surface-2: #15181C;
   --surface-3: #2E343B;
-  --panel-bg: #24292F;   /* 暗色弹窗/面板底 = 卡片色同值（对齐 App 暗色 dialogTheme） */
+  --panel-bg: #24292F;   /* 暗色实色面板底 = 卡片色同值（侧栏框等沿用） */
+  --overlay-panel-bg: #24292F; /* 暗色弹窗/抽屉/底部面板底 = 卡片色同值 */
   --ink: #ECEFF3;
   --ink-2: #B4BCC6;
   --muted: #99A3AF;
@@ -206,6 +213,7 @@ html.theme-dark {
   --brand-fill: #4E71C6;
   --brand-fill-strong: #3D549E;
   --brand-soft: #243046;
+  --brand-soft-ink: var(--brand); /* 暗色选中态文字用亮品牌色，压在深淡底上 6+ */
   --brand-softer: #1B2536;
   --on-brand: #FFFFFF;
   --brand-2: #4FA8E8;
@@ -219,7 +227,7 @@ html.theme-dark {
   --online: #5EBD85;
   --switch-track-off: #2E343B;
   --switch-knob-off: #99A3AF;
-  --switch-track-on: #5D81D0;
+  --switch-track-on: var(--brand-fill);
   --switch-knob-on: #FFFFFF;
   --scrim: rgba(0, 0, 0, 0.10);
   --state-hover: rgba(255, 255, 255, 0.08);

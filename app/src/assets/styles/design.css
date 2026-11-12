@@ -79,7 +79,7 @@ html.theme-dark .sw-chip { background: var(--line-2); }
 .radius-demo {
   width: 104px; height: 72px; background: var(--brand-soft);
   display: flex; align-items: center; justify-content: center;
-  color: var(--brand); font-family: var(--font-mono); font-size: var(--fs-100);
+  color: var(--brand-soft-ink); font-family: var(--font-mono); font-size: var(--fs-100);
 }
 .demo-label { text-align: center; color: var(--muted); font-size: var(--fs-100); margin-top: var(--sp-2); }
 .sp-ruler { display: flex; align-items: flex-end; gap: var(--sp-3); margin-top: var(--sp-6); flex-wrap: wrap; }
@@ -113,11 +113,11 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   border-radius: var(--r); padding: var(--sp-2) var(--sp-4);
   transition: all var(--dur-micro-lg) var(--ease-pop);
 }
-.demo-chip.is-on { color: var(--brand); background: var(--brand-soft); transform: scale(1.04); }
+.demo-chip.is-on { color: var(--brand-soft-ink); background: var(--brand-soft); transform: scale(1.04); }
 .demo-track { position: relative; height: 88px; border-radius: var(--r); background: var(--surface-2); overflow: hidden; }
 .demo-pane {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: var(--brand); background: var(--brand-soft); font-size: var(--fs-200); font-weight: var(--fw-medium);
+  color: var(--brand-soft-ink); background: var(--brand-soft); font-size: var(--fs-200); font-weight: var(--fw-medium);
   transform: translateX(100%); transition: transform var(--dur-trans-lg) var(--ease);
 }
 .demo-track.is-open .demo-pane { transform: translateX(0); }
