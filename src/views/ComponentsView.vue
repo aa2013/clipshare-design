@@ -4,6 +4,10 @@ import ButtonsSection from './components/ButtonsSection.vue';
 import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
 import SelectSection from './components/SelectSection.vue';
+import PopoverSection from './components/PopoverSection.vue';
+import FoldSection from './components/FoldSection.vue';
+import SidebarSection from './components/SidebarSection.vue';
+import TooltipSection from './components/TooltipSection.vue';
 import DeviceSection from './components/DeviceSection.vue';
 import XferSection from './components/XferSection.vue';
 import RowsSection from './components/RowsSection.vue';
@@ -45,6 +49,10 @@ useContextMenu({
       <ChipsSection />
       <InputsSection />
       <SelectSection />
+      <PopoverSection />
+      <FoldSection />
+      <SidebarSection />
+      <TooltipSection />
       <DeviceSection />
       <XferSection />
       <RowsSection />

@@ -122,6 +122,52 @@
         "failed": "Failed"
       }
     },
+    "popover": {
+      "title": "Popover",
+      "desc": "Lightweight overlay: click the trigger to open a frosted panel, with start / end alignment and automatic flipping when space is tight; closes on outside click, Esc or scroll",
+      "start": "Align start",
+      "end": "Align end",
+      "pick": "Current category: {label}"
+    },
+    "fold": {
+      "title": "Fold panel",
+      "desc": "The whole title row toggles the panel; content height animates via grid 0fr ↔ 1fr, the caret rotates 90°, and the ripple matches the rest of the app",
+      "quick": "Quick bar",
+      "all": "All",
+      "work": "Work",
+      "link": "Links",
+      "manage": "Manage quick bar",
+      "filter": "Filters",
+      "date": "Date range",
+      "dateValue": "Last 7 days",
+      "device": "Source device",
+      "deviceValue": "3 online",
+      "tag": "Tags",
+      "tagValue": "Work · Links"
+    },
+    "sidebar": {
+      "title": "Sidebar",
+      "desc": "Collapsible sidebar shell: owns the 240 ↔ 64 width transition and state, while each item supplies its own collapsed / expanded UI via slots; collapsed items reveal a frosted label on hover",
+      "expanded": "Expanded",
+      "collapsed": "Collapsed",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "history": "History",
+      "devices": "Devices",
+      "rules": "Rules",
+      "settings": "Settings"
+    },
+    "tooltip": {
+      "title": "Tooltip",
+      "desc": "Shown on hover / focus, content is read-only (pointer-events: none); supports top / right / bottom / left with automatic flipping, on a frosted background",
+      "top": "Top tooltip",
+      "right": "Right tooltip",
+      "bottom": "Bottom tooltip",
+      "left": "Left tooltip",
+      "rich": "Rich content",
+      "richTitle": "Frosted tooltip",
+      "richBody": "Custom content via slot, but not interactive"
+    },
     "xferBar": {
       "title": "Transfer progress",
       "desc": "Auto demo of the dual-layer bar: brand fill inverts text via clip-path, text aligned across both layers",
@@ -481,6 +527,8 @@
         "manage": "Manage quick bar",
         "all": "All"
       },
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
       "foot": {
         "rules": "Rules",
         "devices": "Devices",
@@ -538,6 +586,7 @@
       "title": "History",
       "desc": "Clipboard history: search, filters, list and detail",
       "search": "Search clipboard content",
+      "clearSearch": "Clear search",
       "empty": "No matching clipboard entries",
       "toGrid": "Switch to grid",
       "toList": "Switch to list",

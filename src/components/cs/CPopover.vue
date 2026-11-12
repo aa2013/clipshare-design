@@ -16,10 +16,12 @@ const props = withDefaults(
     align?: 'start' | 'end';
     /** 触发器附加类：调用方自定义外框形态 */
     triggerClass?: string;
+    /** 面板附加类：调用方自定义宽度 / 内边距 */
+    panelClass?: string;
     /** 触发器无障碍标签；只放图标时必填 */
     triggerLabel?: string;
   }>(),
-  { gap: 6, align: 'start', triggerClass: '', triggerLabel: '' },
+  { gap: 6, align: 'start', triggerClass: '', panelClass: '', triggerLabel: '' },
 );
 
 /** 面板距窗口边缘的最小留白 */
@@ -170,6 +172,7 @@ onBeforeUnmount(close);
           v-if="open"
           ref="popEl"
           class="menu pop-panel"
+          :class="panelClass"
           role="dialog"
           :style="popStyle"
         >

@@ -3,9 +3,12 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CDialog from '../../components/cs/CDialog.vue';
 import CDeviceTag from '../../components/cs/CDeviceTag.vue';
+import CFold from '../../components/cs/CFold.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import CPopover from '../../components/cs/CPopover.vue';
 import CRingProgress from '../../components/cs/CRingProgress.vue';
+import CSidebar from '../../components/cs/CSidebar.vue';
+import CSidebarItem from '../../components/cs/CSidebarItem.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
@@ -176,6 +179,8 @@ const { toast } = useToast(HOST_ID);
 /** 快捷栏：折叠态 + 条目（顺序即展示顺序，拖拽排序直接改这个数组）。
    选中项由父级的 page 决定：快捷栏选中时 page 固定为 history，标签作为筛选条件。 */
 const quickOpen = ref(true);
+/** 侧栏整体折叠：展开 240 / 折叠 64，由 CSidebar 管宽度过渡 */
+const collapsed = ref(false);
 const quickItems = ref<QuickItem[]>([
   { key: 'all', tone: 'brand' },
   { key: 'work', tone: 'info' },
@@ -303,33 +308,85 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       </button>
     </template>
 
-    <aside class="sb-d">
-      <!-- 1 品牌行：图标 + 名称，行尾二维码键 -->
-      <header class="sb-d-brand">
-        <span class="sb-d-logo" aria-hidden="true"></span>
-        <b>ClipShare</b>
-        <span class="spacer"></span>
-        <button class="icon-btn" type="button" :aria-label="t('sidebar.side.qr.title')" @click="qrOpen = true">
-          <svg class="icon"><use href="#i-qr_code_2" /></svg>
-        </button>
-      </header>
-
-      <!-- 2 快捷栏与空白区同处一个滚动容器，整体一起滚。
-           同步进度已下移到主区底部状态条：侧栏只留导航，不再被状态信息打断视线 -->
-      <div class="sb-d-scroll">
-        <section class="sb-d-quick">
-          <button class="sb-d-quick-head" type="button" :aria-expanded="quickOpen" @click="quickOpen = !quickOpen">
-            <svg class="icon icon-sm sb-d-quick-icon" aria-hidden="true"><use href="#i-bolt" /></svg>
-            <span class="sb-d-quick-title">{{ t('sidebar.side.quick.title') }}</span>
+    <CSidebar class="sb-d" :collapsed="collapsed" @update:collapsed="collapsed = $event">
+      <!-- 1 品牌行：展开态给 logo + 名称 + 扫码 + 折叠钮；折叠态只留一个展开钮 -->
+      <template #brand="{ collapsed: folded, toggle }">
+        <header class="sb-d-brand" :class="{ 'is-rail': folded }">
+          <template v-if="!folded">
+            <span class="sb-d-logo" aria-hidden="true"></span>
+            <b>ClipShare</b>
             <span class="spacer"></span>
-            <svg class="icon icon-sm sb-d-caret" :class="{ 'is-open': quickOpen }" aria-hidden="true">
-              <use href="#i-keyboard_arrow_down" />
-            </svg>
-          </button>
+            <button class="icon-btn" type="button" :aria-label="t('sidebar.side.qr.title')" @click="qrOpen = true">
+              <svg class="icon"><use href="#i-qr_code_2" /></svg>
+            </button>
+            <button class="icon-btn" type="button" :aria-label="t('sidebar.side.collapse')" @click="toggle">
+              <svg class="icon"><use href="#i-chevron_left" /></svg>
+            </button>
+          </template>
 
-          <!-- 展开收起的动画交给 grid 的 0fr ↔ 1fr：不需要 JS 量高度，也不留 height 抖动 -->
-          <div class="sb-d-fold" :class="{ 'is-open': quickOpen }">
-            <div class="sb-d-fold-inner">
+          <CSidebarItem v-else :collapsed="folded" :label="t('sidebar.side.expand')">
+            <template #collapsed>
+              <button class="sb-d-rail-btn" type="button" :aria-label="t('sidebar.side.expand')" @click="toggle">
+                <svg class="icon"><use href="#i-menu" /></svg>
+              </button>
+            </template>
+          </CSidebarItem>
+        </header>
+      </template>
+
+      <!-- 2 展开：快捷栏保留折叠分组；折叠：整组收成图标轨 -->
+      <template #default="{ collapsed: folded }">
+        <template v-if="!folded">
+          <CFold v-model:open="quickOpen" :title="t('sidebar.side.quick.title')" icon="bolt">
+            <div class="sb-d-quick-list">
+              <CSidebarItem
+                v-for="item in quickItems"
+                :key="item.key"
+                :collapsed="false"
+                :label="quickLabel(item.key)"
+              >
+                <template #expanded>
+                  <button
+                    class="sb-d-item"
+                    :class="{ 'is-on': props.page === 'history' && quickActive === item.key }"
+                    type="button"
+                    @click="pickQuick(item.key)"
+                  >
+                    <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
+                    <span class="sb-d-item-name">{{ quickLabel(item.key) }}</span>
+                    <!-- 「全部」是不可配置的固定项，用锁标示意而非计数 -->
+                    <svg v-if="item.key === 'all'" class="icon icon-sm sb-d-lock" aria-hidden="true"><use href="#i-lock" /></svg>
+                  </button>
+                </template>
+              </CSidebarItem>
+            </div>
+
+            <CSidebarItem :collapsed="false" :label="t('sidebar.side.quick.manage')">
+              <template #expanded>
+                <button class="sb-d-manage" type="button" @click="manageOpen = true">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
+                  {{ t('sidebar.side.quick.manage') }}
+                </button>
+              </template>
+            </CSidebarItem>
+          </CFold>
+        </template>
+
+        <div v-else class="sb-d-rail">
+          <!-- 折叠态：快捷栏收成一枚闪电图标，hover 出完整面板（条目 + 管理） -->
+          <CSidebarItem :collapsed="folded" :label="t('sidebar.side.quick.title')">
+            <template #collapsed>
+              <button
+                class="sb-d-rail-btn"
+                :class="{ 'is-on': props.page === 'history' }"
+                type="button"
+                :aria-label="t('sidebar.side.quick.title')"
+              >
+                <svg class="icon"><use href="#i-bolt" /></svg>
+              </button>
+            </template>
+
+            <template #popover="{ close }">
               <div class="sb-d-quick-list">
                 <button
                   v-for="item in quickItems"
@@ -337,43 +394,64 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   class="sb-d-item"
                   :class="{ 'is-on': props.page === 'history' && quickActive === item.key }"
                   type="button"
-                  @click="pickQuick(item.key)"
+                  @click="pickQuick(item.key); close()"
                 >
                   <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
                   <span class="sb-d-item-name">{{ quickLabel(item.key) }}</span>
-                  <!-- 「全部」是不可配置的固定项，用锁标示意而非计数 -->
                   <svg v-if="item.key === 'all'" class="icon icon-sm sb-d-lock" aria-hidden="true"><use href="#i-lock" /></svg>
                 </button>
               </div>
 
-              <button class="sb-d-manage" type="button" @click="manageOpen = true">
+              <button class="sb-d-manage" type="button" @click="manageOpen = true; close()">
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
                 {{ t('sidebar.side.quick.manage') }}
               </button>
-            </div>
-          </div>
-        </section>
+            </template>
+          </CSidebarItem>
+        </div>
 
         <!-- 4 空白区：吃掉剩余高度 -->
         <div class="sb-d-blank" aria-hidden="true"></div>
-      </div>
+      </template>
 
-      <!-- 5 侧栏底部固定：三个入口，点击切换主区页面；当前页高亮 -->
-      <footer class="sb-d-foot">
-        <button
-          v-for="item in FOOT_ITEMS"
-          :key="item.key"
-          class="sb-d-foot-item"
-          :class="{ 'is-on': props.page === item.key }"
-          type="button"
-          :aria-current="props.page === item.key ? 'page' : undefined"
-          @click="goPage(item.key)"
-        >
-          <svg class="icon" aria-hidden="true"><use :href="`#i-${item.icon}`" /></svg>
-          <span>{{ t(item.labelKey) }}</span>
-        </button>
-      </footer>
-    </aside>
+      <!-- 5 侧栏底部固定：展开态图标 + 文字，折叠态只留图标 -->
+      <template #footer="{ collapsed: folded }">
+        <footer class="sb-d-foot">
+          <CSidebarItem
+            v-for="item in FOOT_ITEMS"
+            :key="item.key"
+            :collapsed="folded"
+            :label="t(item.labelKey)"
+          >
+            <template #expanded>
+              <button
+                class="sb-d-foot-item"
+                :class="{ 'is-on': props.page === item.key }"
+                type="button"
+                :aria-current="props.page === item.key ? 'page' : undefined"
+                @click="goPage(item.key)"
+              >
+                <svg class="icon" aria-hidden="true"><use :href="`#i-${item.icon}`" /></svg>
+                <span>{{ t(item.labelKey) }}</span>
+              </button>
+            </template>
+
+            <template #collapsed>
+              <button
+                class="sb-d-rail-btn"
+                :class="{ 'is-on': props.page === item.key }"
+                type="button"
+                :aria-label="t(item.labelKey)"
+                :aria-current="props.page === item.key ? 'page' : undefined"
+                @click="goPage(item.key)"
+              >
+                <svg class="icon" aria-hidden="true"><use :href="`#i-${item.icon}`" /></svg>
+              </button>
+            </template>
+          </CSidebarItem>
+        </footer>
+      </template>
+    </CSidebar>
 
     <!-- 主区：页面内容由调用方按当前 page 传入；未传时留空壳 -->
     <div class="sb-d-shell">

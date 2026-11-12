@@ -79,7 +79,6 @@ html.win-bg-plain .sb-window {
    中段（快捷栏 + 空白）整体滚动，其余各段固定；全段不画分隔线，只靠底色差与留白分层。
    ========================================================= */
 .sb-d {
-  width: 240px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -134,69 +133,55 @@ html.win-chrome-clear .sb-d {
 /* 同步状态已移入主区底部状态条，侧栏不再有独立的同步块。
    原 --sb-sync-bg / --sb-sync-bg-inner 两个变量仍由状态条的进度轨复用（见下）。 */
 
-/* 中段滚动容器：快捷栏与空白同滚，overscroll 不传染给窗口 */
-.sb-d-scroll {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* 品牌行：折叠态只剩一个展开钮，整行居中 */
+.sb-d-brand.is-rail {
+  padding: 0;
+  justify-content: center;
 }
 
-/* 快捷栏标题行：标题前给功能图标，行尾是折叠箭头（用户明确不要 + 号），整行 36 高 */
-.sb-d-quick-head {
+/* 快捷栏中段滚动容器由 CSidebar 统一提供，这里不再单独定义 */
+
+/* ---------- 折叠态图标轨 ----------
+   40px 居中按钮：图标（底部入口）与色块（快捷栏）共用同一承载，
+   hover 浅灰底、选中品牌淡底，和展开态条目同一套状态语言 */
+.sb-d-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 var(--sp-1);
+}
+.sb-d-rail-btn {
   position: relative;
   overflow: hidden;
-  flex: none;
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  min-height: 36px;
-  padding: 0 var(--sp-2);
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
   border: none;
   border-radius: var(--r);
   background: transparent;
   color: var(--ink-2);
-  font-size: var(--fs-200);
-  font-weight: var(--fw-semibold);
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
-.sb-d-quick-head:hover {
+.sb-d-rail-btn:hover {
   background: var(--state-hover);
 }
-.sb-d-quick-icon {
-  color: var(--brand);
+.sb-d-rail-btn.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
 }
-.sb-d-caret {
-  color: var(--muted);
-  transition: transform var(--dur-micro-lg) var(--ease);
+.sb-d-rail-btn.is-on .icon {
+  color: var(--brand-soft-ink);
 }
-/* 折叠时箭头朝右，展开时朝下：只转 90°，不做正负翻转 */
-.sb-d-caret {
-  transform: rotate(-90deg);
-}
-.sb-d-caret.is-open {
-  transform: rotate(0deg);
+.sb-d-rail-btn .icon {
+  width: var(--icon);
+  height: var(--icon);
 }
 
-/* 折叠区：grid 行 0fr ↔ 1fr 做高度过渡，无需 JS 量高度，展开收起都不抖 */
-.sb-d-fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows var(--dur-trans) var(--ease), opacity var(--dur-micro-lg) var(--ease);
-}
-.sb-d-fold.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.sb-d-fold-inner {
-  min-height: 0;
-  overflow: hidden;
-}
+/* 快捷栏列表：条目之间 2px 间隙，底部留一点呼吸 */
 .sb-d-quick-list {
   display: flex;
   flex-direction: column;

@@ -75,6 +75,13 @@ const items = computed<HistoryCardItem[]>(() =>
 );
 
 const keyword = ref('');
+const searchInput = ref<HTMLInputElement | null>(null);
+
+/** 清空搜索词并把焦点留在输入框，避免鼠标用户还要再点一次 */
+function clearKeyword(): void {
+  keyword.value = '';
+  searchInput.value?.focus();
+}
 
 /** 高级筛选（design.md 1.8）：applied 生效中，draft 是弹窗里的草稿 */
 interface HistoryFilters {
@@ -270,7 +277,23 @@ const layoutTitle = computed(() =>
               <div class="pg-toolbar">
                 <label class="pg-search">
                   <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-                  <input v-model="keyword" type="text" :placeholder="t('pages.history.search')" autocomplete="off" />
+                  <input
+                    ref="searchInput"
+                    v-model="keyword"
+                    type="text"
+                    :placeholder="t('pages.history.search')"
+                    autocomplete="off"
+                  />
+                  <button
+                    v-if="keyword"
+                    class="pg-search-clear"
+                    type="button"
+                    :title="t('pages.history.clearSearch')"
+                    :aria-label="t('pages.history.clearSearch')"
+                    @click.prevent.stop="clearKeyword"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                  </button>
                 </label>
                 <button
                   class="icon-btn icon-btn--sm"
@@ -500,6 +523,35 @@ const layoutTitle = computed(() =>
 }
 .pg-search input::placeholder {
   color: var(--faint);
+}
+/* 搜索框内清除：有输入才出现，圆形浅灰底给出明确热区 */
+.pg-search-clear {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  color: var(--faint);
+  background: transparent;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.pg-search-clear:hover {
+  background: var(--state-hover);
+  color: var(--ink-2);
+}
+.pg-search-clear .icon {
+  width: 12px;
+  height: 12px;
+}
+/* 工具行图标：热区提到 32px，hover 的浅灰圆角底更明确（沿用 .icon-btn:hover） */
+.pg-toolbar .icon-btn {
+  width: 32px;
+  height: 32px;
 }
 /* 类别筛选：chip 单选组，横向可滚（窄窗兜底） */
 .pg-kinds {

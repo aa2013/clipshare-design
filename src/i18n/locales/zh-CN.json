@@ -122,6 +122,52 @@
         "failed": "失败"
       }
     },
+    "popover": {
+      "title": "浮层 Popover",
+      "desc": "轻量浮层：点击触发器展开毛玻璃面板，支持起点 / 终点对齐与空间不足自动翻转；外部点击、Esc 或滚动时关闭",
+      "start": "起点对齐",
+      "end": "终点对齐",
+      "pick": "当前类别：{label}"
+    },
+    "fold": {
+      "title": "折叠面板",
+      "desc": "标题行整行可点，内容区用 grid 0fr ↔ 1fr 过渡高度；箭头 90° 旋转表示展开态，水波纹与全站一致",
+      "quick": "快捷栏",
+      "all": "全部",
+      "work": "工作",
+      "link": "链接",
+      "manage": "管理快捷栏",
+      "filter": "筛选条件",
+      "date": "时间范围",
+      "dateValue": "近 7 天",
+      "device": "来源设备",
+      "deviceValue": "3 台在线",
+      "tag": "标签",
+      "tagValue": "工作 · 链接"
+    },
+    "sidebar": {
+      "title": "侧栏",
+      "desc": "可折叠侧栏壳：只负责 240 ↔ 64 的宽度过渡与状态下发，每个条目用 collapsed / expanded 两套插槽自定义 UI；折叠态 hover 在右侧浮出毛玻璃标签",
+      "expanded": "展开态",
+      "collapsed": "折叠态",
+      "collapse": "折叠侧栏",
+      "expand": "展开侧栏",
+      "history": "历史",
+      "devices": "设备",
+      "rules": "规则",
+      "settings": "设置"
+    },
+    "tooltip": {
+      "title": "文字提示",
+      "desc": "hover / 聚焦显示，内容只读（pointer-events: none）；支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃",
+      "top": "上方提示",
+      "right": "右侧提示",
+      "bottom": "下方提示",
+      "left": "左侧提示",
+      "rich": "富内容",
+      "richTitle": "毛玻璃提示",
+      "richBody": "支持插槽自定义内容，但不接收交互"
+    },
     "xferBar": {
       "title": "传输进度",
       "desc": "双层进度条自动演示：品牌色填充层以 clip-path 反色文本，两层文本位置一致",
@@ -481,6 +527,8 @@
         "manage": "管理快捷栏",
         "all": "全部"
       },
+      "collapse": "折叠侧栏",
+      "expand": "展开侧栏",
       "foot": {
         "rules": "规则管理",
         "devices": "设备管理",
@@ -538,6 +586,7 @@
       "title": "历史",
       "desc": "剪贴板历史：搜索、筛选、列表与详情",
       "search": "搜索剪贴板内容",
+      "clearSearch": "清除搜索词",
       "empty": "没有匹配的剪贴板内容",
       "toGrid": "切换多列",
       "toList": "切换单列",
