@@ -271,7 +271,9 @@
     "confirm": "Confirm",
     "delete": "Delete",
     "copy": "Copy",
-    "copied": "Copied to clipboard"
+    "copied": "Copied to clipboard",
+    "backTop": "Back to top",
+    "toc": "Page contents"
   },
   "componentsPage": {
     "note": "Every component is truly interactive (ripple / sliding indicator / 300ms overlays / async progress are implemented, not screenshots)."

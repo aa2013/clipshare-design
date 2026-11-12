@@ -15,6 +15,7 @@ import XferSection from './components/XferSection.vue';
 import SkeletonSection from './components/SkeletonSection.vue';
 import RowsSection from './components/RowsSection.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
+import CToc from '../components/cs/CToc.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import { useContextMenu, type MenuContext, type MenuEntry } from '../composables/useContextMenu';
 import { PAGE_TOAST_HOST, toastHostOf, useToast, type ToastType } from '../composables/useToast';
@@ -45,6 +46,7 @@ useContextMenu({
 
 <template>
   <main class="cp">
+    <CToc />
     <header class="cp-head">
       <h2><span class="no">08</span>{{ t('nav.components') }}</h2>
       <p class="cp-note">{{ t('componentsPage.note') }}</p>

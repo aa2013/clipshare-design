@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { LOCALES, setLocale, type AppLocale } from './i18n';
 import { useTheme } from './composables/useTheme';
 import ColorTuner from './components/tools/ColorTuner.vue';
+import CBackTop from './components/cs/CBackTop.vue';
 import CSelect from './components/cs/CSelect.vue';
 
 const { t, locale } = useI18n();
@@ -93,6 +94,8 @@ onBeforeUnmount(() => {
   </RouterView>
   <!-- 品牌调色盘：评审工具，全页面右上角悬浮 -->
   <ColorTuner />
+  <!-- 回到顶部：全站悬浮钮，滚过一屏后出现 -->
+  <CBackTop />
 </template>
 
 <style scoped>

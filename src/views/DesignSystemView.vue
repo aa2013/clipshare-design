@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CToc from '../components/cs/CToc.vue';
 import ColorSection from './design/ColorSection.vue';
 import TypeSection from './design/TypeSection.vue';
 import RadiusSection from './design/RadiusSection.vue';
@@ -27,6 +28,7 @@ const STATS: Array<{ text: string; bold: string }> = [
 
 <template>
   <main class="pv">
+    <CToc />
     <section class="pv-hero">
       <div class="pv-eyebrow">DESIGN TOKENS · UI SYSTEM</div>
       <h2>{{ t('ds.hero.h2') }}</h2>

@@ -427,6 +427,9 @@ textarea.input { resize: vertical; min-height: 96px; }
    关闭时延迟到动画结束再隐藏，让退场动画能播完 */
 .overlay {
   position: absolute; inset: 0; z-index: var(--z-modal);
+  /* 收起的抽屉/底部面板停在容器外侧，overflow 裁掉它们——
+     teleport 到 body 的遮罩不裁会把文档横向撑宽 */
+  overflow: hidden;
   visibility: hidden; pointer-events: none;
   transition: visibility 0s linear 300ms;
 }
