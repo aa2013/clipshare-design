@@ -2,7 +2,7 @@ import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 import { pushOverlayClose, removeOverlayClose } from './useOverlayStack';
 
 /* 锚定浮层：贴着触发区上方/下方展开，空间不足时翻转并夹到 .window（无窗则视口）内。
-   本文件只管“浮层怎么出现、怎么定位、怎么关闭”，不关心面板内容。
+   本文件只管「浮层怎么出现、怎么定位、怎么关闭」，不关心面板内容。
    所有关闭路径都收敛到 close()：外部按下、Esc、滚动、卸载、业务主动收起；
    这样浮层栈、document 监听与 ResizeObserver 只在一个地方收尾。 */
 
@@ -32,7 +32,7 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
 
   let resizeObserver: ResizeObserver | null = null;
 
-  /** 浮层栈要的关闭函数必须稳定：Esc 关的是“当前这一层” */
+  /** 浮层栈要的关闭函数必须稳定：Esc 关的是「当前这一层」 */
   function closeByEsc(): void {
     close(true);
   }
@@ -74,7 +74,6 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     });
   }
 
-  /** 触发器点击：展开 / 收起 */
   function toggle(): void {
     if (open.value) close(false);
     else openPopover();
@@ -134,7 +133,7 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     close(false);
   }
 
-  /** 遮罩点击：先收起浮层并阻止这次 click 传到下层遮罩，保证“只关日历” */
+  /** 遮罩点击：先收起浮层并阻止这次 click 传到下层遮罩，保证「只关日历」 */
   function onDocumentClick(event: MouseEvent): void {
     if (!open.value) return;
     const target = event.target as Element | null;

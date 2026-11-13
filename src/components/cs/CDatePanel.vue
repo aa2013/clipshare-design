@@ -24,7 +24,7 @@ import {
 } from '../../composables/dateRange';
 
 /* 单个月份面板：日视图（周标签 + 6×7 网格）与年视图（1970–2100 滚动网格）。
-   面板只负责“显示 + 抛事件”，月份归属、区间状态、左右月份先后由父级决定。 */
+   面板只负责「显示 + 抛事件」，月份归属、区间状态、左右月份先后由父级决定。 */
 
 const props = defineProps<{
   /** 当前展示的年月 */
@@ -59,7 +59,7 @@ const gridEl = ref<HTMLElement | null>(null);
 const yearGridEl = ref<HTMLElement | null>(null);
 /** 日网格的 roving tabindex：始终只有一个日期按钮在 Tab 序列里 */
 const focusIso = ref('');
-/** 年网格的 roving tabindex：与“当前展示年”分开，方向键只移动焦点不提交 */
+/** 年网格的 roving tabindex：与「当前展示年」分开，方向键只移动焦点不提交 */
 const yearFocus = ref(props.month.y);
 
 const range = computed(() => normalizeRange(props.selection));
@@ -68,7 +68,7 @@ const title = computed(() => (props.mode === 'year' ? String(props.month.y) : mo
 const currentYear = computed(() => parseIso(props.today)?.y ?? new Date().getFullYear());
 const years = yearList();
 
-/** 周标签按“周日起始”存储，展示时从配置的起始日（周一）开始取 */
+/** 周标签按「周日起始」存储，展示时从配置的起始日（周一）开始取 */
 const weekdays = computed<string[]>(() => {
   const raw = tm('component.dateRange.weekdays') as unknown;
   const labels = Array.isArray(raw) ? raw.map((item) => String(item)) : [];

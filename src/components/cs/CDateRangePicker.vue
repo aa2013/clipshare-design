@@ -43,10 +43,8 @@ const leftMonth = ref<MonthRef>(currentMonth());
 const rightMonth = ref<MonthRef>(currentMonth());
 const leftMode = ref<'day' | 'year'>('day');
 const rightMode = ref<'day' | 'year'>('day');
-/** 打开期间的选择草稿：点日期只改这里，确定才写回 modelValue */
 const draft = ref<DateRangeValue>(emptyRange());
 
-/** 面板显示用区间：草稿优先 */
 const panelRange = computed<DateRangeValue>(() => draft.value);
 
 /** 左右面板允许的月份边界：始终左早右晚，窗口保持连续两格 */

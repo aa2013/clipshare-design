@@ -1,5 +1,5 @@
 /* 日期范围：值格式、月网格与区间选择语义。
-   本模块不依赖 Vue / DOM，目的是让“日期怎么算”与“界面怎么画”分开：
+   本模块不依赖 Vue / DOM，目的是让「日期怎么算」与「界面怎么画」分开：
    换平台时只需按这里的契约重写实现，不需要搬 Vue 代码。 */
 
 /** 区间值：两端都用 yyyy-MM-dd；空串表示该端未设 */
@@ -20,11 +20,8 @@ export interface CalendarCell {
   day: number;
 }
 
-/** 可选年份下界 */
 export const YEAR_MIN = 1970;
-/** 可选年份上界 */
 export const YEAR_MAX = 2100;
-/** 一周天数 */
 export const DAYS_PER_WEEK = 7;
 /** 月视图固定行数：6 行可容纳任意月份的周分布，切换月份不跳高度 */
 export const WEEKS_PER_MONTH = 6;

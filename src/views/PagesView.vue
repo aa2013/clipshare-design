@@ -640,7 +640,6 @@ const layoutTitle = computed(() =>
   font-weight: var(--fw-medium);
   color: var(--muted);
 }
-/* 日期：由 CDateRangePicker 自带触发框与双月 popover */
 /* 多选 chip 组：可换行 */
 .pg-f-chips {
   display: flex;

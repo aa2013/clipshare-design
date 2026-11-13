@@ -854,7 +854,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .cdate-pop-leave-active { transition-duration: var(--dur-micro); }
 
-/* 窄屏：双月历纵向堆叠，中间箭头转 90°；面板容器内部滚动，不横向溢出 */
+/* 窄屏：双月历纵向堆叠，中间箭头转 90°；宽度随视口收窄，不横向溢出 */
 @media (max-width: 719px) {
   .cdate-pop,
   .cdate-pop--range,

@@ -17,7 +17,7 @@ import {
 
 /* 单日期字段：一个触发框 + 一个日历 popover。
    打开期间点日期只进草稿，「确定」才写回并收起，
-   「取消」/Esc/外部点击丢弃草稿；用于"单纯选一天"的场景。 */
+   「取消」/Esc/外部点击丢弃草稿；用于「单纯选一天」的场景。 */
 
 const props = defineProps<{ modelValue: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
@@ -35,10 +35,9 @@ const hasValue = computed(() => !!value.value);
 const today = ref(todayIso());
 const month = ref<MonthRef>(currentMonth());
 const mode = ref<'day' | 'year'>('day');
-/** 打开期间的选择草稿：点日期只改这里，确定才写回 modelValue */
 const draft = ref('');
 
-/** 面板按"起止同一天"渲染：端点圆、不画区间带 */
+/** 面板按「起止同一天」渲染：端点圆、不画区间带 */
 const panelRange = computed<DateRangeValue>(() => ({ start: draft.value, end: draft.value }));
 const focusIso = computed(() => draft.value || today.value);
 
