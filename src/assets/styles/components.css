@@ -151,7 +151,9 @@ textarea.input { resize: vertical; min-height: 96px; }
 .switch.is-error i::after { background: var(--surface); }
 
 /* ============ 单选 / 复选（choice 系：与开关同族的实色填充语言，全程无边框） ============ */
-/* 未选中底 --surface-3 与开关轨道 off 同值，三件套视觉成族；选中 --brand-fill + --on-brand 图形。
+/* 底色分两档：未选中取内嵌面档 --surface-2，hover 只把 mark 提亮到 --surface-3；
+   选中 --brand-fill + --on-brand 图形。未选中若直接用 --surface-3（hover 档），
+   mark 与 hover 态无差别，密集列表会整体偏重。
    动效分工：颜色一律 150ms（--dur-micro，tokens 注明「复选」用途）；选中瞬间的进入动效用
    --ease-pop 回弹（tokens 注明回弹仅限选中/勾选，全站唯一）——复选 = 图形 pop + 勾标描画
    （pathLength=1 + dashoffset），单选 = 圆点 pop；取消只走反向过渡，不回弹。 */
@@ -167,9 +169,11 @@ textarea.input { resize: vertical; min-height: 96px; }
 .choice .mark {
   position: relative; width: 18px; height: 18px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface-3); color: var(--on-brand);
+  background: var(--surface-2); color: var(--on-brand);
   transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
+/* hover 只提亮 mark；选中/半选的实色底由下方更具体的规则接管 */
+.choice:hover .mark { background: var(--surface-3); }
 .choice input:focus-visible + .mark { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* 组容器：无外框直接排布 */
@@ -181,7 +185,6 @@ textarea.input { resize: vertical; min-height: 96px; }
 .choice--check .mark svg {
   width: 12px; height: 12px; fill: none; stroke: currentColor;
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-  transition: opacity var(--dur-micro) var(--ease);
 }
 .choice--check .mark path {
   stroke-dasharray: 1; stroke-dashoffset: 1;
@@ -192,15 +195,16 @@ textarea.input { resize: vertical; min-height: 96px; }
   animation: choice-pop var(--dur-micro-lg) var(--ease-pop);
 }
 .choice--check input:checked + .mark path { stroke-dashoffset: 0; }
-/* 半选：底与勾选同档，横条 scaleX 进入并隐去勾标 */
+/* 半选：底与勾选同档，勾标隐去、横条 scaleX 进入，两者同在一个 svg 内按状态切换。
+   横条是 svg 内的 rect，几何按 mark 18px 折算（12 单位 = 18px），即 10×2px 居中 */
 .choice.is-indeterminate .mark { background: var(--brand-fill); }
-.choice.is-indeterminate .mark svg { opacity: 0; }
-.choice--check .mark::after {
-  content: ''; position: absolute; left: 5px; top: 8px; width: 8px; height: 2px;
-  border-radius: var(--r-full); background: currentColor;
-  transform: scaleX(0); transition: transform var(--dur-micro) var(--ease);
+.choice.is-indeterminate .mark path { stroke-dashoffset: 1; }
+.choice--check .dash {
+  fill: currentColor; stroke: none;
+  transform: scaleX(0); transform-box: fill-box; transform-origin: center;
+  transition: transform var(--dur-micro) var(--ease);
 }
-.choice.is-indeterminate .mark::after { transform: scaleX(1); }
+.choice.is-indeterminate .mark .dash { transform: scaleX(1); }
 
 /* 单选：正圆，圆点 pop 进入；取消反向 150ms */
 .choice--radio .mark { border-radius: var(--r-full); }
@@ -216,9 +220,10 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 @keyframes choice-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
 
-/* 禁用：文字与图形降档（选中用品牌淡底 + soft-ink），不响应指针（hover/水波纹自然消失） */
+/* 禁用：文字与图形降档（选中用品牌淡底 + soft-ink），不响应指针（hover/水波纹自然消失）；
+   未选中不填充——常态底已是内嵌面档，填充会与常态同底而不可辨 */
 .choice.is-disabled { color: var(--faint); cursor: default; pointer-events: none; }
-.choice.is-disabled .mark { background: var(--surface-2); color: var(--faint); }
+.choice.is-disabled .mark { background: var(--surface); color: var(--faint); }
 .choice.is-disabled input:checked + .mark,
 .choice.is-disabled.is-indeterminate .mark { background: var(--brand-soft); color: var(--brand-soft-ink); }
 

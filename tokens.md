@@ -22,8 +22,8 @@
 |---|---|---|---|
 | `--bg` | `#F0F2F5` | `#0C0E11` | 窗口/应用底 |
 | `--surface` | `#FFFFFF` | `#24292F` | 卡片、浮层、输入框上层 |
-| `--surface-2` | `#EBEEF2` | `#15181C` | 内嵌面：输入框、侧栏、代码块 |
-| `--surface-3` | `#E3E7ED` | `#2E343B` | 更深一档：hover 填充 |
+| `--surface-2` | `#EBEEF2` | `#15181C` | 内嵌面：输入框、侧栏、代码块、单选/复选未选中底 |
+| `--surface-3` | `#E3E7ED` | `#2E343B` | 更深一档：hover 填充（含单选/复选的 mark hover 提亮） |
 | `--panel-bg` | `#DDE1E3` | `#24292F` | **仅侧栏框架**旧值；弹窗/抽屉不再使用 |
 | `--overlay-panel-tint-from` | `#E3EFF9` | — | 弹窗渐变起点（stage-base 92% + grad-a 8%） |
 | `--overlay-panel-tint-to` | `#E4E7FA` | — | 弹窗渐变终点（stage-base 88% + grad-b 12%） |

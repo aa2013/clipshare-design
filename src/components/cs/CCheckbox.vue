@@ -46,7 +46,11 @@ function onChange(event: Event): void {
       @change="onChange"
     />
     <i class="mark" aria-hidden="true">
-      <svg viewBox="0 0 12 12"><path d="M2.5 6.4 5 9l4.5-6" pathLength="1" /></svg>
+      <!-- 勾标与半选横条同在一个 svg 内，按状态切换可见性；横条几何按 mark 18px 折算（12 单位） -->
+      <svg viewBox="0 0 12 12">
+        <path d="M2.5 6.4 5 9l4.5-6" pathLength="1" />
+        <rect class="dash" x="2.667" y="5.333" width="6.666" height="1.334" rx="0.667" />
+      </svg>
     </i>
     <slot />
   </label>
