@@ -31,6 +31,9 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
   const popStyle = ref<Record<string, string>>({});
 
   let resizeObserver: ResizeObserver | null = null;
+  /** 内容自然高度：只在未钳制时采样。钳制后 flex 子项吸收溢出，
+      pop.scrollHeight 会塌到 maxHeight 上，不能作为是否超限的判断依据 */
+  let naturalHeight = 0;
 
   /** 浮层栈要的关闭函数必须稳定：Esc 关的是「当前这一层」 */
   function closeByEsc(): void {
@@ -92,12 +95,21 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     const popRect = pop.getBoundingClientRect();
     const host = root.closest<HTMLElement>('.window');
     const hostRect = host?.getBoundingClientRect();
-    const bounds = hostRect ?? {
-      top: 0,
-      left: 0,
-      right: window.innerWidth,
-      bottom: window.innerHeight,
-    };
+    /* 夹取范围取宿主窗口与视口的交集：宿主可能比视口高（页面可纵滚），
+       但浮层随页滚即收起，超出视口的部分用户永远够不到 */
+    const bounds = hostRect
+      ? {
+          top: Math.max(hostRect.top, 0),
+          left: Math.max(hostRect.left, 0),
+          right: Math.min(hostRect.right, window.innerWidth),
+          bottom: Math.min(hostRect.bottom, window.innerHeight),
+        }
+      : {
+          top: 0,
+          left: 0,
+          right: window.innerWidth,
+          bottom: window.innerHeight,
+        };
 
     const availableWidth = Math.max(0, bounds.right - bounds.left - EDGE * 2);
     const availableHeight = Math.max(0, bounds.bottom - bounds.top - EDGE * 2);
@@ -117,10 +129,16 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     }
     if (height >= availableHeight) top = bounds.top + EDGE;
 
-    popStyle.value = {
+    /* 高度超出可用空间时写入 maxHeight，让面板区内部滚动、底部操作行常驻 */
+    const style: Record<string, string> = {
       left: `${Math.round(left - rootRect.left)}px`,
       top: `${Math.round(top - rootRect.top)}px`,
     };
+    if (popStyle.value.maxHeight === undefined) naturalHeight = popRect.height;
+    if (naturalHeight > availableHeight) {
+      style.maxHeight = `${availableHeight}px`;
+    }
+    popStyle.value = style;
   }
 
   /** 外部按下：落在触发区/面板之外就收起；落在遮罩上时交给 click 处理，避免顺带关掉下层弹窗 */
