@@ -160,6 +160,20 @@
       "none": "Not selected",
       "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     },
+    "monthRange": {
+      "title": "Month range",
+      "desc": "Two triggers share one single-year popover: pick both ends on the same panel, flipping years for cross-year ranges. Picks go to a draft; only Confirm applies it, Cancel / Esc / outside click discard the draft.",
+      "note": "The current month gets a soft brand pill; months inside the range share a continuous tint; endpoints are solid brand pills. Year view is limited to 1970–2100. Picks stay as a draft until you press Confirm.",
+      "rangeLabel": "Range",
+      "startPlaceholder": "Start month",
+      "endPlaceholder": "End month",
+      "clear": "Clear months",
+      "prevYear": "Previous year",
+      "nextYear": "Next year",
+      "switchYearAria": "{year}, switch year",
+      "selected": "Selected: {value}",
+      "none": "Not selected"
+    },
     "popover": {
       "title": "Popover",
       "desc": "Lightweight overlay: click the trigger to open a frosted panel, with start / end alignment and automatic flipping when space is tight; closes on outside click, Esc or scroll",

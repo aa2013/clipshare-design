@@ -603,7 +603,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 
 /* ============ 日期字段与月历 popover ============
-   范围字段 = 两个触发框 + 一个单月面板；单日期字段 = 一个触发框 + 同一个面板。
+   范围字段 = 两个触发框 + 一个单月面板；单日期字段 = 一个触发框 + 同一个面板；
+   月份范围字段 = 两个触发框 + 单年面板（cmonth-*，见段尾）。
    今天用品牌淡底圆标记，区间用半透明品牌底连续带，端点为实色品牌圆；
    所有日期态都不描边，层次只靠底色与文字色差。 */
 .cdate-field {
@@ -841,6 +842,62 @@ textarea.input { resize: vertical; min-height: 96px; }
   font-weight: var(--fw-medium);
 }
 
+/* ---- 月份范围：单年 3×4 月格。端点实心药丸、区间连续带，与日区间同语言；
+   区分「端点药丸收外端、区间带补内半格」与日历圆端的差异只在宽度 ---- */
+.cmonth-grid { display: flex; flex-direction: column; }
+.cmonth-row { display: grid; grid-template-columns: repeat(3, 1fr); }
+.cmonth-cell {
+  position: relative;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 区间带：整格铺满，起/止格只保留半格；端点药丸负责把外端收圆 */
+.cmonth-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 54px;
+  background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
+}
+.cmonth-cell.is-start .cmonth-band { left: 50%; }
+.cmonth-cell.is-end .cmonth-band { right: 50%; }
+.cmonth-cell.is-single .cmonth-band { display: none; }
+
+.cmonth-btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 54px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-200);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.cmonth-btn:hover { background: var(--state-hover); }
+.cmonth-btn.is-in-range { color: var(--ink); }
+/* 当前月：常驻药丸底；若它同时是端点，下面的 .is-edge 会覆盖 */
+.cmonth-btn.is-current {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-weight: var(--fw-medium);
+}
+.cmonth-btn.is-edge {
+  background: var(--brand-fill);
+  color: var(--on-brand);
+  font-weight: var(--fw-medium);
+}
+
+/* 月份面板内的年视图：压到与月视图等高（4×56），切视图不跳高度 */
+.cmonth-years { height: 224px; }
+
 .cdate-pop-enter-active,
 .cdate-pop-leave-active {
   transition: opacity var(--dur-micro-lg) var(--ease), transform var(--dur-micro-lg) var(--ease);
@@ -851,6 +908,19 @@ textarea.input { resize: vertical; min-height: 96px; }
   transform: translateY(4px);
 }
 .cdate-pop-leave-active { transition-duration: var(--dur-micro); }
+
+/* 日/月视图 ↔ 年视图：穿透式切换（out-in）。
+   面板是透明玻璃底，两层交叠会互相透出形成重影，所以只走单层淡出→淡入；
+   两层视图等高，容器高度不跳。离场快、入场带一点回靠缩放填补中点，切换更柔和 */
+.cdate-view-enter-active {
+  transition: opacity var(--dur-micro-lg) var(--ease), transform var(--dur-micro-lg) var(--ease);
+}
+.cdate-view-leave-active { transition: opacity var(--dur-micro) var(--ease); }
+.cdate-view-enter-from {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.cdate-view-leave-to { opacity: 0; }
 
 /* 窄屏：宽度随视口收窄，不横向溢出；单月形态不需要堆叠或箭头 */
 @media (max-width: 719px) {

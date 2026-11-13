@@ -5,8 +5,6 @@ import {
   DAYS_PER_WEEK,
   FIRST_DAY_OF_WEEK,
   WEEKS_PER_MONTH,
-  YEAR_MAX,
-  YEAR_MIN,
   addMonths,
   compareMonths,
   formatFullDate,
@@ -16,12 +14,11 @@ import {
   monthGrid,
   monthOf,
   normalizeRange,
-  parseIso,
   weekdayOrder,
-  yearList,
   type DateRangeValue,
   type MonthRef,
 } from '../../composables/dateRange';
+import CYearGrid from './CYearGrid.vue';
 
 /* 单个月份面板：日视图（周标签 + 6×7 网格）与年视图（1970–2100 滚动网格）。
    面板只负责「显示 + 抛事件」，月份归属、区间状态、左右月份先后由父级决定。 */
@@ -51,22 +48,14 @@ const emit = defineEmits<{
 
 const { t, tm, locale } = useI18n();
 
-/** 年网格列数：与 CSS 的 3 列保持一致，方向键上下移动 3 年 */
-const YEAR_COLUMNS = 3;
-
 const titleEl = ref<HTMLButtonElement | null>(null);
 const gridEl = ref<HTMLElement | null>(null);
-const yearGridEl = ref<HTMLElement | null>(null);
 /** 日网格的 roving tabindex：始终只有一个日期按钮在 Tab 序列里 */
 const focusIso = ref('');
-/** 年网格的 roving tabindex：与「当前展示年」分开，方向键只移动焦点不提交 */
-const yearFocus = ref(props.month.y);
 
 const range = computed(() => normalizeRange(props.selection));
 const monthTitle = computed(() => formatMonthTitle(locale.value, props.month));
 const title = computed(() => (props.mode === 'year' ? String(props.month.y) : monthTitle.value));
-const currentYear = computed(() => parseIso(props.today)?.y ?? new Date().getFullYear());
-const years = yearList();
 
 /** 周标签按「周日起始」存储，展示时从配置的起始日（周一）开始取 */
 const weekdays = computed<string[]>(() => {
@@ -158,7 +147,6 @@ watch(
   () => props.month,
   (month) => {
     focusIso.value = initialFocusIso(month);
-    yearFocus.value = month.y;
   },
   { immediate: true },
 );
@@ -224,63 +212,6 @@ function onGridKeydown(event: KeyboardEvent): void {
     gridEl.value?.querySelector<HTMLElement>(`[data-iso="${target.iso}"]`)?.focus({ preventScroll: true });
   });
 }
-
-/** 年网格方向键：只移动焦点，回车/空格才提交（按钮原生行为） */
-function onYearKeydown(event: KeyboardEvent): void {
-  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
-  if (!keys.includes(event.key)) return;
-
-  let target = yearFocus.value;
-  switch (event.key) {
-    case 'ArrowLeft':
-      target -= 1;
-      break;
-    case 'ArrowRight':
-      target += 1;
-      break;
-    case 'ArrowUp':
-      target -= YEAR_COLUMNS;
-      break;
-    case 'ArrowDown':
-      target += YEAR_COLUMNS;
-      break;
-    case 'Home':
-      target = YEAR_MIN;
-      break;
-    case 'End':
-      target = YEAR_MAX;
-      break;
-  }
-  target = Math.min(YEAR_MAX, Math.max(YEAR_MIN, target));
-  if (target === yearFocus.value) return;
-  event.preventDefault();
-  yearFocus.value = target;
-  void nextTick(() => {
-    scrollYearIntoView(target);
-    yearGridEl.value?.querySelector<HTMLElement>(`[data-year="${target}"]`)?.focus({ preventScroll: true });
-  });
-}
-
-/** 年网格滚动到指定年份（只动容器 scrollTop，不触发页面滚动） */
-function scrollYearIntoView(year: number): void {
-  const container = yearGridEl.value;
-  const target = container?.querySelector<HTMLElement>(`[data-year="${year}"]`);
-  if (!container || !target) return;
-  const top = target.offsetTop - (container.clientHeight - target.offsetHeight) / 2;
-  container.scrollTop = Math.max(0, top);
-}
-
-watch(
-  () => props.mode,
-  (mode) => {
-    if (mode !== 'year') return;
-    yearFocus.value = props.month.y;
-    void nextTick(() => {
-      scrollYearIntoView(props.month.y);
-      yearGridEl.value?.querySelector<HTMLElement>(`[data-year="${props.month.y}"]`)?.focus({ preventScroll: true });
-    });
-  },
-);
 </script>
 
 <template>
@@ -321,56 +252,43 @@ watch(
       </div>
     </header>
 
-    <template v-if="mode === 'day'">
-      <div class="cdate-weekdays" aria-hidden="true">
-        <span v-for="(weekday, index) in weekdays" :key="index">{{ weekday }}</span>
-      </div>
-      <div ref="gridEl" class="cdate-grid" role="grid" :aria-label="title" @keydown="onGridKeydown">
-        <div v-for="(week, weekIndex) in weeks" :key="weekIndex" class="cdate-row" role="row">
-          <div
-            v-for="(cell, cellIndex) in week"
-            :key="cellIndex"
-            class="cdate-cell"
-            :class="cell ? cellClass(cell.iso) : undefined"
-            role="gridcell"
-          >
-            <template v-if="cell">
-              <span v-if="showBand(cell.iso)" class="cdate-band" aria-hidden="true"></span>
-              <button
-                class="cdate-day"
-                :class="dayClass(cell.iso)"
-                type="button"
-                :data-iso="cell.iso"
-                :tabindex="cell.iso === focusIso ? 0 : -1"
-                :aria-label="fullDate(cell.iso)"
-                :aria-selected="isSelected(cell.iso)"
-                :aria-current="cell.iso === today ? 'date' : undefined"
-                @focus="focusIso = cell.iso"
-                @click="emit('select', cell.iso)"
-              >
-                {{ cell.day }}
-              </button>
-            </template>
+    <Transition name="cdate-view" mode="out-in">
+      <div v-if="mode === 'day'" class="cdate-dayview">
+        <div class="cdate-weekdays" aria-hidden="true">
+          <span v-for="(weekday, index) in weekdays" :key="index">{{ weekday }}</span>
+        </div>
+        <div ref="gridEl" class="cdate-grid" role="grid" :aria-label="title" @keydown="onGridKeydown">
+          <div v-for="(week, weekIndex) in weeks" :key="weekIndex" class="cdate-row" role="row">
+            <div
+              v-for="(cell, cellIndex) in week"
+              :key="cellIndex"
+              class="cdate-cell"
+              :class="cell ? cellClass(cell.iso) : undefined"
+              role="gridcell"
+            >
+              <template v-if="cell">
+                <span v-if="showBand(cell.iso)" class="cdate-band" aria-hidden="true"></span>
+                <button
+                  class="cdate-day"
+                  :class="dayClass(cell.iso)"
+                  type="button"
+                  :data-iso="cell.iso"
+                  :tabindex="cell.iso === focusIso ? 0 : -1"
+                  :aria-label="fullDate(cell.iso)"
+                  :aria-selected="isSelected(cell.iso)"
+                  :aria-current="cell.iso === today ? 'date' : undefined"
+                  @focus="focusIso = cell.iso"
+                  @click="emit('select', cell.iso)"
+                >
+                  {{ cell.day }}
+                </button>
+              </template>
+            </div>
           </div>
         </div>
       </div>
-    </template>
 
-    <div v-else ref="yearGridEl" class="cdate-years" role="grid" :aria-label="title" @keydown="onYearKeydown">
-      <div v-for="year in years" :key="year" class="cdate-year-cell" role="gridcell">
-        <button
-          class="cdate-year"
-          :class="{ 'is-on': year === month.y, 'is-current': year === currentYear }"
-          type="button"
-          :data-year="year"
-          :tabindex="year === yearFocus ? 0 : -1"
-          :aria-selected="year === month.y"
-          @focus="yearFocus = year"
-          @click="selectYear(year)"
-        >
-          {{ year }}
-        </button>
-      </div>
-    </div>
+      <CYearGrid v-else :year="month.y" :today="today" @pick-year="selectYear" />
+    </Transition>
   </div>
 </template>

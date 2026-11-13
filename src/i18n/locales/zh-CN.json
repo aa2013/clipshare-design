@@ -160,6 +160,20 @@
       "none": "未选择",
       "weekdays": ["日", "一", "二", "三", "四", "五", "六"]
     },
+    "monthRange": {
+      "title": "月份范围",
+      "desc": "两个触发框共用一个单年 popover：起止在同一面板点选，跨年用翻年完成；点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿",
+      "note": "当前月用品牌淡底药丸标记；区间内连续淡底、端点实色药丸；年视图仅 1970–2100；点选只进草稿，「确定」才应用。",
+      "rangeLabel": "范围选择",
+      "startPlaceholder": "开始月份",
+      "endPlaceholder": "结束月份",
+      "clear": "清除月份",
+      "prevYear": "上一年",
+      "nextYear": "下一年",
+      "switchYearAria": "{year}，切换年份",
+      "selected": "当前：{value}",
+      "none": "未选择"
+    },
     "popover": {
       "title": "浮层 Popover",
       "desc": "轻量浮层：点击触发器展开毛玻璃面板，支持起点 / 终点对齐与空间不足自动翻转；外部点击、Esc 或滚动时关闭",
