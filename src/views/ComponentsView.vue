@@ -5,6 +5,7 @@ import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
 import ChoiceSection from './components/ChoiceSection.vue';
 import SelectSection from './components/SelectSection.vue';
+import DateRangeSection from './components/DateRangeSection.vue';
 import PopoverSection from './components/PopoverSection.vue';
 import ContextMenuSection from './components/ContextMenuSection.vue';
 import FoldSection from './components/FoldSection.vue';
@@ -57,6 +58,7 @@ useContextMenu({
       <InputsSection />
       <ChoiceSection />
       <SelectSection />
+      <DateRangeSection />
       <PopoverSection />
       <ContextMenuSection />
       <FoldSection />

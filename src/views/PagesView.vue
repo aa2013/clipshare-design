@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n';
 import CHistoryCard, { type HistoryCardItem } from '../components/cs/CHistoryCard.vue';
 import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
+import CDateRangePicker from '../components/cs/CDateRangePicker.vue';
 import CDialog from '../components/cs/CDialog.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
+import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS } from './pages/historyData';
 import { useClipboard } from '../composables/useClipboard';
@@ -85,29 +87,33 @@ function clearKeyword(): void {
 
 /** 高级筛选（design.md 1.8）：applied 生效中，draft 是弹窗里的草稿 */
 interface HistoryFilters {
-  dateFrom: string;
-  dateTo: string;
+  dateRange: DateRangeValue;
   sync: 'all' | 'synced' | 'unsynced';
   devices: string[];
   tags: string[];
   sources: string[];
 }
 
-const EMPTY_FILTERS: HistoryFilters = { dateFrom: '', dateTo: '', sync: 'all', devices: [], tags: [], sources: [] };
+/** 空筛选：每次返回新对象，避免日期对象与数组被多份草稿共享 */
+function emptyFilters(): HistoryFilters {
+  return { dateRange: emptyRange(), sync: 'all', devices: [], tags: [], sources: [] };
+}
 
 const filterOpen = ref(false);
-const applied = ref<HistoryFilters>({ ...EMPTY_FILTERS });
-const draft = ref<HistoryFilters>({ ...EMPTY_FILTERS });
+const applied = ref<HistoryFilters>(emptyFilters());
+const draft = ref<HistoryFilters>(emptyFilters());
 
 /** 是否有生效中的筛选：给筛选钮挂提示点 */
-const filterActive = computed(() =>
-  !!(applied.value.dateFrom || applied.value.dateTo || applied.value.sync !== 'all' ||
-    applied.value.devices.length || applied.value.tags.length || applied.value.sources.length),
-);
+const filterActive = computed(() => {
+  const f = applied.value;
+  return !!(f.dateRange.start || f.dateRange.end || f.sync !== 'all' ||
+    f.devices.length || f.tags.length || f.sources.length);
+});
 
 function openFilters(): void {
   draft.value = {
     ...applied.value,
+    dateRange: { ...applied.value.dateRange },
     devices: [...applied.value.devices],
     tags: [...applied.value.tags],
     sources: [...applied.value.sources],
@@ -118,6 +124,7 @@ function openFilters(): void {
 function applyFilters(): void {
   applied.value = {
     ...draft.value,
+    dateRange: { ...draft.value.dateRange },
     devices: [...draft.value.devices],
     tags: [...draft.value.tags],
     sources: [...draft.value.sources],
@@ -126,7 +133,7 @@ function applyFilters(): void {
 }
 
 function resetDraft(): void {
-  draft.value = { ...EMPTY_FILTERS, devices: [], tags: [], sources: [] };
+  draft.value = emptyFilters();
 }
 
 /** 多选 chip：点选切换；控件绑定 draft，确定时才生效 */
@@ -155,8 +162,8 @@ const visibleItems = computed(() =>
     if (f.devices.length && !f.devices.includes(item.deviceKey)) return false;
     if (f.tags.length && !item.tagKeys.some((key) => f.tags.includes(key))) return false;
     if (f.sources.length && !f.sources.includes(item.source)) return false;
-    if (f.dateFrom && item.date < f.dateFrom) return false;
-    if (f.dateTo && item.date > f.dateTo) return false;
+    if (f.dateRange.start && item.date < f.dateRange.start) return false;
+    if (f.dateRange.end && item.date > f.dateRange.end) return false;
     return true;
   }),
 );
@@ -373,11 +380,7 @@ const layoutTitle = computed(() =>
           <div class="pg-filters">
             <div class="pg-f-row">
               <label>{{ t('pages.f.date') }}</label>
-              <div class="pg-f-dates">
-                <input v-model="draft.dateFrom" type="date" />
-                <span class="muted">–</span>
-                <input v-model="draft.dateTo" type="date" />
-              </div>
+              <CDateRangePicker v-model="draft.dateRange" />
             </div>
             <div class="pg-f-row">
               <label>{{ t('pages.f.sync') }}</label>
@@ -637,23 +640,7 @@ const layoutTitle = computed(() =>
   font-weight: var(--fw-medium);
   color: var(--muted);
 }
-/* 日期：surface-2 灰底原生控件，双框并排 */
-.pg-f-dates {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.pg-f-dates input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  padding: 0 var(--sp-2);
-  border: none;
-  border-radius: var(--r);
-  background: var(--surface-2);
-  color: var(--ink);
-  font: inherit;
-}
+/* 日期：由 CDateRangePicker 自带触发框与双月 popover */
 /* 多选 chip 组：可换行 */
 .pg-f-chips {
   display: flex;

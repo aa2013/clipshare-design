@@ -143,6 +143,25 @@
         "failed": "失败"
       }
     },
+    "dateRange": {
+      "title": "日期范围",
+      "desc": "两个触发框共用一个双月 popover：左起月、右止月，中间箭头表示 from→to；点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿",
+      "note": "今天用品牌淡底圆标记；区间内连续淡底、端点实色圆；年视图仅 1970–2100；窄屏两月纵向堆叠；点选只进草稿，「确定」才应用。",
+      "rangeLabel": "范围选择",
+      "singleLabel": "单日期",
+      "startPlaceholder": "开始日期",
+      "endPlaceholder": "结束日期",
+      "singlePlaceholder": "选择日期",
+      "clear": "清除日期",
+      "prevMonth": "上个月",
+      "nextMonth": "下个月",
+      "fromCalendar": "起始月份",
+      "toCalendar": "结束月份",
+      "switchYearAria": "{month}，切换年份",
+      "selected": "当前：{value}",
+      "none": "未选择",
+      "weekdays": ["日", "一", "二", "三", "四", "五", "六"]
+    },
     "popover": {
       "title": "浮层 Popover",
       "desc": "轻量浮层：点击触发器展开毛玻璃面板，支持起点 / 终点对齐与空间不足自动翻转；外部点击、Esc 或滚动时关闭",

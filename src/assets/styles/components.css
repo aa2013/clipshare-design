@@ -601,3 +601,274 @@ textarea.input { resize: vertical; min-height: 96px; }
     padding: var(--sp-5) var(--sp-4);
   }
 }
+
+/* ============ 日期字段与双月历 popover ============
+   范围字段 = 两个触发框 + 一个双月面板；单日期字段 = 一个触发框 + 一个面板。
+   今天用品牌淡底圆标记，区间用半透明品牌底连续带，端点为实色品牌圆；
+   所有日期态都不描边，层次只靠底色与文字色差。 */
+.cdate-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+}
+.cdate-trigger {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-200);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.cdate-trigger:hover { background: var(--surface-3); }
+.cdate-trigger.is-open { background: var(--surface-3); }
+.cdate-trigger.is-empty .cdate-value { color: var(--faint); }
+.cdate-trigger .icon { flex: none; color: var(--muted); }
+.cdate-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdate-sep {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-200);
+}
+.cdate-clear { flex: none; color: var(--ink-2); }
+
+/* 面板材质与 CPopover 同档：surface 52% 压底 + 14px 模糊，玻璃感来自透出的底层；
+   模糊半径收窄是刻意为之——20px 会把底下的内容糊成一片，玻璃感反而消失 */
+.cdate-pop {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  padding: var(--sp-4);
+  border: none;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+}
+.cdate-pop--range { width: 672px; } /* 300×2 面板 + 12×2 间隙 + 16 箭头 + 16×2 内边距 */
+.cdate-pop--single { width: 332px; } /* 300 面板 + 16×2 内边距 */
+
+/* 底部操作行：取消丢弃草稿，确定才把草稿写回；与弹窗 dialog-actions 同构 */
+.cdate-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.cdate-panes {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.cdate-arrow {
+  flex: none;
+  display: flex;
+  color: var(--faint);
+}
+.cdate-arrow .icon { width: 16px; height: 16px; }
+
+/* 单面板 300 宽；头部 44 / 周标签 32 / 日行 42 / 日目标 40（见 design.md §四.10） */
+.cdate-panel {
+  width: 300px;
+  flex: none;
+}
+.cdate-head {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.cdate-title {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-300);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.cdate-title:hover { background: var(--state-hover); }
+.cdate-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdate-caret {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--dur-micro) var(--ease);
+}
+.cdate-caret.is-open { transform: rotate(180deg); }
+.cdate-nav {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+.cdate-nav .icon-btn:disabled {
+  color: var(--faint);
+  background: transparent;
+  cursor: default;
+}
+
+.cdate-weekdays {
+  height: 32px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+}
+.cdate-weekdays span {
+  text-align: center;
+  font-size: var(--fs-100);
+  color: var(--muted);
+}
+
+.cdate-grid { display: flex; flex-direction: column; }
+.cdate-row { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cdate-cell {
+  position: relative;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 区间带：整格铺满，起/止格只保留半格；端点圆负责把外端收圆 */
+.cdate-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 40px;
+  background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
+}
+.cdate-cell.is-start .cdate-band { left: 50%; }
+.cdate-cell.is-end .cdate-band { right: 50%; }
+.cdate-cell.is-single .cdate-band { display: none; }
+
+.cdate-day {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-200);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.cdate-day:hover { background: var(--state-hover); }
+.cdate-day.is-in-range { color: var(--ink); }
+/* 今天：常驻圆形底；若它同时是端点，下面的 .is-edge 会覆盖 */
+.cdate-day.is-today {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-weight: var(--fw-medium);
+}
+.cdate-day.is-edge {
+  background: var(--brand-fill);
+  color: var(--on-brand);
+  font-weight: var(--fw-medium);
+}
+
+.cdate-years {
+  position: relative;
+  height: 284px; /* 与日视图内容等高：周标签 32 + 6×42，切视图不跳高度 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 0;
+  padding: 0 var(--sp-4) var(--sp-2);
+}
+.cdate-year-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cdate-year {
+  width: 72px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-200);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.cdate-year:hover { background: var(--state-hover); }
+.cdate-year.is-current { color: var(--brand); font-weight: var(--fw-medium); }
+.cdate-year.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-weight: var(--fw-medium);
+}
+
+.cdate-pop-enter-active,
+.cdate-pop-leave-active {
+  transition: opacity var(--dur-micro-lg) var(--ease), transform var(--dur-micro-lg) var(--ease);
+}
+.cdate-pop-enter-from,
+.cdate-pop-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.cdate-pop-leave-active { transition-duration: var(--dur-micro); }
+
+/* 窄屏：双月历纵向堆叠，中间箭头转 90°；面板容器内部滚动，不横向溢出 */
+@media (max-width: 719px) {
+  .cdate-pop,
+  .cdate-pop--range,
+  .cdate-pop--single {
+    width: min(332px, calc(100vw - var(--sp-8)));
+    padding: var(--sp-3);
+  }
+  .cdate-panes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cdate-arrow {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+  .cdate-panel { width: 100%; }
+}
