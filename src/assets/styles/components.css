@@ -368,6 +368,105 @@ textarea.input { resize: vertical; min-height: 96px; }
 .menu-item.danger:hover { background: var(--danger-soft); }
 .menu-sep { height: 1px; margin: 4px var(--sp-2); background: var(--line); }
 
+/* ============ 滑块（单值 · CSlider.vue） ============
+   4px 轨道 + 18px 实色圆点（与开关 20px 圆钮同族、轻一档），全程无边框；
+   圆点中心行程 = [半径, 轨宽 − 半径]，极端位不外溢、不压两侧刻度。
+   拖动中关闭 left/width 过渡，进度由 --cslider-pct 逐帧驱动实现零延迟，
+   键盘/点击跳变才走 150ms 平滑。圆点带 Material 式轻投影，悬停/拖动
+   放大并浮出品牌光晕；数值气泡为实色气泡框挂在其定位层内，恒居中。
+   投影颜色由 --shadow-pop-c / --shadow-pop-a1 组装（token 既有三元组）。 */
+.cslider {
+  --cslider-knob: 18px;
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-3) 0; cursor: pointer;
+  user-select: none; touch-action: pan-y;
+}
+.cslider:focus-visible { outline: none; } /* 焦点环画到圆点上，不给整行描边 */
+.cslider:focus-visible .cslider-dot { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cslider-tick {
+  flex: none; font-size: var(--fs-100); line-height: 1;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.cslider-rail {
+  position: relative; flex: 1; height: 4px;
+  border-radius: var(--r-full); background: var(--surface-2);
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.cslider-fill {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: calc(var(--cslider-knob) / 2 + (100% - var(--cslider-knob)) * var(--cslider-pct, 0));
+  border-radius: var(--r-full); background: var(--brand-fill);
+  transition: width var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+}
+/* 定位层只管行程定位，不参与缩放——气泡挂在层内才能与圆点同帧移动 */
+.cslider-thumb {
+  position: absolute; top: 50%;
+  left: calc(var(--cslider-knob) / 2 + (100% - var(--cslider-knob)) * var(--cslider-pct, 0));
+  width: var(--cslider-knob); height: var(--cslider-knob);
+  transform: translate(-50%, -50%);
+}
+.cslider-dot {
+  position: absolute; inset: 0; border-radius: var(--r-full);
+  background: var(--brand-fill);
+  box-shadow: 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
+  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease),
+    box-shadow var(--dur-micro) var(--ease);
+}
+/* hover：轨道与填充提亮一档；圆点自身悬停轻放大并浮出品牌光晕 */
+.cslider:hover .cslider-rail { background: var(--surface-3); }
+.cslider:hover .cslider-fill { background: var(--brand-fill-strong); }
+.cslider-thumb:hover .cslider-dot {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 6px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
+}
+.cslider.is-dragging .cslider-fill { background: var(--brand-fill-strong); }
+.cslider.is-dragging .cslider-dot {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 8px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
+}
+/* 拖动中只保留颜色/缩放/光晕过渡，left/width 直接跟随指针 */
+.cslider.is-dragging .cslider-fill { transition: background-color var(--dur-micro) var(--ease); }
+.cslider.is-dragging .cslider-dot {
+  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease),
+    box-shadow var(--dur-micro) var(--ease);
+}
+/* 禁用：整条降为 faint 且无投影，hover 不再变色（规则放在 hover 之后保证覆盖） */
+.cslider.is-disabled { cursor: default; }
+.cslider.is-disabled .cslider-rail { background: var(--surface-2); }
+.cslider.is-disabled .cslider-fill, .cslider.is-disabled .cslider-dot { background: var(--faint); }
+.cslider.is-disabled .cslider-dot { transform: none; box-shadow: none; }
+.cslider.is-disabled .cslider-tick { color: var(--faint); }
+
+/* 数值气泡框：实色 brand-fill 面板 + 下指小尾（同色旋转方块），恒居中于
+   圆点正上方、底边留出间距；进出场 = 淡入淡出 + 轻缩放 + 由下向上 6px。 */
+.cslider-bubble {
+  position: absolute; bottom: calc(100% + 10px); left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap; pointer-events: none;
+}
+.cslider-bubble-card {
+  position: relative; display: inline-block;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r);
+  background: var(--brand-fill); color: var(--on-brand);
+  font-size: var(--fs-100); font-weight: var(--fw-medium); line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 50% 100%;
+}
+.cslider-bubble-tail {
+  position: absolute; top: 100%; left: 50%;
+  width: 8px; height: 8px; background: var(--brand-fill);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.cslider-bubble-enter-active {
+  transition: opacity var(--dur-micro-lg) var(--ease), transform var(--dur-micro-lg) var(--ease);
+}
+.cslider-bubble-leave-active {
+  transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
+}
+.cslider-bubble-enter-from { opacity: 0; transform: translateY(6px) scale(0.9); }
+.cslider-bubble-leave-to { opacity: 0; transform: translateY(3px) scale(0.95); }
+
 /* ============ 下拉选择（单选 · CSelect.vue） ============
    触发器为轻量文本式：透明底、ink-2 文字，hover/展开才出灰底，与行内操作同调；
    选项面板复用 .menu / .menu-item 材质，只补定位、宽度、高亮与滚动区。 */

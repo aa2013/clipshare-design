@@ -111,6 +111,15 @@
       "indet": "Indeterminate",
       "note": "Arrow keys move within a radio group; unchecking only reverses — the spring belongs to selecting."
     },
+    "slider": {
+      "title": "Slider",
+      "desc": "Single-value slider: start/end ticks hug the rail on both sides while progress stays in sync with the knob; on hover or drag the value bubble fades in above and follows the knob",
+      "volume": "Volume",
+      "temp": "Temperature",
+      "disabled": "Disabled",
+      "noTicks": "No ticks",
+      "note": "The value bubble shows while hovering the knob or dragging; arrow keys step the value, Home/End jump to the ends; start/end ticks can be hidden independently."
+    },
     "select": {
       "title": "Select",
       "desc": "Single select: lightweight text trigger + frosted panel, 250ms fade-in with edge-aware flip; keyboard support, disabled options and empty state, same form on desktop and mobile",

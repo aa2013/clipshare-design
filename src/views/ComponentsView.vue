@@ -4,6 +4,7 @@ import ButtonsSection from './components/ButtonsSection.vue';
 import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
 import ChoiceSection from './components/ChoiceSection.vue';
+import SliderSection from './components/SliderSection.vue';
 import SelectSection from './components/SelectSection.vue';
 import DateRangeSection from './components/DateRangeSection.vue';
 import MonthRangeSection from './components/MonthRangeSection.vue';
@@ -58,6 +59,7 @@ useContextMenu({
       <ChipsSection />
       <InputsSection />
       <ChoiceSection />
+      <SliderSection />
       <SelectSection />
       <DateRangeSection />
       <MonthRangeSection />
