@@ -90,11 +90,6 @@ function clear(): void {
   emit('update:modelValue', '');
   if (open.value) close(false);
 }
-
-/** 打开期间清草稿：只清面板选择，不动已保存的值 */
-function clearDraft(): void {
-  draft.value = '';
-}
 </script>
 
 <template>
@@ -121,23 +116,13 @@ function clearDraft(): void {
     >
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
     </button>
-    <!-- 打开期间显示草稿：未保存的选择也能随时清掉 -->
-    <button
-      v-else-if="open && draft"
-      class="icon-btn icon-btn--sm cdate-clear"
-      type="button"
-      :aria-label="t('component.dateRange.clear')"
-      @click="clearDraft"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
-    </button>
 
     <Transition name="cdate-pop">
       <div
         v-if="open"
         :id="popId"
         ref="popEl"
-        class="cdate-pop cdate-pop--single"
+        class="cdate-pop"
         :style="popStyle"
         role="dialog"
         :aria-label="t('component.dateRange.singleTitle')"

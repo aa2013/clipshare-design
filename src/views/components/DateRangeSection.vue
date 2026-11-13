@@ -6,7 +6,7 @@ import CDateRangePicker from '../../components/cs/CDateRangePicker.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 import { emptyRange, type DateRangeValue } from '../../composables/dateRange';
 
-/* 日期字段演示：范围（双月 popover）与单日期（单月 popover）各自独立。
+/* 日期字段演示：范围（单月 popover，跨月翻月）与单日期（同一种单月 popover）各自独立。
    popover 是绝对定位浮层，展开时覆盖后续内容，演示区不需要预留高度。 */
 
 const { t } = useI18n();

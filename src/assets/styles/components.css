@@ -602,8 +602,8 @@ textarea.input { resize: vertical; min-height: 96px; }
   }
 }
 
-/* ============ 日期字段与双月历 popover ============
-   范围字段 = 两个触发框 + 一个双月面板；单日期字段 = 一个触发框 + 一个面板。
+/* ============ 日期字段与月历 popover ============
+   范围字段 = 两个触发框 + 一个单月面板；单日期字段 = 一个触发框 + 同一个面板。
    今天用品牌淡底圆标记，区间用半透明品牌底连续带，端点为实色品牌圆；
    所有日期态都不描边，层次只靠底色与文字色差。 */
 .cdate-field {
@@ -650,11 +650,15 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cdate-clear { flex: none; color: var(--ink-2); }
 
 /* 面板材质与 CPopover 同档：surface 52% 压底 + 14px 模糊，玻璃感来自透出的底层；
-   模糊半径收窄是刻意为之——20px 会把底下的内容糊成一片，玻璃感反而消失 */
+   模糊半径收窄是刻意为之——20px 会把底下的内容糊成一片，玻璃感反而消失。
+   flex 纵排 + 面板 min-height:0：place() 钳制 maxHeight 时面板内部滚动，底部操作行常驻 */
 .cdate-pop {
   position: absolute;
   z-index: var(--z-dropdown);
-  padding: var(--sp-4);
+  width: 296px; /* 272 面板 + 12×2 内边距；范围与单日期同尺寸 */
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-3);
   border: none;
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--surface) 52%, transparent);
@@ -662,37 +666,31 @@ textarea.input { resize: vertical; min-height: 96px; }
   backdrop-filter: blur(14px) saturate(1.6);
   box-shadow: var(--shadow-pop);
   color: var(--ink);
+  /* 整个弹层是纯交互面：点选时轻微拖拽会选中日期文字，全局 ::selection 会画出直角色块 */
+  user-select: none;
+  -webkit-user-select: none;
 }
-.cdate-pop--range { width: 672px; } /* 300×2 面板 + 12×2 间隙 + 16 箭头 + 16×2 内边距 */
-.cdate-pop--single { width: 332px; } /* 300 面板 + 16×2 内边距 */
 
 /* 底部操作行：取消丢弃草稿，确定才把草稿写回；与弹窗 dialog-actions 同构 */
 .cdate-foot {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   gap: var(--sp-2);
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 
-.cdate-panes {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-.cdate-arrow {
-  flex: none;
-  display: flex;
-  color: var(--faint);
-}
-.cdate-arrow .icon { width: 16px; height: 16px; }
-
-/* 单面板 300 宽；头部 44 / 周标签 32 / 日行 42 / 日目标 40（见 design.md §四.10） */
+/* 单面板 272 宽；头部 40 / 周标签 24 / 日行 37 / 日目标 36（见 design.md §四.10）。
+   面板是弹层的滚动主体：place() 钳制 maxHeight 时只有它内滚，底部操作行不动 */
 .cdate-panel {
-  width: 300px;
+  width: 272px;
   flex: none;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .cdate-head {
-  height: 44px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: var(--sp-1);
@@ -741,7 +739,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 
 .cdate-weekdays {
-  height: 32px;
+  height: 24px;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   align-items: center;
@@ -756,7 +754,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cdate-row { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cdate-cell {
   position: relative;
-  height: 42px;
+  height: 37px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -767,7 +765,7 @@ textarea.input { resize: vertical; min-height: 96px; }
   left: 0;
   right: 0;
   top: 1px;
-  height: 40px;
+  height: 35px;
   background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
 }
 .cdate-cell.is-start .cdate-band { left: 50%; }
@@ -777,8 +775,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cdate-day {
   position: relative;
   z-index: 1;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -809,7 +807,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 
 .cdate-years {
   position: relative;
-  height: 284px; /* 与日视图内容等高：周标签 32 + 6×42，切视图不跳高度 */
+  height: 246px; /* 与日视图内容等高：周标签 24 + 6×37，切视图不跳高度 */
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
@@ -854,21 +852,16 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .cdate-pop-leave-active { transition-duration: var(--dur-micro); }
 
-/* 窄屏：双月历纵向堆叠，中间箭头转 90°；宽度随视口收窄，不横向溢出 */
+/* 窄屏：宽度随视口收窄，不横向溢出；单月形态不需要堆叠或箭头 */
 @media (max-width: 719px) {
-  .cdate-pop,
-  .cdate-pop--range,
-  .cdate-pop--single {
-    width: min(332px, calc(100vw - var(--sp-8)));
+  .cdate-pop {
+    width: min(296px, calc(100vw - var(--sp-8)));
     padding: var(--sp-3);
   }
-  .cdate-panes {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .cdate-arrow {
-    align-self: center;
-    transform: rotate(90deg);
-  }
   .cdate-panel { width: 100%; }
+}
+
+/* 超窄（384 档）：双触发框里日期值只有 ~80px，去掉装饰日历图标把整串日期让出来 */
+@media (max-width: 480px) {
+  .cdate-trigger > .icon { display: none; }
 }

@@ -126,8 +126,10 @@ function dayClass(iso: string): Record<string, boolean> {
   };
 }
 
-/** 单日区间不画区间带，只留端点圆 */
+/** 只有两端齐全才画区间带：单端点（草稿常态）没有区间可言，不留半格色块 */
 function showBand(iso: string): boolean {
+  const current = range.value;
+  if (!current.start || !current.end) return false;
   const state = cellState(iso);
   return !state.isSingle && (state.isStart || state.isEnd || state.isInRange);
 }
