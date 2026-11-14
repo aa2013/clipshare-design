@@ -673,11 +673,15 @@
       "paired": "已与 {name} 配对",
       "unpair": "解除配对",
       "unpaired": "已解除与 {name} 的配对",
+      "disconnected": "已断开与 {name} 的连接",
+      "reconnected": "已恢复与 {name} 的连接",
       "confirmUnpair": "确定解除与 {name} 的配对？解除后该设备将不再同步剪贴板。",
       "rename": "重命名",
-      "syncNow": "立即同步",
+      "disconnect": "断开连接",
+      "reconnect": "重新连接",
+      "syncNow": "同步数据",
       "syncStarted": "已向 {name} 发起同步",
-      "offlineHint": "设备不在线，无法立即同步",
+      "offlineHint": "设备不在线，无法同步数据",
       "todo": {
         "rename": "重命名交互待设计"
       },

@@ -253,12 +253,18 @@ function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => voi
 useContextMenu({
   card: menuBody({ icon: 'keep', labelKey: 'pages.menu.pin', onClick: () => togglePinOf('pin') }),
   'card-pinned': menuBody({ icon: 'keep', labelKey: 'pages.menu.unpin', onClick: () => togglePinOf('unpin') }),
-  /* 设备卡片菜单；菜单动作在下方设备区定义 */
+  /* 设备卡菜单：在线/离线两张，差异在断开↔重连与「同步数据」（仅在线）；动作在下方设备区定义 */
   'dev-card': [
-    { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
-    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => toast(t('pages.devices.todo.rename'), 'warn') },
+    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
+    { icon: 'link_off', labelKey: 'pages.devices.disconnect', onClick: (ctx) => { if (ctx) toggleDeviceOnline(deviceOf(ctx.target)); } },
+    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
     { sep: true },
-    { icon: 'link_off', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+    { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
+  ],
+  'dev-card-off': [
+    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
+    { icon: 'link', labelKey: 'pages.devices.reconnect', onClick: (ctx) => { if (ctx) toggleDeviceOnline(deviceOf(ctx.target)); } },
+    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
   ],
 });
 
@@ -315,7 +321,7 @@ function copyDeviceField(device: PairedDevice, field: 'deviceId' | 'ip'): void {
   if (value) void copyText(value);
 }
 
-/** 立即同步：离线设备给出警示，不假装成功 */
+/** 同步数据：仅在线入口（菜单/抽屉只对在线设备出现）；离线分支防御性兜底 */
 function syncDevice(device: PairedDevice | null): void {
   if (!device) return;
   if (!device.online) {
@@ -323,6 +329,21 @@ function syncDevice(device: PairedDevice | null): void {
     return;
   }
   toast(t('pages.devices.syncStarted', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+}
+
+/** 重命名：交互未定稿，warn toast 占位 */
+function renameDevice(): void {
+  toast(t('pages.devices.todo.rename'), 'warn');
+}
+
+/* 断开/重新连接：演示在线态翻转，卡片协议列与抽屉状态行即时联动 */
+function toggleDeviceOnline(device: PairedDevice | null): void {
+  if (!device) return;
+  device.online = !device.online;
+  toast(
+    t(device.online ? 'pages.devices.reconnected' : 'pages.devices.disconnected', { name: t(`sidebar.device.${device.key}`) }),
+    device.online ? 'ok' : 'warn',
+  );
 }
 
 /* 详情抽屉：点击卡片打开，展示在线状态 / 协议 / 配对 ID / IP */
@@ -524,7 +545,7 @@ onBeforeUnmount(() => {
                       role="listitem"
                       tabindex="0"
                       data-ripple
-                      data-context="dev-card"
+                      :data-context="device.online ? 'dev-card' : 'dev-card-off'"
                       :data-key="device.key"
                       @click="detailKey = device.key"
                       @keydown.enter.prevent="detailKey = device.key"
@@ -745,6 +766,16 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <template #footer="{ close }">
+              <!-- 与右键菜单同一组动作；同步数据仅在线，解除配对居末位并二次确认 -->
+              <button v-if="detailDevice" class="btn" type="button" @click="renameDevice()">
+                {{ t('pages.devices.rename') }}
+              </button>
+              <button v-if="detailDevice" class="btn" type="button" @click="toggleDeviceOnline(detailDevice)">
+                {{ t(detailDevice.online ? 'pages.devices.disconnect' : 'pages.devices.reconnect') }}
+              </button>
+              <button v-if="detailDevice && detailDevice.online" class="btn" type="button" @click="syncDevice(detailDevice)">
+                {{ t('pages.devices.syncNow') }}
+              </button>
               <button
                 v-if="detailDevice"
                 class="btn tone-danger"
@@ -752,9 +783,6 @@ onBeforeUnmount(() => {
                 @click="unpairDevice(detailDevice, close)"
               >
                 {{ t('pages.devices.unpair') }}
-              </button>
-              <button v-if="detailDevice" class="btn" type="button" @click="syncDevice(detailDevice)">
-                {{ t('pages.devices.syncNow') }}
               </button>
             </template>
           </CDrawer>

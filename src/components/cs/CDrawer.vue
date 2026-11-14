@@ -40,6 +40,7 @@ function close(): void {
 <style scoped>
 .drawer-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-5) var(--sp-4);
