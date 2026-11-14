@@ -1366,8 +1366,14 @@ onBeforeUnmount(() => {
               </div>
               <div class="pg-bb-bar">
                 <span class="pg-bb-count">{{ t('pages.bb.selected', { n: bbSelected.size }) }}</span>
-                <button class="btn tone-plain" type="button" @click="bbOpen = false">{{ t('common.close') }}</button>
-                <button class="btn" type="button" @click="copyBb">{{ t('common.copy') }}</button>
+                <button class="btn tone-plain" type="button" @click="bbOpen = false">
+                  <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                  {{ t('common.close') }}
+                </button>
+                <button class="btn" type="button" @click="copyBb">
+                  <svg class="icon" aria-hidden="true"><use href="#i-content_copy" /></svg>
+                  {{ t('common.copy') }}
+                </button>
               </div>
             </div>
           </COverlay>
@@ -2153,8 +2159,8 @@ onBeforeUnmount(() => {
   line-height: var(--lh-normal);
 }
 
-/* 大爆炸分词：层自身即毛玻璃（glass σ20 叠加遮罩 σ10，底下内容不可辨），
-   容器穿透点击让空白处直达遮罩关闭；内容随遮罩同步淡入 */
+/* 大爆炸分词：层自身即毛玻璃（glass σ20 叠加遮罩 σ10，底下内容不可辨）；
+   容器拦截点击——空白处点击不关闭（仅按钮 / Esc 退出）；内容随遮罩同步淡入 */
 .pg-bb {
   position: absolute;
   inset: 0;
@@ -2169,7 +2175,6 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   opacity: 0;
   transition: opacity var(--dur-overlay) var(--ease-inout);
-  pointer-events: none;
 }
 .overlay.is-open .pg-bb {
   opacity: 1;
