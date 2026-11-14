@@ -627,7 +627,10 @@
       "d3": "Workstation",
       "d4": "iPad Air",
       "d5": "Ubuntu laptop",
-      "d6": "Kite's iPhone"
+      "d6": "Kite's iPhone",
+      "m1": "Office desktop",
+      "m2": "Living-room laptop",
+      "m3": "Test MacBook"
     }
   },
   "winBg": {
@@ -688,6 +691,9 @@
         "add": "Add device",
         "added": "Added {name}",
         "addEmpty": "No devices available to add",
+        "port": "Port",
+        "connect": "Connect",
+        "failed": "Connection failed",
         "paired": "Connect paired devices",
         "broadcast": "Broadcast discovery",
         "subnet": "Subnet scan",

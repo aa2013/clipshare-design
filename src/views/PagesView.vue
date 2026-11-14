@@ -10,10 +10,11 @@ import CDialog from '../components/cs/CDialog.vue';
 import CSkeleton from '../components/cs/CSkeleton.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import CTooltip from '../components/cs/CTooltip.vue';
+import CRingProgress from '../components/cs/CRingProgress.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS } from './pages/historyData';
-import { FOUND_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice } from './pages/devicesData';
+import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice } from './pages/devicesData';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
@@ -258,7 +259,7 @@ useContextMenu({
   'dev-card': [
     { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
     { icon: 'link_off', labelKey: 'pages.devices.disconnect', onClick: (ctx) => { if (ctx) disconnectDevice(deviceOf(ctx.target)); } },
-    { icon: 'cancel', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+    { icon: 'block', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
     { sep: true },
     { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
   ],
@@ -313,7 +314,7 @@ function offlineMenu(labelKey: string, mode: 'connect' | 'reconnect'): MenuEntry
   return [
     { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
     { icon: 'link', labelKey, onClick: (ctx) => { if (ctx) connectDevice(deviceOf(ctx.target), mode); } },
-    { icon: 'cancel', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+    { icon: 'block', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
   ];
 }
 
@@ -502,17 +503,47 @@ function stopDiscover(): void {
 /* 进行中的发现阶段（节标题旁的单行进度文本用） */
 const currentPhase = computed(() => (phaseIndex.value >= 0 ? DISCOVERY_PHASES[phaseIndex.value] : null));
 
-/* 手动添加：演示取一台未配对的发现设备直接并入（真实场景为输入设备 ID / 扫码） */
-function addManually(): void {
-  const device = FOUND_DEVICES.find((item) => !paired.value.some((p) => p.key === item.key));
-  if (!device) {
-    toast(t('pages.devices.disc.addEmpty'), 'warn');
-    return;
-  }
-  paired.value = [...paired.value, { key: device.key, os: device.os, protocol: 'relay', online: true, deviceId: device.deviceId, ip: null }];
-  found.value = found.value.filter((item) => item.key !== device.key);
-  if (!found.value.length && discover.value === 'found') discover.value = 'idle';
-  toast(t('pages.devices.disc.added', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+/* 手动添加弹窗：输入 IP/端口连接（真实场景），演示按尝试交替成败 */
+const addOpen = ref(false);
+const addIp = ref('192.168.1.33');
+const addPort = ref('9370');
+const addBusy = ref(false);
+const addFailed = ref(false);
+const addFailNext = ref(false);
+const addValid = computed(() => addIp.value.trim().length > 0 && /^\d{1,5}$/.test(addPort.value.trim()) && Number(addPort.value) >= 1 && Number(addPort.value) <= 65535);
+
+function openAddDialog(): void {
+  addFailed.value = false;
+  addBusy.value = false;
+  addOpen.value = true;
+}
+
+function connectManual(): void {
+  if (!addValid.value || addBusy.value) return;
+  addBusy.value = true;
+  addFailed.value = false;
+  const fail = addFailNext.value;
+  addFailNext.value = !fail;
+  window.setTimeout(() => {
+    addBusy.value = false;
+    /* 弹窗已被取消时不再产生结果 */
+    if (!addOpen.value) return;
+    if (fail) {
+      addFailed.value = true;
+      toast(t('pages.devices.disc.failed'), 'err');
+      return;
+    }
+    const device = MANUAL_DEVICES.find((item) => !paired.value.some((p) => p.key === item.key));
+    if (!device) {
+      toast(t('pages.devices.disc.addEmpty'), 'warn');
+      addOpen.value = false;
+      return;
+    }
+    /* 连接成功：并入我的设备，IP 用弹窗里输入的地址 */
+    paired.value = [...paired.value, { key: device.key, os: device.os, protocol: device.protocol, online: true, deviceId: device.deviceId, ip: addIp.value.trim() }];
+    toast(t('pages.devices.disc.added', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+    addOpen.value = false;
+  }, 1400);
 }
 
 /** 配对：短暂「配对中」后并入我的设备；全部配完回空态轮换 */
@@ -724,7 +755,7 @@ onBeforeUnmount(() => {
                         </button>
                       </CTooltip>
                       <CTooltip :content="t('pages.devices.disc.add')">
-                        <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.disc.add')" @click="addManually">
+                        <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.disc.add')" @click="openAddDialog">
                           <svg class="icon" aria-hidden="true"><use href="#i-add" /></svg>
                         </button>
                       </CTooltip>
@@ -867,6 +898,40 @@ onBeforeUnmount(() => {
         <button class="btn" type="button" @click="applyFilters">{{ t('pages.f.apply') }}</button>
           </CDialog>
 
+          <!-- 手动添加设备弹窗：IP/端口输入；连接演示交替成败，失败留在弹窗并显示错误行 -->
+          <CDialog :open="addOpen" :title="t('pages.devices.disc.add')" @update:open="addOpen = false">
+            <template #body>
+              <div class="pg-dev-add">
+                <div class="pg-dev-add-fields">
+                  <label class="pg-dev-add-field">
+                    <span>{{ t('pages.devices.ip') }}</span>
+                    <input v-model="addIp" class="input input--mono" type="text" :disabled="addBusy" />
+                  </label>
+                  <label class="pg-dev-add-field pg-dev-add-field--port">
+                    <span>{{ t('pages.devices.disc.port') }}</span>
+                    <input v-model="addPort" class="input input--mono" type="text" inputmode="numeric" :disabled="addBusy" />
+                  </label>
+                </div>
+                <p v-if="addFailed" class="pg-dev-add-error" role="alert">{{ t('pages.devices.disc.failed') }}</p>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" :disabled="addBusy" @click="addOpen = false">
+              {{ t('common.cancel') }}
+            </button>
+            <button
+              class="btn pg-dev-add-connect"
+              type="button"
+              :disabled="!addValid || addBusy"
+              :aria-label="addBusy ? t('pages.devices.connecting') : undefined"
+              @click="connectManual"
+            >
+              <span v-if="addBusy" class="pg-dev-add-spin" aria-hidden="true">
+                <CRingProgress :value="25" :size="14" :stroke="2" :label="t('pages.devices.connecting')" />
+              </span>
+              <template v-else>{{ t('pages.devices.disc.connect') }}</template>
+            </button>
+          </CDialog>
+
           <!-- 设备详情抽屉：毛玻璃遮罩 + 实色渐变面板（COverlay variant=drawer） -->
           <CDrawer :open="!!detailDevice" :title="t('pages.devices.detailTitle')" @update:open="detailKey = null">
             <div v-if="detailDevice" class="pg-dev-detail">
@@ -950,7 +1015,7 @@ onBeforeUnmount(() => {
               </CTooltip>
               <CTooltip v-if="detailDevice" :content="t('pages.devices.unpair')">
                 <button class="icon-btn pg-dev-iconbtn is-danger" type="button" :aria-label="t('pages.devices.unpair')" @click="unpairDevice(detailDevice, close)">
-                  <svg class="icon" aria-hidden="true"><use href="#i-cancel" /></svg>
+                  <svg class="icon" aria-hidden="true"><use href="#i-block" /></svg>
                 </button>
               </CTooltip>
             </template>
@@ -1372,6 +1437,48 @@ onBeforeUnmount(() => {
   min-width: 17px;
   letter-spacing: 2px;
   text-align: left;
+}
+/* 手动添加弹窗：IP/端口两栏一行，失败时错误行 */
+.pg-dev-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.pg-dev-add-fields {
+  display: flex;
+  gap: var(--sp-3);
+}
+.pg-dev-add-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+}
+.pg-dev-add-field--port {
+  flex: none;
+  width: 110px;
+}
+.pg-dev-add-error {
+  margin: 0;
+  font-size: var(--fs-200);
+  color: var(--danger);
+}
+/* 连接按钮的无界进度：小环自转 */
+.pg-dev-add-spin {
+  display: inline-flex;
+  margin-right: var(--sp-1);
+  animation: pg-dev-add-rotate 0.9s linear infinite;
+}
+@keyframes pg-dev-add-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 只有环形进度时保持按钮宽度不跳 */
+.pg-dev-add-connect {
+  min-width: 52px;
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {

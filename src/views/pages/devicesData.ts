@@ -72,3 +72,10 @@ export const FOUND_DEVICES: ReadonlyArray<FoundDevice> = [
   { key: 'd5', os: 'linux', deviceId: 'CS-77E410' },
   { key: 'd6', os: 'ios', deviceId: 'CS-A0F3C2' },
 ];
+
+/** 手动添加弹窗的候选设备：连接成功后按顺序取用（演示池，取完为止） */
+export const MANUAL_DEVICES: ReadonlyArray<{ key: string; os: PlatformOs; protocol: SyncProtocol; deviceId: string }> = [
+  { key: 'm1', os: 'windows', protocol: 'relay', deviceId: 'CS-2C91F4' },
+  { key: 'm2', os: 'linux', protocol: 'webdav', deviceId: 'CS-77B0A9' },
+  { key: 'm3', os: 'macos', protocol: 's3', deviceId: 'CS-A36E12' },
+];

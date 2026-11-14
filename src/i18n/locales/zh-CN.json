@@ -627,7 +627,10 @@
       "d3": "工作台主机",
       "d4": "iPad Air",
       "d5": "Ubuntu 笔记本",
-      "d6": "Kite 的 iPhone"
+      "d6": "Kite 的 iPhone",
+      "m1": "办公室台式机",
+      "m2": "客厅笔记本",
+      "m3": "测试 MacBook"
     }
   },
   "winBg": {
@@ -688,6 +691,9 @@
         "add": "添加设备",
         "added": "已添加 {name}",
         "addEmpty": "没有可添加的设备",
+        "port": "端口",
+        "connect": "连接",
+        "failed": "连接失败",
         "paired": "连接已配对设备",
         "broadcast": "广播发现",
         "subnet": "子网扫描",
