@@ -535,10 +535,6 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
                 </span>
               </div>
-              <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
-                {{ t('sidebar.devices.manage') }}
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-              </button>
             </div>
           </CPopover>
 
