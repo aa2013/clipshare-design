@@ -672,6 +672,25 @@
       "exported": "Current list exported",
       "moreFilters": "More filters"
     },
+    "detail": {
+      "title": "Detail",
+      "source": "Source",
+      "pickSource": "Choose source",
+      "clearSource": "Clear source",
+      "clearSourceConfirm": "This entry will no longer be linked to its source app. Clear it?",
+      "sourceCleared": "Source cleared",
+      "device": "Device",
+      "time": "Time",
+      "size": "Words / Size",
+      "chars": "{n} words",
+      "addTag": "Add tag",
+      "edit": "Edit content",
+      "save": "Save",
+      "saveConfirm": "Save changes to this entry?",
+      "saved": "Changes saved",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    },
     "rules": {
       "title": "Rules",
       "desc": "Regex / Lua rules: triggers and actions"
@@ -791,9 +810,7 @@
       "r7": "(Source app uninstalled, raw content unavailable)"
     },
     "todo": {
-      "segment": "Segmentation page coming soon",
-      "tag": "Tag editor coming soon",
-      "edit": "Content editor coming soon"
+      "segment": "Segmentation page coming soon"
     },
     "deleted": "Entry deleted",
     "confirmDelete": "This entry will be removed from all devices. Delete it?",

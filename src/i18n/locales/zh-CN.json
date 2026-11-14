@@ -672,6 +672,25 @@
       "exported": "已导出当前列表",
       "moreFilters": "更多筛选条件"
     },
+    "detail": {
+      "title": "详情",
+      "source": "来源",
+      "pickSource": "选择来源",
+      "clearSource": "清除来源",
+      "clearSourceConfirm": "清除后该条记录不再关联来源应用，确定清除？",
+      "sourceCleared": "已清除来源",
+      "device": "设备",
+      "time": "时间",
+      "size": "字数 / 大小",
+      "chars": "{n} 字",
+      "addTag": "添加标签",
+      "edit": "修改内容",
+      "save": "保存",
+      "saveConfirm": "保存对该条内容的修改？",
+      "saved": "已保存修改",
+      "expand": "展开",
+      "collapse": "收起"
+    },
     "rules": {
       "title": "规则管理",
       "desc": "正则 / Lua 规则：触发条件与处理动作"
@@ -791,9 +810,7 @@
       "r7": "（来源应用已卸载，原始内容不可追溯）"
     },
     "todo": {
-      "segment": "分词页面待设计",
-      "tag": "标签编辑待设计",
-      "edit": "内容编辑待设计"
+      "segment": "分词页面待设计"
     },
     "deleted": "已删除该条记录",
     "confirmDelete": "删除后该条记录将从所有设备移除，确定删除？",

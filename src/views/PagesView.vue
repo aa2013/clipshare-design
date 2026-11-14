@@ -59,6 +59,10 @@ const states = ref<HistoryState[]>(HISTORY_ITEMS.map((item) => ({
   pinned: item.pinned ?? false,
   unsynced: item.unsynced ?? false,
 })));
+/** 详情演示态覆盖层：编辑内容 / 来源（空串 = 已清除）/ 标签；列表卡片与详情同源刷新 */
+const contentOverrides = ref<Record<number, string>>({});
+const sourceOverrides = ref<Record<number, string>>({});
+const tagOverrides = ref<Record<number, string[]>>({});
 
 /** 本地化后的卡片清单：置顶排最前，已删除的不渲染 */
 const items = computed<HistoryCardItem[]>(() =>
@@ -66,18 +70,20 @@ const items = computed<HistoryCardItem[]>(() =>
     .filter((st) => !st.removed)
     .map((st) => {
       const def = HISTORY_ITEMS.find((item) => item.id === st.id)!;
+      const tags = tagOverrides.value[st.id] ?? [...def.tags];
       return {
         ...def,
         pinned: st.pinned,
         unsynced: st.unsynced,
+        source: sourceOverrides.value[st.id] ?? def.source,
         device: t(`sidebar.device.${def.deviceKey}`),
         time: t(`pages.time.${def.timeKey}`),
         size: t(`pages.size.${def.sizeKey}`),
-        text: t(`pages.item.${def.textKey}`),
+        text: contentOverrides.value[st.id] ?? t(`pages.item.${def.textKey}`),
         raw: t(`pages.item.${def.rawKey}`),
         /** 渲染用本地化标签；过滤用 tagKeys 与快捷栏对齐 */
-        tagKeys: def.tags,
-        tags: def.tags.map((key) => t(`sidebar.tags.${key}`)),
+        tagKeys: tags,
+        tags: tags.map((key) => t(`sidebar.tags.${key}`)),
       };
     })
     .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false)),
@@ -312,6 +318,115 @@ function toggleRaw(id: number): void {
   rawMap.value = { ...rawMap.value, [id]: !rawOf(id) };
 }
 
+/* ---------- 详情抽屉（design.md 1.3.3-1.3.5）---------- */
+const detailId = ref<number | null>(null);
+const detailWide = ref(false);
+const detailItem = computed(() => items.value.find((item) => item.id === detailId.value) ?? null);
+
+/** 字数/大小：文本类在编辑保存后动态计字，图片/文件仍用数据键 */
+const detailSize = computed(() => {
+  const item = detailItem.value;
+  if (!item) return '';
+  if ((item.kind === 'text' || item.kind === 'sms') && contentOverrides.value[item.id] !== undefined) {
+    return t('pages.detail.chars', { n: item.text.length });
+  }
+  return item.size;
+});
+
+/** 打开详情：菜单「标签 / 修改内容」也走这里，直接进入对应动作 */
+function openDetail(id: number, opts?: { edit?: boolean; tag?: boolean }): void {
+  detailId.value = id;
+  detailWide.value = false;
+  editing.value = false;
+  activeId.value = id;
+  if (opts?.edit) beginEdit();
+  if (opts?.tag) openItemTagPicker();
+}
+function closeDetail(): void {
+  detailId.value = null;
+  editing.value = false;
+  detailWide.value = false;
+}
+
+/* 编辑流：内容区变编辑框，保存前询问（design.md 1.3.3） */
+const editing = ref(false);
+const editText = ref('');
+function beginEdit(): void {
+  editText.value = detailItem.value?.text ?? '';
+  editing.value = true;
+}
+function cancelEdit(): void {
+  editing.value = false;
+}
+async function saveEdit(): Promise<void> {
+  const item = detailItem.value;
+  if (!item) return;
+  const ok = await ask({
+    title: t('pages.detail.save'),
+    message: t('pages.detail.saveConfirm'),
+    confirmText: t('pages.detail.save'),
+  });
+  if (!ok) return;
+  contentOverrides.value = { ...contentOverrides.value, [item.id]: editText.value };
+  editing.value = false;
+  toast(t('pages.detail.saved'), 'ok');
+}
+
+/* 来源：x 清除需确认；清除后「+ 来源」重选（design.md 1.3.5） */
+async function clearSourceOf(item: HistoryCardItem): Promise<void> {
+  const ok = await ask({
+    title: t('pages.detail.clearSource'),
+    message: t('pages.detail.clearSourceConfirm'),
+    danger: true,
+    confirmText: t('pages.detail.clearSource'),
+  });
+  if (!ok) return;
+  sourceOverrides.value = { ...sourceOverrides.value, [item.id]: '' };
+  toast(t('pages.detail.sourceCleared'), 'ok');
+}
+
+/* 详情标签弹窗：平铺多选，确定写回该条 */
+const itemTagOpen = ref(false);
+const itemTagLocal = ref<string[]>([]);
+function openItemTagPicker(): void {
+  const item = detailItem.value;
+  if (!item) return;
+  itemTagLocal.value = [...item.tagKeys];
+  itemTagOpen.value = true;
+}
+function toggleItemTag(key: string): void {
+  itemTagLocal.value = itemTagLocal.value.includes(key)
+    ? itemTagLocal.value.filter((v) => v !== key)
+    : [...itemTagLocal.value, key];
+}
+function commitItemTags(): void {
+  const item = detailItem.value;
+  if (!item) return;
+  tagOverrides.value = { ...tagOverrides.value, [item.id]: [...itemTagLocal.value] };
+  itemTagOpen.value = false;
+}
+
+/* 详情来源弹窗：列该条设备的应用，单选写回 */
+const srcPickOpen = ref(false);
+const srcPickLocal = ref('');
+const srcPickApps = computed(() => {
+  const item = detailItem.value;
+  if (!item) return [];
+  return SOURCE_GROUPS.find((group) => group.deviceKey === item.deviceKey)?.apps ?? [];
+});
+function openSrcPick(): void {
+  const item = detailItem.value;
+  if (!item) return;
+  srcPickLocal.value = item.source;
+  srcPickOpen.value = true;
+}
+function commitSrcPick(): void {
+  const item = detailItem.value;
+  if (!item) return;
+  sourceOverrides.value = { ...sourceOverrides.value, [item.id]: srcPickLocal.value };
+  srcPickOpen.value = false;
+}
+
 /** 导出：把当前筛选出的条目落成 txt 下载 */
 function exportHistory(): void {
   const lines = visibleItems.value.map((item) => `[${item.time}] ${item.text}`).join('\n');
@@ -366,7 +481,7 @@ async function removeItem(ctxTarget: Element): Promise<void> {
 }
 
 /** 共享菜单体：两张菜单只差第一项（置顶 ↔ 取消置顶）。
-    分词 / 标签 / 编辑的页面尚未设计，先以 warn toast 兜底占位。 */
+    标签 / 修改内容直接打开详情抽屉进入对应动作；分词页面尚未设计，先以 warn toast 兜底占位。 */
 function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => void }): MenuEntry[] {
   const run = (fn: (ctx: MenuContext) => void) => (ctx?: MenuContext) => { if (ctx) fn(ctx); };
   return [
@@ -374,8 +489,8 @@ function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => voi
     { icon: 'content_cut', labelKey: 'pages.menu.segment', onClick: () => toast(t('pages.todo.segment'), 'warn') },
     { icon: 'content_copy', labelKey: 'pages.menu.copy', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) void copyItem(it); }) },
     { icon: 'sync', labelKey: 'pages.menu.resync', onClick: run((ctx) => { const st = states.value.find((s) => s.id === currentItem(ctx.target)?.id); if (st) { st.unsynced = false; toast(t('pages.resynced'), 'ok'); } }) },
-    { icon: 'label', labelKey: 'pages.menu.tag', onClick: () => toast(t('pages.todo.tag'), 'warn') },
-    { icon: 'edit', labelKey: 'pages.menu.edit', onClick: () => toast(t('pages.todo.edit'), 'warn') },
+    { icon: 'label', labelKey: 'pages.menu.tag', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openDetail(it.id, { tag: true }); }) },
+    { icon: 'edit', labelKey: 'pages.menu.edit', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openDetail(it.id, { edit: true }); }) },
     { sep: true },
     { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: run((ctx) => void removeItem(ctx.target)) },
   ];
@@ -787,7 +902,7 @@ onBeforeUnmount(() => {
                   :data-context="item.pinned ? 'card-pinned' : 'card'"
                   :data-id="item.id"
                   role="listitem"
-                  @select="activeId = item.id"
+                  @select="openDetail(item.id)"
                   @copy="copyItem(item)"
                   @toggle-raw="toggleRaw(item.id)"
                 />
@@ -1170,6 +1285,153 @@ onBeforeUnmount(() => {
               </span>
               <template v-else>{{ t('pages.devices.disc.connect') }}</template>
             </button>
+          </CDialog>
+
+          <!-- 历史详情抽屉：来源清除/重选、标签增删、全内容编辑；底栏编辑 + 展开/收起（design.md 1.3.3-1.3.5） -->
+          <CDrawer :open="!!detailItem" :title="t('pages.detail.title')" :wide="detailWide" @update:open="closeDetail">
+            <div v-if="detailItem" class="pg-dev-detail">
+              <!-- 来源行：图标 + 名称 + x 清除（确认）；无来源时「+ 来源」选择 app 信息 -->
+              <div v-if="detailItem.source" class="pg-dev-detail-head">
+                <span class="app-ico pg-dev-detail-ico" aria-hidden="true">
+                  <svg class="icon"><use :href="`#b-${detailItem.source}`" /></svg>
+                </span>
+                <span class="pg-dev-detail-name">
+                  <b>{{ sourceName(detailItem.source) }}</b>
+                  <span class="muted">{{ t('pages.detail.source') }}</span>
+                </span>
+                <button
+                  class="icon-btn icon-btn--sm pg-h-src-x"
+                  type="button"
+                  :title="t('pages.detail.clearSource')"
+                  :aria-label="t('pages.detail.clearSource')"
+                  @click="clearSourceOf(detailItem)"
+                >
+                  <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                </button>
+              </div>
+              <div v-else class="pg-dev-detail-head">
+                <button class="chip" type="button" @click="openSrcPick">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                  {{ t('pages.detail.pickSource') }}
+                </button>
+              </div>
+
+              <!-- 信息行：设备 / 时间 / 字数·大小 -->
+              <div class="pg-dev-rows">
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.detail.device') }}</span>
+                  <span class="pg-dev-row-value">{{ detailItem.device }}</span>
+                </div>
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.detail.time') }}</span>
+                  <span class="pg-dev-row-value">{{ detailItem.time }}</span>
+                </div>
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.detail.size') }}</span>
+                  <span class="pg-dev-row-value">{{ detailSize }}</span>
+                </div>
+              </div>
+
+              <!-- 标签：chips + 末尾「添加标签」 -->
+              <div class="pg-h-tags">
+                <span v-for="tag in detailItem.tagKeys" :key="tag" class="chip chip--static pg-h-chip">#{{ t(`sidebar.tags.${tag}`) }}</span>
+                <button class="chip pg-h-addtag" type="button" @click="openItemTagPicker">{{ t('pages.detail.addTag') }}</button>
+              </div>
+
+              <!-- 全内容：文本全文 / 图片大占位 + 说明 / 文件图标 + 路径；编辑态换 textarea -->
+              <div v-if="!editing" class="pg-h-content-wrap">
+                <p v-if="detailItem.kind === 'text' || detailItem.kind === 'sms'" class="pg-h-content">{{ detailItem.text }}</p>
+                <template v-else-if="detailItem.kind === 'image'">
+                  <span class="pg-h-thumb" aria-hidden="true"></span>
+                  <p class="pg-h-caption">{{ detailItem.text }}</p>
+                </template>
+                <div v-else class="pg-h-file">
+                  <svg class="icon pg-h-file-ico" aria-hidden="true"><use href="#i-folder" /></svg>
+                  <span class="pg-h-file-main">
+                    <b>{{ detailItem.text }}</b>
+                    <span class="pg-h-file-path">{{ detailItem.raw }}</span>
+                  </span>
+                </div>
+              </div>
+              <textarea v-else v-model="editText" class="input pg-h-editarea" :aria-label="t('pages.detail.edit')"></textarea>
+            </div>
+            <template #footer>
+              <template v-if="editing">
+                <button class="btn tone-plain" type="button" @click="cancelEdit">{{ t('common.cancel') }}</button>
+                <button class="btn" type="button" @click="saveEdit">{{ t('pages.detail.save') }}</button>
+              </template>
+              <template v-else>
+                <CTooltip :content="t('pages.detail.edit')">
+                  <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.detail.edit')" @click="beginEdit">
+                    <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
+                  </button>
+                </CTooltip>
+                <CTooltip :content="detailWide ? t('pages.detail.collapse') : t('pages.detail.expand')">
+                  <button
+                    class="icon-btn pg-dev-iconbtn"
+                    type="button"
+                    :aria-label="detailWide ? t('pages.detail.collapse') : t('pages.detail.expand')"
+                    @click="detailWide = !detailWide"
+                  >
+                    <svg class="icon" aria-hidden="true"><use :href="detailWide ? '#i-fullscreen_exit' : '#i-fullscreen'" /></svg>
+                  </button>
+                </CTooltip>
+              </template>
+            </template>
+          </CDrawer>
+
+          <!-- 详情标签选择：平铺多选，确定写回该条 -->
+          <CDialog :open="itemTagOpen" :title="t('pages.detail.addTag')" @update:open="itemTagOpen = false">
+            <template #body>
+              <div class="pg-src-sheet">
+                <div class="pg-pick-list">
+                  <button
+                    v-for="key in tagOptions"
+                    :key="key"
+                    class="pg-pick-row"
+                    :class="{ 'is-on': itemTagLocal.includes(key) }"
+                    type="button"
+                    data-ripple
+                    @click="toggleItemTag(key)"
+                  >
+                    <span class="pg-pick-name">#{{ t(`sidebar.tags.${key}`) }}</span>
+                    <svg v-if="itemTagLocal.includes(key)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                  </button>
+                </div>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" @click="itemTagOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn" type="button" @click="commitItemTags">{{ t('common.confirm') }}</button>
+          </CDialog>
+
+          <!-- 详情来源选择：该条设备的应用，单选写回 -->
+          <CDialog :open="srcPickOpen" :title="t('pages.detail.pickSource')" @update:open="srcPickOpen = false">
+            <template #body>
+              <div class="pg-src-sheet">
+                <div class="pg-pick-list">
+                  <button
+                    v-for="app in srcPickApps"
+                    :key="app.source"
+                    class="pg-src-row"
+                    :class="{ 'is-on': srcPickLocal === app.source }"
+                    type="button"
+                    data-ripple
+                    @click="srcPickLocal = app.source"
+                  >
+                    <span class="app-ico pg-src-ico" aria-hidden="true">
+                      <svg class="icon"><use :href="`#b-${app.source}`" /></svg>
+                    </span>
+                    <span class="pg-src-main">
+                      <b>{{ app.name }}</b>
+                      <span class="pg-src-sub">{{ app.sub }}</span>
+                    </span>
+                    <svg v-if="srcPickLocal === app.source" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                  </button>
+                </div>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" @click="srcPickOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn" type="button" @click="commitSrcPick">{{ t('common.confirm') }}</button>
           </CDialog>
 
           <!-- 设备详情抽屉：毛玻璃遮罩 + 实色渐变面板（COverlay variant=drawer） -->
@@ -2007,5 +2269,86 @@ onBeforeUnmount(() => {
 .pg-dev-mono {
   font-family: var(--font-mono);
   font-size: var(--fs-200);
+}
+/* 历史详情：来源清除钮 / 标签行 / 全内容 / 编辑框 */
+.pg-h-src-x {
+  flex: none;
+  color: var(--muted);
+}
+.pg-h-src-x:hover {
+  color: var(--danger);
+}
+.pg-h-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.pg-h-chip {
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+}
+.pg-h-addtag {
+  color: var(--ink-2);
+  background: transparent;
+}
+.pg-h-addtag:hover {
+  background: var(--state-hover);
+}
+.pg-h-content-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pg-h-content {
+  margin: 0;
+  font-size: var(--fs-200);
+  line-height: var(--lh-normal);
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pg-h-thumb {
+  height: 180px;
+  border-radius: var(--r);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  opacity: 0.85;
+}
+.pg-h-caption {
+  margin: 0;
+  font-size: var(--fs-200);
+  color: var(--muted);
+}
+.pg-h-file {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.pg-h-file-ico {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.pg-h-file-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-h-file-main b {
+  font-size: var(--fs-200);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+.pg-h-file-path {
+  font-family: var(--font-mono);
+  font-size: var(--fs-100);
+  color: var(--muted);
+  word-break: break-all;
+}
+.pg-h-editarea {
+  min-height: 160px;
+  font-size: var(--fs-200);
+  line-height: var(--lh-normal);
 }
 </style>
