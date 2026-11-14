@@ -83,11 +83,12 @@
 
 | Token | 亮色 | 暗色 | Soft（亮 / 暗） |
 |---|---|---|---|
-| `--success` / `--success-soft` | `#1E7A46` | `#5EBD85` | `#E2F3E9` / `#14301F` |
+| `--success` / `--success-soft` | = `var(--online)` | = `var(--online)` | = `var(--online-soft)`（同一个绿的语义别名，2026-11-14 统一；完成状态文字已中性化，不再承担文字对比度） |
 | `--warning` / `--warning-soft` | `#8F5B08` | `#E2A84F` | `#FBF1DE` / `#33270F` |
 | `--danger` / `--danger-soft` | `#B1423F` | `#F0918A` | `#FBE9E7` / `#3A1F1D` |
 | `--info` / `--info-soft` | `#175E9E` | `#7FB8E8` | `#E3F0FA` / `#16293A` |
-| `--online` | `#1E7A46` | `#5EBD85` | 设备在线，与 success 同源 |
+| `--online` | `#4CAF50` | `#82C785` | 全 UI 唯一状态绿：在线图标 / 完成对勾 / toast / 徽标（2026-11-14 用户指定绿；亮色压浅底 ≈2.4–2.5，例外见 §13） |
+| `--online-soft` | `#E6F3E6` | `#16301E` | 在线图标容器底（用户指定淡绿方块底） |
 
 ## 6. 遮罩、毛玻璃与浮层材质
 
@@ -216,7 +217,7 @@
 亮色：
 `ink/surface 15.8` · `ink-2/surface 7.1` · `muted/surface 5.3` · `brand/surface 5.7` ·
 `brand-soft-ink/brand-soft 4.7–5.0` · `on-brand/brand-fill 4.7` · `on-brand/fill-strong 7.1` ·
-`success/soft 4.6` · `warning/soft 5.1` · `danger/soft 4.8` · `info/soft 5.8`。
+`warning/soft 5.1` · `danger/soft 4.8` · `info/soft 5.8`。
 
 暗色：`ink/surface 12+` · `brand/surface 7.6` · `on-brand/brand-fill 5.0` · 状态色 6+。
 
@@ -224,6 +225,8 @@
 - 正文与按钮文字 ≥ 4.5:1；图形/开关轨道 ≥ 3:1。
 - 半透明填充的对比度按**合成后的颜色**计算，不能只看 token 原值。
 - **已定案的例外（2026-11，用户按观感接受）**：品牌渐变激活/选中色（滑块轨道/圆点、单选/复选 mark）白图形对渐变浅端 ≈2.4–3.3，渐变对浅轨道 ≈2.2–2.8，低于图形 3:1 预算；收紧需给亮色端加深或新增深档渐变 token。
+- **已定案的例外（2026-11-14，用户指定色）**：设备在线图标 `--online`（#4CAF50）压 `--online-soft`（#E6F3E6）≈2.43:1，低于图形 3:1 预算；在线/离线的区分同时依赖离线整卡降灰的明度差，不单靠该图标的对比度。完成对勾、徽标文字、toast/达标指示等也统一用此绿（亮色对浅底/框架 ≈2.4–2.5）；「同步/传输完成」文案已中性化（muted/ink-2），绿只留在图形。
+- **品牌身份色（bc-*，自动生成）**：simple-icons 官方色中的绿（Android #3DDC84 / WeChat #07C160 / Spotify #1DB954）仅用于来源 app 品牌标与图标页展示——是第三方身份色，不并入状态绿家族，不做统一。
 
 ## 14. 遗留与清理
 

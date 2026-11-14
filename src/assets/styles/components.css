@@ -674,7 +674,9 @@ textarea.input { resize: vertical; min-height: 96px; }
   font-weight: var(--fw-medium); color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
-.pop-sync-ok, .pop-sync-ok .icon { color: var(--success); }
+/* 完成行：文字中性，绿只留在对勾（与在线图标同一个 --online 绿，2026-11-14） */
+.pop-sync-ok { color: var(--ink-2); }
+.pop-sync-ok .icon { color: var(--online); }
 .pop-sync-panel { min-width: 300px; }
 .pop-device-main b { font-size: var(--fs-200); font-weight: var(--fw-medium); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop-device-main .muted { font-size: var(--fs-100); }

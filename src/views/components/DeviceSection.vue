@@ -13,9 +13,9 @@ const { toast } = useToast();
 
 /** 演示用在线设备：品牌名对应 simple-icons 雪碧图 #b-<platform> */
 const DEVICES = [
-  { key: 'd3', platform: 'windows', protocol: 'sidebar.devices.proto.relay', current: true },
-  { key: 'd2', platform: 'apple', protocol: 'sidebar.devices.proto.relay', current: false },
-  { key: 'd1', platform: 'android', protocol: 'sidebar.devices.proto.webdav', current: false },
+  { key: 'd3', platform: 'windows', protocol: 'sidebar.devices.proto.relay' },
+  { key: 'd2', platform: 'apple', protocol: 'sidebar.devices.proto.relay' },
+  { key: 'd1', platform: 'android', protocol: 'sidebar.devices.proto.webdav' },
 ] as const;
 
 /** 在线数：按演示清单长度算，避免两处数字对不上 */
@@ -43,8 +43,6 @@ const onlineCount = computed(() => DEVICES.length);
                 <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                 <span class="muted">{{ t(device.protocol) }}</span>
               </span>
-              <span v-if="device.current" class="chip chip--static pop-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
-              <span v-else class="dot ok" aria-hidden="true"></span>
             </div>
             <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
               {{ t('sidebar.devices.manage') }}

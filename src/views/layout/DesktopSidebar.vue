@@ -533,8 +533,6 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                   <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
                 </span>
-                <span v-if="device.current" class="chip chip--static pop-device-tag">{{ t('sidebar.devices.thisDevice') }}</span>
-                <span v-else class="dot ok" aria-hidden="true"></span>
               </div>
               <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
                 {{ t('sidebar.devices.manage') }}

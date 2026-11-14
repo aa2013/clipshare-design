@@ -139,7 +139,6 @@ const PAIRS: Array<[string, string]> = [
   ['brand-soft-ink', 'brand-soft'],
   ['on-brand', 'brand-fill'],
   ['on-brand', 'brand-fill-strong'],
-  ['success', 'success-soft'],
   ['warning', 'warning-soft'],
   ['danger', 'danger-soft'],
   ['info', 'info-soft'],
@@ -274,10 +273,10 @@ const pairs = computed(() => {
       <h4>{{ t('ds.color.g4') }} <span>{{ t('ds.color.g4s') }}</span></h4>
       <div class="sw-grid">
         <div class="sw" v-for="row in [
-          { tok: 'success', soft: 'var(--success-soft)', cls: 'var(--success)', sample: 'ds.color.successSample', use: 'uSuccess' },
           { tok: 'warning', soft: 'var(--warning-soft)', cls: 'var(--warning)', sample: 'ds.color.warningSample', use: 'uWarning' },
           { tok: 'danger', soft: 'var(--danger-soft)', cls: 'var(--danger)', sample: 'ds.color.dangerSample', use: 'uDanger' },
           { tok: 'info', soft: 'var(--info-soft)', cls: 'var(--info)', sample: 'ds.color.infoSample', use: 'uInfo' },
+          { tok: 'online', soft: 'var(--online-soft)', cls: 'var(--online)', sample: 'ds.color.onlineSample', use: 'uOnline' },
         ]" :key="row.tok">
           <div class="sw-chip"><div class="sw-fill" :style="{ background: row.soft }"><span class="sample-text" :style="{ color: row.cls }">{{ t(row.sample) }}</span></div></div>
           <div class="sw-meta">

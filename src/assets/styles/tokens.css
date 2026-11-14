@@ -16,7 +16,7 @@
    对比度预算（WCAG AA，正文 4.5:1）：
      亮色  ink/surface 15.8 · ink-2/surface 7.1 · muted/surface 5.3 · muted/surface-2 4.5
            brand(文字档)/surface 5.7 · brand-soft-ink/brand-soft 5.0 · on-brand/brand-fill 4.7 · on-brand/fill-strong 7.1 · 开关钮/轨道 4.7(图形≥3)
-           success/soft 4.6 · warning/soft 5.1 · danger/soft 4.8 · info/soft 5.8
+           warning/soft 5.1 · danger/soft 4.8 · info/soft 5.8
      暗色  ink/surface 12+ · muted/surface 6.0 · brand/surface 7.6
            on-brand/brand-fill 5.0 · 状态色 6+
 
@@ -110,11 +110,12 @@
   --grad-a: #4FA8E8;       /* 品牌渐变起（logo、索引叙事、大标题、滑块激活） */
   --grad-b: #8B7FF0;       /* 品牌渐变止 */
   /* 状态（文字色直接压在对应 soft 底上） */
-  --success: #1E7A46;  --success-soft: #E2F3E9;
+  --success: var(--online);  --success-soft: var(--online-soft); /* 同一个绿的语义别名：徽章/toast/达标指示用（2026-11-14 统一） */
   --warning: #8F5B08;  --warning-soft: #FBF1DE;
   --danger: #B1423F;   --danger-soft: #FBE9E7;
   --info: #175E9E;     --info-soft: #E3F0FA;
-  --online: #1E7A46;   /* 设备在线（与 success 同源） */
+  --online: #4CAF50;   /* 设备在线图标（2026-11-14 用户指定绿；压 soft 底 2.43:1，例外见 tokens.md §13） */
+  --online-soft: #E6F3E6; /* 在线图标容器底（用户指定淡绿方块底） */
   /* 开关（M3 大圆钮；轨道随用户调色，圆钮白色保证 ≥3:1） */
   --switch-track-off: #E3E7ED;
   --switch-knob-off: #616D7B;
@@ -232,11 +233,12 @@ html.theme-dark,
   /* 暗色下渐变整体提亮，保证大标题可读 */
   --grad-a: #5CB2F0;
   --grad-b: #9D8CF5;
-  --success: #5EBD85;  --success-soft: #14301F;
+  --success: var(--online);  --success-soft: var(--online-soft); /* 同一个绿的语义别名 */
   --warning: #E2A84F;  --warning-soft: #33270F;
   --danger: #F0918A;   --danger-soft: #3A1F1D;
   --info: #7FB8E8;     --info-soft: #16293A;
-  --online: #5EBD85;
+  --online: #82C785;
+  --online-soft: #16301E;
   --switch-track-off: #2E343B;
   --switch-knob-off: #99A3AF;
   --switch-track-on: var(--brand-fill);

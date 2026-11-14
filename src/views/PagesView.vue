@@ -530,9 +530,6 @@ onBeforeUnmount(() => {
                         <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                         <span class="muted">{{ deviceMeta(device) }}</span>
                       </span>
-                      <span class="pg-dev-side">
-                        <i class="dot" :class="{ ok: device.online }" aria-hidden="true"></i>
-                      </span>
                     </article>
                     <p v-if="!visibleDevices.length" class="pg-dev-none">{{ t('pages.devices.filterEmpty') }}</p>
                   </div>
@@ -697,7 +694,6 @@ onBeforeUnmount(() => {
                 <div class="pg-dev-row">
                   <span class="pg-dev-row-label">{{ t('pages.devices.status') }}</span>
                   <span class="pg-dev-row-value" :class="{ 'is-off': !detailDevice.online }">
-                    <i class="dot" :class="{ ok: detailDevice.online }" aria-hidden="true"></i>
                     {{ t(detailDevice.online ? 'pages.devices.online' : 'pages.devices.offline') }}
                   </span>
                 </div>
@@ -1038,9 +1034,12 @@ onBeforeUnmount(() => {
 .pg-dev-card.is-off .pg-dev-main b {
   color: var(--muted);
 }
+/* 在线态 = 绿色图标 + 淡绿底（design.md 2.3.1：状态以图标着色表达，不画状态点）；离线由 .is-off 覆写为 faint + 灰底 */
 .pg-dev-ico {
   width: 40px;
   height: 40px;
+  color: var(--online);
+  background: var(--online-soft);
 }
 .pg-dev-ico .icon {
   width: 22px;
@@ -1068,12 +1067,6 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pg-dev-side {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
 /* 筛选无结果的整行提示 */
 .pg-dev-none {
   grid-column: 1 / -1;
@@ -1093,6 +1086,11 @@ onBeforeUnmount(() => {
   padding: var(--sp-3);
   background: var(--surface);
   border-radius: var(--r);
+}
+/* 发现轮换卡：图标无底色、保持离线灰（2026-11-14 用户定案） */
+.pg-dev-cycle {
+  background: transparent;
+  color: var(--faint);
 }
 /* 图标切换：key 重挂载重放入场动效 */
 .pg-dev-cycle svg {
@@ -1124,6 +1122,8 @@ onBeforeUnmount(() => {
 .pg-dev-detail-ico {
   width: 44px;
   height: 44px;
+  color: var(--online);
+  background: var(--online-soft);
 }
 .pg-dev-detail-ico .icon {
   width: 24px;
