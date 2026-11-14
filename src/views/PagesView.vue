@@ -820,8 +820,9 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <template #footer="{ close }">
-              <!-- 与右键菜单同一组动作；同步数据仅在线，解除配对居末位并二次确认 -->
+              <!-- 与右键菜单同一组动作（同款图标）；同步数据仅在线，解除配对居末位并二次确认 -->
               <button v-if="detailDevice" class="btn" type="button" @click="renameDevice()">
+                <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
                 {{ t('pages.devices.rename') }}
               </button>
               <button
@@ -831,6 +832,8 @@ onBeforeUnmount(() => {
                 :disabled="!!linkPending[detailDevice.key]"
                 @click="detailDevice.online ? disconnectDevice(detailDevice) : connectDevice(detailDevice, detailDevice.manualOff ? 'connect' : 'reconnect')"
               >
+                <svg v-if="linkPending[detailDevice.key]" class="icon pg-dev-btn-spin" aria-hidden="true"><use href="#i-pending" /></svg>
+                <svg v-else class="icon" aria-hidden="true"><use :href="detailDevice.online ? '#i-link_off' : '#i-link'" /></svg>
                 {{
                   linkPending[detailDevice.key]
                     ? t(linkPending[detailDevice.key] === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting')
@@ -838,6 +841,7 @@ onBeforeUnmount(() => {
                 }}
               </button>
               <button v-if="detailDevice && detailDevice.online" class="btn" type="button" @click="syncDevice(detailDevice)">
+                <svg class="icon" aria-hidden="true"><use href="#i-sync" /></svg>
                 {{ t('pages.devices.syncNow') }}
               </button>
               <button
@@ -846,6 +850,7 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="unpairDevice(detailDevice, close)"
               >
+                <svg class="icon" aria-hidden="true"><use href="#i-delete" /></svg>
                 {{ t('pages.devices.unpair') }}
               </button>
             </template>
@@ -1204,6 +1209,10 @@ onBeforeUnmount(() => {
   to {
     transform: rotate(360deg);
   }
+}
+/* 抽屉连接按钮进行中：图标与卡片进行中提示同节奏旋转 */
+.pg-dev-btn-spin {
+  animation: pg-dev-spin 0.9s linear infinite;
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {
