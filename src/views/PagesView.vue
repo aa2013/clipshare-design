@@ -706,7 +706,7 @@ onBeforeUnmount(() => {
                   <div class="pg-dev-sec-head">
                     <!-- 左簇：标题 + 中转状态 + 发现（点击重开流程，进行中反向旋转）/ 添加 / 停止，均带 Tooltip -->
                     <div class="pg-dev-head-left">
-                      <h5>{{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span></h5>
+                      <h5>{{ t('pages.devices.foundTitle') }}</h5>
                       <CTooltip :content="t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk')">
                         <span class="pg-dev-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'">
                           <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
