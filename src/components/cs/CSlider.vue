@@ -30,7 +30,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
 
-const KNOB = 18; /* 圆点直径，与 .cslider 的 --cslider-knob 对应 */
+const KNOB = 16; /* 圆点直径，与 .cslider 的 --cslider-knob 对应 */
 
 const rootEl = ref<HTMLElement | null>(null);
 const railEl = ref<HTMLElement | null>(null);

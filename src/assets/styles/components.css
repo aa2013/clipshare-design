@@ -369,14 +369,13 @@ textarea.input { resize: vertical; min-height: 96px; }
 .menu-sep { height: 1px; margin: 4px var(--sp-2); background: var(--line); }
 
 /* ============ 滑块（单值 · CSlider.vue） ============
-   4px 轨道 + 18px 实色圆点（与开关 20px 圆钮同族、轻一档），全程无边框；
+   4px 轨道 + 16px 渐变圆点（品牌蓝紫渐变，与 logo 同语言），全程无边框；
    圆点中心行程 = [半径, 轨宽 − 半径]，极端位不外溢、不压两侧刻度。
    拖动中关闭 left/width 过渡，进度由 --cslider-pct 逐帧驱动实现零延迟，
    键盘/点击跳变才走 150ms 平滑。圆点带 Material 式轻投影，悬停/拖动
-   放大并浮出品牌光晕；数值气泡为实色气泡框挂在其定位层内，恒居中。
-   投影颜色由 --shadow-pop-c / --shadow-pop-a1 组装（token 既有三元组）。 */
+   放大并浮出品牌光晕；数值气泡挂在其定位层内恒居中，取选中淡底语言。 */
 .cslider {
-  --cslider-knob: 18px;
+  --cslider-knob: 16px;
   display: flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-3) 0; cursor: pointer;
   user-select: none; touch-action: pan-y;
@@ -395,8 +394,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cslider-fill {
   position: absolute; top: 0; bottom: 0; left: 0;
   width: calc(var(--cslider-knob) / 2 + (100% - var(--cslider-knob)) * var(--cslider-pct, 0));
-  border-radius: var(--r-full); background: var(--brand-fill);
-  transition: width var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+  border-radius: var(--r-full); background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  transition: width var(--dur-micro) var(--ease);
 }
 /* 定位层只管行程定位，不参与缩放——气泡挂在层内才能与圆点同帧移动 */
 .cslider-thumb {
@@ -407,28 +406,24 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .cslider-dot {
   position: absolute; inset: 0; border-radius: var(--r-full);
-  background: var(--brand-fill);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
   box-shadow: 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
-  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease),
-    box-shadow var(--dur-micro) var(--ease);
+  transition: transform var(--dur-micro) var(--ease), box-shadow var(--dur-micro) var(--ease);
 }
-/* hover：轨道与填充提亮一档；圆点自身悬停轻放大并浮出品牌光晕 */
+/* hover：轨道提亮一档（surface-3），圆点只在自身悬停时轻放大并浮出淡光晕 */
 .cslider:hover .cslider-rail { background: var(--surface-3); }
-.cslider:hover .cslider-fill { background: var(--brand-fill-strong); }
 .cslider-thumb:hover .cslider-dot {
   transform: scale(1.08);
-  box-shadow: 0 0 0 6px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
+  box-shadow: 0 0 0 3px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
 }
-.cslider.is-dragging .cslider-fill { background: var(--brand-fill-strong); }
 .cslider.is-dragging .cslider-dot {
   transform: scale(1.15);
-  box-shadow: 0 0 0 8px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
+  box-shadow: 0 0 0 4px var(--brand-hover-bg), 0 2px 6px rgba(var(--shadow-pop-c), var(--shadow-pop-a1));
 }
-/* 拖动中只保留颜色/缩放/光晕过渡，left/width 直接跟随指针 */
-.cslider.is-dragging .cslider-fill { transition: background-color var(--dur-micro) var(--ease); }
+/* 拖动中只保留缩放/光晕过渡，填充宽与圆点位置直接跟随指针 */
+.cslider.is-dragging .cslider-fill { transition: none; }
 .cslider.is-dragging .cslider-dot {
-  transition: transform var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease),
-    box-shadow var(--dur-micro) var(--ease);
+  transition: transform var(--dur-micro) var(--ease), box-shadow var(--dur-micro) var(--ease);
 }
 /* 禁用：整条降为 faint 且无投影，hover 不再变色（规则放在 hover 之后保证覆盖） */
 .cslider.is-disabled { cursor: default; }
@@ -437,7 +432,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cslider.is-disabled .cslider-dot { transform: none; box-shadow: none; }
 .cslider.is-disabled .cslider-tick { color: var(--faint); }
 
-/* 数值气泡框：实色 brand-fill 面板 + 下指小尾（同色旋转方块），恒居中于
+/* 数值气泡框：选中淡底语言（brand-soft + brand-soft-ink）+ 下指小尾，恒居中于
    圆点正上方、底边留出间距；进出场 = 淡入淡出 + 轻缩放 + 由下向上 6px。 */
 .cslider-bubble {
   position: absolute; bottom: calc(100% + 10px); left: 50%;
@@ -448,14 +443,14 @@ textarea.input { resize: vertical; min-height: 96px; }
   position: relative; display: inline-block;
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r);
-  background: var(--brand-fill); color: var(--on-brand);
+  background: var(--brand-soft); color: var(--brand-soft-ink); box-shadow: var(--shadow-pop);
   font-size: var(--fs-100); font-weight: var(--fw-medium); line-height: 1;
   font-variant-numeric: tabular-nums;
   transform-origin: 50% 100%;
 }
 .cslider-bubble-tail {
   position: absolute; top: 100%; left: 50%;
-  width: 8px; height: 8px; background: var(--brand-fill);
+  width: 8px; height: 8px; background: var(--brand-soft);
   transform: translate(-50%, -50%) rotate(45deg);
 }
 .cslider-bubble-enter-active {

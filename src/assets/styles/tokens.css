@@ -6,7 +6,7 @@
    品牌色（用户调色定案 2026-11-10 第二版）：柔和蓝双档，官网蓝 #2563EB 留档备选。
      文字档 #4262B8（按钮文字/链接/图标） · 填充档 #4E71C6（FAB/进度/实心选中，白字 4.7）
      选中淡底 #CFDAF6 · 选中文字 #3955A0 · hover #EDF1FC / 品牌 10% 半透明
-     开关轨道 = brand-fill（白钮 4.7） · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事）
+     开关轨道 = brand-fill（白钮 4.7） · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事/滑块激活）
      弹窗/抽屉面板：亮色微渐变 #E3EFF9→#E4E7FA，暗色 #24292F
 
    分隔策略（无描边扁平）：
@@ -105,7 +105,7 @@
   --brand-hover-bg: color-mix(in srgb, var(--brand) 10%, transparent); /* 文本按钮 hover：半透明品牌色，随底材深浅自适应 */
   --on-brand: #FFFFFF;
   --brand-2: #35A3E5;      /* 天蓝，仅装饰（插画/光晕），不作文字 */
-  --grad-a: #4FA8E8;       /* 品牌渐变起（logo、索引叙事、大标题） */
+  --grad-a: #4FA8E8;       /* 品牌渐变起（logo、索引叙事、大标题、滑块激活） */
   --grad-b: #8B7FF0;       /* 品牌渐变止 */
   /* 状态（文字色直接压在对应 soft 底上） */
   --success: #1E7A46;  --success-soft: #E2F3E9;
