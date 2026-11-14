@@ -197,6 +197,18 @@
       "triggerMeta": "菜单会出现在鼠标位置",
       "note": "菜单包含图标、分隔线与危险项；点击菜单项后会以 toast 反馈操作结果。"
     },
+    "selectionMenu": {
+      "title": "文本选择菜单",
+      "desc": "选中文字松开鼠标后在选区上方浮出菜单：毛玻璃菜单档、图标+文字横排；点空白处、Esc 或选区塌陷关闭",
+      "sample": "选中这段文字的任意部分试试：ClipShare 监听每一次复制，把文本、图片与文件同步到同一账号下的所有设备；传输经 Diffie–Hellman 密钥交换与 AES 加密，中转服务器也只见到密文。",
+      "selectAll": "全选",
+      "tokenize": "分词",
+      "tokenized": "已触发分词（演示）",
+      "share": "分享",
+      "shared": "已触发分享（演示）",
+      "copyFailed": "复制失败",
+      "note": "选区高亮走全局 ::selection（brand-soft）；选择手柄与放大镜是原生选区 UI，网页无法自绘，Flutter 侧用 TextSelectionControls 实现。"
+    },
     "fold": {
       "title": "折叠面板",
       "desc": "标题行整行可点，内容区用 grid 0fr ↔ 1fr 过渡高度；箭头 90° 旋转表示展开态，水波纹与全站一致",

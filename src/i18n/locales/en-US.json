@@ -197,6 +197,18 @@
       "triggerMeta": "The menu opens at the pointer position",
       "note": "The menu includes icons, a separator and a danger action; menu clicks report through toast."
     },
+    "selectionMenu": {
+      "title": "Text selection menu",
+      "desc": "Select text and release the mouse: a menu floats above the selection — frosted glass, icon + label items; closes on outside click, Esc or collapsed selection",
+      "sample": "Select any part of this paragraph: ClipShare captures every copy and syncs text, images and files to all devices under the same account; transfers are secured by a Diffie–Hellman key exchange and AES, so relay servers only ever see ciphertext.",
+      "selectAll": "Select all",
+      "tokenize": "Tokenize",
+      "tokenized": "Tokenize triggered (demo)",
+      "share": "Share",
+      "shared": "Share triggered (demo)",
+      "copyFailed": "Copy failed",
+      "note": "The selection highlight comes from the global ::selection (brand-soft); selection handles and the magnifier are native-selection UI the web cannot draw — implement them on Flutter via TextSelectionControls."
+    },
     "fold": {
       "title": "Fold panel",
       "desc": "The whole title row toggles the panel; content height animates via grid 0fr ↔ 1fr, the caret rotates 90°, and the ripple matches the rest of the app",

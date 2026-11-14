@@ -10,6 +10,7 @@ import DateRangeSection from './components/DateRangeSection.vue';
 import MonthRangeSection from './components/MonthRangeSection.vue';
 import PopoverSection from './components/PopoverSection.vue';
 import ContextMenuSection from './components/ContextMenuSection.vue';
+import SelectionMenuSection from './components/SelectionMenuSection.vue';
 import FoldSection from './components/FoldSection.vue';
 import SidebarSection from './components/SidebarSection.vue';
 import TooltipSection from './components/TooltipSection.vue';
@@ -65,6 +66,7 @@ useContextMenu({
       <MonthRangeSection />
       <PopoverSection />
       <ContextMenuSection />
+      <SelectionMenuSection />
       <FoldSection />
       <SidebarSection />
       <TooltipSection />

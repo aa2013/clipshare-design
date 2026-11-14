@@ -32,6 +32,7 @@
 
 **通用细则**：
 - 右键菜单：圆角 8px、内边距 6px、菜单项高 32px、图标+文本水平排列、hover 背景色变化。
+- 文本选择菜单：选中文本松开后在选区上方浮出毛玻璃菜单（上方放不下翻下方）；图标+文本横排、面板内边距 6px、菜单项高 32px、圆角 8px；选区高亮 = 全局 `::selection`（`brand-soft`），文字色不变；点菜单外 / Esc / 选区塌陷关闭；选区停稳 400ms 兜底弹出（触屏长按/双击选词没有可靠 pointerup）。
 - 大爆炸（分词）：分词结果以可点选的文字块平铺，选中高亮，底部浮动复制/关闭按钮。
 
 **1. 历史页面（App 首页）**
@@ -150,3 +151,8 @@
     - **结构**：范围与单日期共用同一种单月面板，范围面板共享一份区间状态（跨月靠翻月完成）；年视图只列 1970–2100，无月份网格。单月外壳仍建议自绘（公开控件通常带自己的头部/尺寸约束）。
     - **状态映射**：端点 `brand-fill`/`on-brand`；今天 `brand-soft`/`brand-soft-ink`；区间 `color-mix(brand-soft 55%, transparent)`/`ink`；hover `state-hover`；弹层材质与 CPopover 同档——`surface` 52% + `blur(14px) saturate(1.6)` + `r-lg` + `shadow-pop`。
     - 本文件不引用任何本地工程或私有实现；跨端只按上述契约与 tokens 落地。
+14. **文本选择菜单**：
+    - **菜单层**：`SelectionArea`/`TextField` 传 `contextMenuBuilder`，用 `AdaptiveTextSelectionToolbar` 自定义按钮区——图标+文字横排、项高 32、面板内边距 6、圆角 8；材质为毛玻璃（BackdropFilter blur 10，饱和度 1.5 用 ColorFiltered 矩阵近似或省略，底色按 `--glass-bg` 预计算 ARGB），阴影按 `--shadow-pop` 微调。
+    - **手柄/放大镜**：`TextSelectionControls` 子类自绘——手柄为 135° 品牌微渐变小圆点（与单选/复选 mark 同语言），放大镜沿 iOS 形态；Web 原型不含这两件（浏览器原生选区无法自绘），移植时以本条为准。
+    - **选区高亮**：Flutter 默认选区色即 primaryContainer 语义，映射 `--brand-soft`，文字色不变。
+    - **时序契约**：拖动中隐藏菜单、松手/选区停稳后浮出、点项先关再执行、点菜单外或选区塌陷关闭——与 Web 原型逐条对齐。
