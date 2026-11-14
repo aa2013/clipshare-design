@@ -332,14 +332,13 @@ const detailSize = computed(() => {
   return item.size;
 });
 
-/** 打开详情：菜单「标签 / 修改内容」也走这里，直接进入对应动作 */
-function openDetail(id: number, opts?: { edit?: boolean; tag?: boolean }): void {
+/** 打开详情；菜单「修改内容」走这里直接进编辑态（菜单「标签」只弹选择器，不开抽屉） */
+function openDetail(id: number, opts?: { edit?: boolean }): void {
   detailId.value = id;
   detailWide.value = false;
   editing.value = false;
   activeId.value = id;
   if (opts?.edit) beginEdit();
-  if (opts?.tag) openItemTagPicker();
 }
 function closeDetail(): void {
   detailId.value = null;
@@ -384,14 +383,17 @@ async function clearSourceOf(item: HistoryCardItem): Promise<void> {
   toast(t('pages.detail.sourceCleared'), 'ok');
 }
 
-/* 详情标签选择：复用通用选择器（无搜索），确定写回该条标签覆盖层 */
+/* 标签选择：抽屉「添加标签」与右键菜单「标签」共用；目标条目独立于抽屉状态，确定写回该条标签覆盖层 */
 const itemTagOpen = ref(false);
-const itemTagSelected = computed(() => (detailItem.value ? [...detailItem.value.tagKeys] : []));
-function openItemTagPicker(): void {
-  if (detailItem.value) itemTagOpen.value = true;
+const itemTagId = ref<number | null>(null);
+const itemTagTarget = computed(() => items.value.find((item) => item.id === itemTagId.value) ?? null);
+const itemTagSelected = computed(() => (itemTagTarget.value ? [...itemTagTarget.value.tagKeys] : []));
+function openItemTagPicker(id: number): void {
+  itemTagId.value = id;
+  itemTagOpen.value = true;
 }
 function commitItemTags(keys: string[]): void {
-  const item = detailItem.value;
+  const item = itemTagTarget.value;
   if (!item) return;
   tagOverrides.value = { ...tagOverrides.value, [item.id]: [...keys] };
 }
@@ -466,7 +468,7 @@ function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => voi
     { icon: 'content_cut', labelKey: 'pages.menu.segment', onClick: () => toast(t('pages.todo.segment'), 'warn') },
     { icon: 'content_copy', labelKey: 'pages.menu.copy', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) void copyItem(it); }) },
     { icon: 'sync', labelKey: 'pages.menu.resync', onClick: run((ctx) => { const st = states.value.find((s) => s.id === currentItem(ctx.target)?.id); if (st) { st.unsynced = false; toast(t('pages.resynced'), 'ok'); } }) },
-    { icon: 'label', labelKey: 'pages.menu.tag', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openDetail(it.id, { tag: true }); }) },
+    { icon: 'label', labelKey: 'pages.menu.tag', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openItemTagPicker(it.id); }) },
     { icon: 'edit', labelKey: 'pages.menu.edit', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openDetail(it.id, { edit: true }); }) },
     { sep: true },
     { icon: 'delete', labelKey: 'common.delete', danger: true, onClick: run((ctx) => void removeItem(ctx.target)) },
@@ -1250,7 +1252,7 @@ onBeforeUnmount(() => {
               <!-- 标签：chips + 末尾「添加标签」 -->
               <div class="pg-h-tags">
                 <span v-for="tag in detailItem.tagKeys" :key="tag" class="chip chip--static pg-h-chip">#{{ t(`sidebar.tags.${tag}`) }}</span>
-                <button class="chip pg-h-addtag" type="button" @click="openItemTagPicker">{{ t('pages.detail.addTag') }}</button>
+                <button class="chip pg-h-addtag" type="button" @click="openItemTagPicker(detailItem.id)">{{ t('pages.detail.addTag') }}</button>
               </div>
 
               <!-- 全内容：文本全文 / 图片大占位 + 说明 / 文件图标 + 路径；编辑态换 textarea -->
