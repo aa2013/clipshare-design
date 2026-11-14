@@ -447,9 +447,136 @@ async function copyBb(): Promise<void> {
   toast(t('common.copied'), ok ? 'ok' : 'warn');
 }
 
-/** 导出：把当前筛选出的条目落成 txt 下载 */
-function exportHistory(): void {
-  const lines = visibleItems.value.map((item) => `[${item.time}] ${item.text}`).join('\n');
+/* ---------- 历史多选 + 扇形操作 + 列表回顶（design.md 1.3.6） ---------- */
+/* ---------- 历史多选 + 扇形操作 + 列表回顶（design.md 1.3.6） ---------- */
+const selecting = ref(false);
+const selectedIds = ref<Set<number>>(new Set());
+function toggleSelectMode(): void {
+  selecting.value = !selecting.value;
+  selectedIds.value = new Set();
+  fanOpen.value = false;
+}
+function exitSelect(): void {
+  selecting.value = false;
+  selectedIds.value = new Set();
+  fanOpen.value = false;
+}
+function toggleSelected(id: number): void {
+  const next = new Set(selectedIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  selectedIds.value = next;
+}
+/** 卡片 select 分流：普通态开详情；多选态 toggle（拖选落点的 click 由 suppress 吞掉） */
+function onCardSelect(id: number): void {
+  if (!selecting.value) {
+    openDetail(id);
+    return;
+  }
+  if (suppressClick.value) {
+    suppressClick.value = false;
+    return;
+  }
+  toggleSelected(id);
+}
+/* 滑动区间多选：按住起点卡拖过列表，起点..终点整段入选 */
+const dragAnchor = ref<number | null>(null);
+const suppressClick = ref(false);
+function cardIdOf(event: PointerEvent): number {
+  return Number((event.target as Element).closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
+}
+function onListPointerDown(event: PointerEvent): void {
+  if (!selecting.value) return;
+  suppressClick.value = false;
+  const id = cardIdOf(event);
+  dragAnchor.value = Number.isFinite(id) ? id : null;
+  if (dragAnchor.value !== null) {
+    const next = new Set(selectedIds.value);
+    next.add(dragAnchor.value);
+    selectedIds.value = next;
+  }
+}
+function onListPointerOver(event: PointerEvent): void {
+  if (dragAnchor.value === null) return;
+  const id = cardIdOf(event);
+  if (!Number.isFinite(id)) return;
+  const ids = visibleItems.value.map((it) => it.id);
+  const a = ids.indexOf(dragAnchor.value!);
+  const b = ids.indexOf(id);
+  if (a < 0 || b < 0) return;
+  selectedIds.value = new Set([...ids.slice(Math.min(a, b), Math.max(a, b) + 1), ...selectedIds.value]);
+}
+function onListPointerUp(event: PointerEvent): void {
+  if (dragAnchor.value === null) return;
+  const id = cardIdOf(event);
+  /* 拖到别卡结束：吞掉随后的 click，避免终点卡被 toggle */
+  suppressClick.value = Number.isFinite(id) && id !== dragAnchor.value;
+  dragAnchor.value = null;
+}
+function clearDragAnchor(): void {
+  dragAnchor.value = null;
+}
+
+/* 扇形操作（多选下）：全屏毛玻璃遮罩 + 沿弧散开的动作钮，原位关闭钮；遮罩点击仅收起扇形 */
+const fanOpen = ref(false);
+async function fanDelete(): Promise<void> {
+  fanOpen.value = false;
+  const ids = [...selectedIds.value];
+  if (!ids.length) return;
+  const ok = await ask({
+    title: t('common.delete'),
+    message: t('pages.multi.deleteConfirm', { n: ids.length }),
+    danger: true,
+    confirmText: t('common.delete'),
+  });
+  if (!ok) return;
+  for (const st of states.value) {
+    if (ids.includes(st.id)) st.removed = true;
+  }
+  toast(t('pages.multi.deleted', { n: ids.length }), 'ok');
+  exitSelect();
+}
+async function fanMergeCopy(): Promise<void> {
+  fanOpen.value = false;
+  const picked = visibleItems.value.filter((it) => selectedIds.value.has(it.id));
+  if (!picked.length) return;
+  const ok = await copy(picked.map((it) => it.text).join('\n'));
+  toast(t('common.copied'), ok ? 'ok' : 'warn');
+}
+function fanExport(): void {
+  fanOpen.value = false;
+  exportHistory(visibleItems.value.filter((it) => selectedIds.value.has(it.id)));
+}
+/* 扇形钮弧位：右下原点出发，180°→90° 均布（px，相对层右下） */
+const FAN_ACTIONS: ReadonlyArray<{
+  icon: string;
+  labelKey: string;
+  danger?: boolean;
+  x: number;
+  y: number;
+  onClick: () => void;
+}> = [
+  { icon: 'block', labelKey: 'pages.multi.cancelSelect', x: 164, y: 20, onClick: () => exitSelect() },
+  { icon: 'delete', labelKey: 'common.delete', danger: true, x: 145, y: 92, onClick: () => void fanDelete() },
+  { icon: 'copy_all', labelKey: 'pages.multi.mergeCopy', x: 92, y: 145, onClick: () => void fanMergeCopy() },
+  { icon: 'download', labelKey: 'pages.history.export', x: 20, y: 164, onClick: () => fanExport() },
+];
+
+/* 列表内回到顶部：滚过约一屏出现（右下角让位给多选 fab，多选时隐藏） */
+const listEl = ref<HTMLElement | null>(null);
+const listScrolled = ref(false);
+function onListScroll(): void {
+  listScrolled.value = (listEl.value?.scrollTop ?? 0) > 180;
+}
+function backToListTop(): void {
+  listEl.value?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+onMounted(() => window.addEventListener('pointerup', clearDragAnchor, { passive: true }));
+onBeforeUnmount(() => window.removeEventListener('pointerup', clearDragAnchor));
+
+/** 导出：把条目列表落成 txt 下载（缺省 = 当前筛选结果；多选扇形传选中集） */
+function exportHistory(list?: ReadonlyArray<HistoryCardItem>): void {
+  const lines = (list ?? visibleItems.value).map((item) => `[${item.time}] ${item.text}`).join('\n');
   const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -851,6 +978,7 @@ onBeforeUnmount(() => {
           <template #page="{ page: current }">
             <!-- 历史：第一张真实页面（搜索 + 类别筛选 + 数据卡片 + 右键菜单） -->
             <template v-if="current === 'history'">
+              <div class="pg-history">
               <!-- 标题行与工具行合并：搜索/筛选/视图都是列表级操作，与标题同行省一行高度 -->
               <div class="pg-head pg-head--row">
                 <div class="pg-title">
@@ -895,7 +1023,7 @@ onBeforeUnmount(() => {
                     type="button"
                     :title="t('pages.history.export')"
                     :aria-label="t('pages.history.export')"
-                    @click="exportHistory"
+                    @click="exportHistory()"
                   >
                     <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
                   </button>
@@ -908,21 +1036,46 @@ onBeforeUnmount(() => {
                   >
                     <svg class="icon" aria-hidden="true"><use :href="layoutIcon" /></svg>
                   </button>
+                  <button
+                    class="icon-btn icon-btn--sm pg-multi-btn"
+                    :class="{ 'is-active': selecting }"
+                    type="button"
+                    :title="t('pages.multi.title')"
+                    :aria-label="t('pages.multi.title')"
+                    @click="toggleSelectMode"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="#i-checklist" /></svg>
+                  </button>
                 </div>
               </div>
 
+              <!-- 多选数量条（design.md 1.3.6） -->
+              <div v-if="selecting" class="pg-multi-bar">{{ t('pages.multi.selectedOf', { n: selectedIds.size, m: visibleItems.length }) }}</div>
+
               <!-- 数据卡片列表：design.md 1.2 十要素 + 1.3.1 右键菜单；可单列 / 多列 -->
-              <div class="pg-list" :class="{ 'is-grid': cardLayout === 'grid' }" role="list">
+              <div
+                ref="listEl"
+                class="pg-list"
+                :class="{ 'is-grid': cardLayout === 'grid' }"
+                role="list"
+                @scroll.passive="onListScroll"
+                @pointerdown="onListPointerDown"
+                @pointerover="onListPointerOver"
+                @pointerup="onListPointerUp"
+                @pointerleave="clearDragAnchor"
+              >
                 <CHistoryCard
                   v-for="item in visibleItems"
                   :key="item.id"
                   :item="item"
                   :raw="rawOf(item.id)"
                   :active="item.id === activeId"
-                  :data-context="item.pinned ? 'card-pinned' : 'card'"
+                  :selectable="selecting"
+                  :selected="selectedIds.has(item.id)"
+                  :data-context="selecting ? 'card-selecting' : (item.pinned ? 'card-pinned' : 'card')"
                   :data-id="item.id"
                   role="listitem"
-                  @select="openDetail(item.id)"
+                  @select="onCardSelect(item.id)"
                   @copy="copyItem(item)"
                   @toggle-raw="toggleRaw(item.id)"
                 />
@@ -931,6 +1084,17 @@ onBeforeUnmount(() => {
                   <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
                   <span>{{ t('pages.history.empty') }}</span>
                 </div>
+              </div>
+
+              <!-- 列表内回到顶部（滚过约一屏出现，多选时让位 fab） -->
+              <button v-if="listScrolled && !selecting" class="pg-backtop" type="button" :title="t('common.backTop')" :aria-label="t('common.backTop')" @click="backToListTop">
+                <svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_up" /></svg>
+              </button>
+
+              <!-- 扇形操作触发钮（多选模式） -->
+              <button v-if="selecting && !fanOpen" class="fab" type="button" :title="t('pages.multi.title')" :aria-label="t('pages.multi.title')" @click="fanOpen = true">
+                <svg class="icon" aria-hidden="true"><use href="#i-checklist" /></svg>
+              </button>
               </div>
             </template>
 
@@ -1375,6 +1539,28 @@ onBeforeUnmount(() => {
                   {{ t('common.copy') }}
                 </button>
               </div>
+            </div>
+          </COverlay>
+
+          <!-- 多选扇形操作：全屏毛玻璃遮罩，动作钮沿弧散开、原位关闭钮；遮罩点击仅收起扇形 -->
+          <COverlay :open="fanOpen" variant="sheet" @update:open="fanOpen = false">
+            <div class="pg-fan">
+              <button
+                v-for="(action, i) in FAN_ACTIONS"
+                :key="action.labelKey"
+                class="pg-fan-btn"
+                :class="{ 'is-danger': action.danger }"
+                :style="{ '--i': i, right: action.x + 'px', bottom: action.y + 'px' }"
+                type="button"
+                :title="t(action.labelKey)"
+                :aria-label="t(action.labelKey)"
+                @click="action.onClick()"
+              >
+                <svg class="icon" aria-hidden="true"><use :href="`#i-${action.icon}`" /></svg>
+              </button>
+              <button class="pg-fan-btn pg-fan-close" type="button" :title="t('common.close')" :aria-label="t('common.close')" @click="fanOpen = false">
+                <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+              </button>
             </div>
           </COverlay>
 
@@ -2229,5 +2415,101 @@ onBeforeUnmount(() => {
   margin-right: auto;
   font-size: var(--fs-200);
   color: var(--ink-2);
+}
+
+/* 历史多选：数量条 + 列表内回到顶部 + 扇形操作；.pg-history 是 fab/回顶的定位容器 */
+.pg-history {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pg-multi-bar {
+  flex: none;
+  font-size: var(--fs-200);
+  color: var(--muted);
+}
+.pg-multi-btn.is-active {
+  color: var(--brand);
+}
+.pg-backtop {
+  position: absolute;
+  right: var(--sp-5);
+  bottom: var(--sp-5);
+  z-index: var(--z-nav);
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-full);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-pop);
+  color: var(--ink-2);
+  cursor: pointer;
+  animation: pg-fade var(--dur-micro) var(--ease);
+  transition: color var(--dur-micro) var(--ease);
+}
+.pg-backtop:hover {
+  color: var(--brand);
+}
+.pg-backtop .icon {
+  width: 24px;
+  height: 24px;
+}
+@keyframes pg-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* 扇形：层容器不拦截点击（遮罩关闭走 scrim），动作钮沿右下弧位散开、级联入场 */
+.pg-fan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pg-fan-btn {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-full);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-pop);
+  color: var(--ink-2);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--dur-micro) var(--ease),
+    transform var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease);
+}
+.pg-fan-btn:hover {
+  color: var(--brand);
+}
+.pg-fan-btn.is-danger,
+.pg-fan-btn.is-danger:hover {
+  color: var(--danger);
+}
+.overlay.is-open .pg-fan-btn {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 30ms);
+}
+.pg-fan-close {
+  right: var(--sp-5);
+  bottom: var(--sp-5);
 }
 </style>

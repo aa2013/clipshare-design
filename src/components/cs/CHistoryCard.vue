@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CCheckbox from './CCheckbox.vue';
 
 /* 历史数据卡片：design.md 1.2 十要素，垂直三段布局——
    顶行「来源 + 标签 ｜ 提取切换 + 复制」；中段内容；底行「未同步 ｜ 设备 · 时间 · 大小」。
@@ -37,8 +38,11 @@ const props = withDefaults(
     active?: boolean;
     /** true 展示原始内容，false 展示提取后内容（默认） */
     raw?: boolean;
+    /** 多选模式：展示勾标，卡片淡底随 selected 变化 */
+    selectable?: boolean;
+    selected?: boolean;
   }>(),
-  { active: false, raw: false },
+  { active: false, raw: false, selectable: false, selected: false },
 );
 
 defineEmits<{ select: []; copy: []; toggleRaw: [] }>();
@@ -66,12 +70,14 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
 <template>
   <article
     class="history-card"
-    :class="{ 'is-on': active }"
+    :class="{ 'is-on': active, 'is-selecting': selectable, 'is-selected': selectable && selected }"
     role="button"
     tabindex="0"
     @click="$emit('select')"
     @keydown.enter.prevent="$emit('select')"
   >
+    <!-- 多选勾标：纯展示（点击落在卡片上统一 toggle） -->
+    <CCheckbox v-if="selectable" class="hc-check" :model-value="selected" aria-hidden="true" tabindex="-1" />
     <!-- 顶行：来源 + 标签 ｜ 提取切换 + 复制 -->
     <div class="hc-top">
       <span class="hc-source" :class="{ 'is-none': !hasSource }" :title="hasSource ? '' : t('pages.card.noSource')">
@@ -267,5 +273,20 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 多选：勾标浮在左上（纯展示，点击统一落在卡片），选中卡片铺 brand-soft 淡底 */
+.history-card.is-selecting {
+  cursor: pointer;
+}
+.hc-check {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 1;
+  padding: 0;
+  pointer-events: none;
+}
+.history-card.is-selected {
+  background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
 }
 </style>

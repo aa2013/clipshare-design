@@ -815,6 +815,14 @@
       "selected": "已选 {n} 块",
       "unsupported": "图片与文件暂不支持分词"
     },
+    "multi": {
+      "title": "多选",
+      "selectedOf": "已选 {n} / 已加载 {m}",
+      "mergeCopy": "合并复制",
+      "cancelSelect": "取消选择",
+      "deleteConfirm": "删除选中的 {n} 条记录？",
+      "deleted": "已删除 {n} 条记录"
+    },
     "deleted": "已删除该条记录",
     "confirmDelete": "删除后该条记录将从所有设备移除，确定删除？",
     "resynced": "已重新推送该条记录",

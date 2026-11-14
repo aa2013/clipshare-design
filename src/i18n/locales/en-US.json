@@ -815,6 +815,14 @@
       "selected": "{n} selected",
       "unsupported": "Images and files don't support segmentation yet"
     },
+    "multi": {
+      "title": "Multi-select",
+      "selectedOf": "{n} selected / {m} loaded",
+      "mergeCopy": "Merge & copy",
+      "cancelSelect": "Deselect",
+      "deleteConfirm": "Delete {n} selected entries?",
+      "deleted": "{n} entries deleted"
+    },
     "deleted": "Entry deleted",
     "confirmDelete": "This entry will be removed from all devices. Delete it?",
     "resynced": "Entry re-pushed to devices",
