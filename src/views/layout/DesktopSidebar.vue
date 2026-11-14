@@ -511,9 +511,10 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       <footer class="sb-d-status">
         <span class="sb-d-status-left">
           <!-- 在线设备：2px 微圆角 tag 框，内含通用设备图标 + 数量；
-               点击/悬浮展开设备清单。无设备时只剩图标，外框转浅灰表示离线 -->
+               悬浮展开设备清单（hover 触发）。无设备时只剩图标，外框转浅灰表示离线 -->
           <CPopover
             align="start"
+            trigger="hover"
             trigger-class="sb-d-online-trigger"
             
             :trigger-label="t('sidebar.side.status.online', { n: SIDEBAR_COUNTS.devices })"
