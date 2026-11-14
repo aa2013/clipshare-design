@@ -26,6 +26,9 @@ export interface HistoryItem {
   rawKey: string;
 }
 
+/** 标签字典：筛选可选的全集（历史条目只用到其中一部分，其余经选择器使用） */
+export const TAG_OPTIONS: ReadonlyArray<string> = ['work', 'link', 'fav', 'important', 'urgent', 'temp', 'account', 'doc', 'design', 'meet', 'travel', 'read'];
+
 export const HISTORY_ITEMS: ReadonlyArray<HistoryItem> = [
   {
     id: 1,

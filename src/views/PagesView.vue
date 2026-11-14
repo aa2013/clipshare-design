@@ -11,10 +11,12 @@ import CSkeleton from '../components/cs/CSkeleton.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import CTooltip from '../components/cs/CTooltip.vue';
 import CRingProgress from '../components/cs/CRingProgress.vue';
+import CFold from '../components/cs/CFold.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
-import { HISTORY_ITEMS } from './pages/historyData';
-import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice } from './pages/devicesData';
+import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
+import { SOURCE_GROUPS } from './pages/sourceData';
+import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
@@ -139,6 +141,8 @@ function applyFilters(): void {
 
 function resetDraft(): void {
   draft.value = emptyFilters();
+  promotedTags.value = new Set();
+  promotedDevices.value = new Set();
 }
 
 /** 多选 chip：点选切换；控件绑定 draft，确定时才生效 */
@@ -150,10 +154,98 @@ function toggleDraft(list: 'devices' | 'tags' | 'sources', key: string): void {
   };
 }
 
-/** 候选项：设备 / 标签 / 来源各一组，来自数据本身 */
-const deviceOptions = computed(() => [...new Set(HISTORY_ITEMS.map((item) => item.deviceKey))]);
-const tagOptions = computed(() => [...new Set(HISTORY_ITEMS.flatMap((item) => item.tags))]);
-const sourceOptions = computed(() => [...new Set(HISTORY_ITEMS.map((item) => item.source))].filter(Boolean));
+/* 来源选择器：按设备分组的折叠面板；本地副本，确定才写回 draft */
+const srcPickerOpen = ref(false);
+const srcLocal = ref<string[]>([]);
+const srcOpen = ref<Record<string, boolean>>({});
+function openSourcePicker(): void {
+  srcLocal.value = [...draft.value.sources];
+  srcPickerOpen.value = true;
+}
+function toggleSrcLocal(key: string): void {
+  srcLocal.value = srcLocal.value.includes(key) ? srcLocal.value.filter((v) => v !== key) : [...srcLocal.value, key];
+}
+function commitSources(): void {
+  draft.value = { ...draft.value, sources: [...srcLocal.value] };
+  srcPickerOpen.value = false;
+}
+function removeDraftSource(key: string): void {
+  draft.value = { ...draft.value, sources: draft.value.sources.filter((v) => v !== key) };
+}
+
+/* 标签/设备选择器：平铺多选；确定时把弹窗新选中的键置前（直接点选不动位置），双向同步 draft */
+const tagPickerOpen = ref(false);
+const tagLocal = ref<string[]>([]);
+const tagBase = ref<Set<string>>(new Set());
+const devPickerOpen = ref(false);
+const devLocal = ref<string[]>([]);
+const devBase = ref<Set<string>>(new Set());
+function openTagPicker(): void {
+  tagLocal.value = [...draft.value.tags];
+  tagBase.value = new Set(draft.value.tags);
+  tagPickerOpen.value = true;
+}
+function openDevPicker(): void {
+  devLocal.value = [...draft.value.devices];
+  devBase.value = new Set(draft.value.devices);
+  devPickerOpen.value = true;
+}
+function toggleTagLocal(key: string): void {
+  tagLocal.value = tagLocal.value.includes(key) ? tagLocal.value.filter((v) => v !== key) : [...tagLocal.value, key];
+}
+function toggleDevLocal(key: string): void {
+  devLocal.value = devLocal.value.includes(key) ? devLocal.value.filter((v) => v !== key) : [...devLocal.value, key];
+}
+function commitPicked(list: 'tags' | 'devices'): void {
+  const local = list === 'tags' ? tagLocal.value : devLocal.value;
+  const base = list === 'tags' ? tagBase.value : devBase.value;
+  const promoted = list === 'tags' ? promotedTags.value : promotedDevices.value;
+  const next = new Set(promoted);
+  for (const key of local) {
+    if (!base.has(key)) next.add(key);
+  }
+  for (const key of promoted) {
+    if (!local.includes(key)) next.delete(key);
+  }
+  (list === 'tags' ? promotedTags : promotedDevices).value = next;
+  draft.value = { ...draft.value, [list]: [...local] };
+  (list === 'tags' ? tagPickerOpen : devPickerOpen).value = false;
+}
+
+/** 候选项：设备（历史 + 已配对全集，含本机）/ 标签（字典，历史只用到一部分）/ 来源（历史里出现过的） */
+const deviceOptions = [
+  ...new Set([
+    ...HISTORY_ITEMS.map((item) => item.deviceKey),
+    ...PAIRED_DEVICES.filter((device) => !device.current).map((device) => device.key),
+    ...FOUND_DEVICES.map((device) => device.key),
+    'd3',
+  ]),
+];
+const tagOptions = TAG_OPTIONS;
+const deviceOsMap = new Map(PAIRED_DEVICES.map((device) => [device.key, device.os]));
+function deviceOs(key: string): PlatformOs {
+  return deviceOsMap.get(key) ?? 'windows';
+}
+
+/* 来源名：选择器数据反查（已选 chip 展示用） */
+const sourceNameMap = new Map<string, string>();
+for (const group of SOURCE_GROUPS) {
+  for (const app of group.apps) {
+    if (!sourceNameMap.has(app.source)) sourceNameMap.set(app.source, app.name);
+  }
+}
+function sourceName(key: string): string {
+  return sourceNameMap.get(key) ?? key;
+}
+
+/* 内联展示顺序：弹窗新选中的键置前；在筛选弹窗里直接点选的不动位置 */
+const promotedTags = ref(new Set<string>());
+const promotedDevices = ref(new Set<string>());
+function orderedHead(all: readonly string[], promoted: Set<string>): string[] {
+  return [...all.filter((key) => promoted.has(key)), ...all.filter((key) => !promoted.has(key))];
+}
+const deviceDisplay = computed(() => orderedHead(deviceOptions, promotedDevices.value).slice(0, 5));
+const tagDisplay = computed(() => orderedHead(tagOptions, promotedTags.value).slice(0, 10));
 
 const visibleItems = computed(() =>
   items.value.filter((item) => {
@@ -851,7 +943,7 @@ onBeforeUnmount(() => {
               <label>{{ t('pages.f.devices') }}</label>
               <div class="pg-f-chips" role="group">
                 <button
-                  v-for="key in deviceOptions"
+                  v-for="key in deviceDisplay"
                   :key="key"
                   class="chip"
                   :class="{ 'is-on': draft.devices.includes(key) }"
@@ -860,13 +952,17 @@ onBeforeUnmount(() => {
                 >
                   {{ t(`sidebar.device.${key}`) }}
                 </button>
+                <button v-if="deviceDisplay.length < deviceOptions.length" class="chip" type="button" @click="openDevPicker">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                  {{ t('pages.f.more') }}
+                </button>
               </div>
             </div>
             <div class="pg-f-row">
               <label>{{ t('pages.f.tags') }}</label>
               <div class="pg-f-chips" role="group">
                 <button
-                  v-for="key in tagOptions"
+                  v-for="key in tagDisplay"
                   :key="key"
                   class="chip"
                   :class="{ 'is-on': draft.tags.includes(key) }"
@@ -875,27 +971,123 @@ onBeforeUnmount(() => {
                 >
                   #{{ t(`sidebar.tags.${key}`) }}
                 </button>
+                <button v-if="tagDisplay.length < tagOptions.length" class="chip" type="button" @click="openTagPicker">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                  {{ t('pages.f.more') }}
+                </button>
               </div>
             </div>
             <div class="pg-f-row">
               <label>{{ t('pages.f.sources') }}</label>
-              <div class="pg-f-chips" role="group">
-                <button
-                  v-for="key in sourceOptions"
-                  :key="key"
-                  class="chip"
-                  :class="{ 'is-on': draft.sources.includes(key) }"
-                  type="button"
-                  @click="toggleDraft('sources', key)"
-                >
-                  {{ key }}
+              <div class="pg-f-chips pg-f-sources" role="group">
+                <button class="chip" type="button" @click="openSourcePicker">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                  {{ t('pages.f.pick_source') }}
                 </button>
+                <!-- 已选来源：icon + 名称，x 移除 -->
+                <span v-for="key in draft.sources" :key="key" class="pg-f-source-chip">
+                  <svg class="icon icon-sm" aria-hidden="true"><use :href="`#b-${key}`" /></svg>
+                  {{ sourceName(key) }}
+                  <button class="pg-f-source-x" type="button" :aria-label="t('common.remove')" @click="removeDraftSource(key)">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+                  </button>
+                </span>
               </div>
             </div>
           </div>
         </template>
         <button class="btn tone-plain" type="button" @click="resetDraft">{{ t('pages.f.reset') }}</button>
         <button class="btn" type="button" @click="applyFilters">{{ t('pages.f.apply') }}</button>
+          </CDialog>
+
+          <!-- 来源选择器：按设备分组折叠面板（本机置首），粘性头；本地副本确定才写回 -->
+          <CDialog :open="srcPickerOpen" :title="t('pages.f.pick_source')" @update:open="srcPickerOpen = false">
+            <template #body>
+              <div class="pg-src-sheet">
+                <div class="pg-src-scroll">
+                  <CFold
+                    v-for="group in SOURCE_GROUPS"
+                    :key="group.deviceKey"
+                    :open="srcOpen[group.deviceKey] ?? true"
+                    :title="group.current ? `${t(`sidebar.device.${group.deviceKey}`)} · ${t('pages.f.thisDevice')}` : t(`sidebar.device.${group.deviceKey}`)"
+                    :icon-href="osIcon(group.os)"
+                    @update:open="srcOpen[group.deviceKey] = $event"
+                  >
+                    <button
+                      v-for="app in group.apps"
+                      :key="app.source"
+                      class="pg-src-row"
+                      :class="{ 'is-on': srcLocal.includes(app.source) }"
+                      type="button"
+                      data-ripple
+                      @click="toggleSrcLocal(app.source)"
+                    >
+                      <span class="app-ico pg-src-ico" aria-hidden="true">
+                        <svg class="icon"><use :href="`#b-${app.source}`" /></svg>
+                      </span>
+                      <span class="pg-src-main">
+                        <b>{{ app.name }}</b>
+                        <span class="pg-src-sub">{{ app.sub }}</span>
+                      </span>
+                      <svg v-if="srcLocal.includes(app.source)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                    </button>
+                  </CFold>
+                </div>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" @click="srcPickerOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn" type="button" @click="commitSources">{{ t('pages.f.apply') }}</button>
+          </CDialog>
+
+          <!-- 标签选择器：平铺多选；确定时弹窗新选中的键内联置前 -->
+          <CDialog :open="tagPickerOpen" :title="t('pages.f.pick_tags')" @update:open="tagPickerOpen = false">
+            <template #body>
+              <div class="pg-src-sheet">
+                <div class="pg-pick-list">
+                  <button
+                    v-for="key in tagOptions"
+                    :key="key"
+                    class="pg-pick-row"
+                    :class="{ 'is-on': tagLocal.includes(key) }"
+                    type="button"
+                    data-ripple
+                    @click="toggleTagLocal(key)"
+                  >
+                    <span class="pg-pick-name">#{{ t(`sidebar.tags.${key}`) }}</span>
+                    <svg v-if="tagLocal.includes(key)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                  </button>
+                </div>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" @click="tagPickerOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn" type="button" @click="commitPicked('tags')">{{ t('pages.f.apply') }}</button>
+          </CDialog>
+
+          <!-- 设备选择器：平铺多选 -->
+          <CDialog :open="devPickerOpen" :title="t('pages.f.pick_devices')" @update:open="devPickerOpen = false">
+            <template #body>
+              <div class="pg-src-sheet">
+                <div class="pg-pick-list">
+                  <button
+                    v-for="key in deviceOptions"
+                    :key="key"
+                    class="pg-pick-row"
+                    :class="{ 'is-on': devLocal.includes(key) }"
+                    type="button"
+                    data-ripple
+                    @click="toggleDevLocal(key)"
+                  >
+                    <span class="app-ico pg-src-ico pg-src-ico--sm" aria-hidden="true">
+                      <svg class="icon"><use :href="osIcon(deviceOs(key))" /></svg>
+                    </span>
+                    <span class="pg-pick-name">{{ t(`sidebar.device.${key}`) }}</span>
+                    <svg v-if="devLocal.includes(key)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                  </button>
+                </div>
+              </div>
+            </template>
+            <button class="btn tone-plain" type="button" @click="devPickerOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn" type="button" @click="commitPicked('devices')">{{ t('pages.f.apply') }}</button>
           </CDialog>
 
           <!-- 手动添加设备弹窗：IP/端口输入；连接演示交替成败，失败留在弹窗并显示错误行 -->
@@ -1212,6 +1404,161 @@ onBeforeUnmount(() => {
   font-size: var(--fs-100);
   font-weight: var(--fw-medium);
   color: var(--muted);
+}
+/* 来源字段：选择触发 chip + 已选来源 chip（x 移除） */
+.pg-f-sources {
+  flex-wrap: wrap;
+}
+.pg-f-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-size: var(--fs-200);
+  white-space: nowrap;
+}
+.pg-f-source-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--brand-soft-ink);
+  cursor: pointer;
+}
+.pg-f-source-x:hover {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+/* 来源选择器：设备分组折叠面板，头粘性置顶；面板底与粘性头同色避免透视 */
+.pg-src-sheet {
+  background: var(--surface);
+  border-radius: var(--r);
+}
+.pg-src-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pg-src-scroll :deep(.c-fold-head) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-radius: 0;
+  background: var(--surface);
+}
+.pg-src-scroll :deep(.c-fold-head:hover) {
+  background: var(--surface-2);
+}
+/* 应用行：图标 + 名称/包名(路径)，选中 brand-soft，hover 反馈，水波纹由插件处理 */
+.pg-src-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-src-row:hover {
+  background: var(--state-hover);
+}
+.pg-src-row.is-on {
+  background: var(--brand-soft);
+}
+.pg-src-ico {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.pg-src-ico--sm {
+  width: 24px;
+  height: 24px;
+}
+.pg-src-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: var(--lh-snug);
+}
+.pg-src-main b {
+  font-size: var(--fs-200);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-src-sub {
+  font-family: var(--font-mono);
+  font-size: var(--fs-100);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-src-row.is-on .pg-src-main b,
+.pg-src-row.is-on .pg-src-sub {
+  color: var(--brand-soft-ink);
+}
+.pg-src-check {
+  color: var(--brand-soft-ink);
+  flex: none;
+}
+/* 平铺选择器（标签/设备）：单行多选行 */
+.pg-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pg-pick-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-2);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-200);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-pick-row:hover {
+  background: var(--state-hover);
+}
+.pg-pick-row.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+.pg-pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 多选 chip 组：可换行 */
 .pg-f-chips {

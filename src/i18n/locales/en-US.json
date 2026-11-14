@@ -322,6 +322,7 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "delete": "Delete",
+    "remove": "Remove",
     "stop": "Stop",
     "copy": "Copy",
     "copied": "Copied to clipboard",
@@ -567,7 +568,16 @@
     "tags": {
       "work": "work",
       "link": "link",
-      "fav": "Saved"
+      "fav": "Saved",
+      "important": "important",
+      "urgent": "urgent",
+      "temp": "temp",
+      "account": "account",
+      "doc": "doc",
+      "design": "design",
+      "meet": "meet",
+      "travel": "travel",
+      "read": "read"
     },
     "side": {
       "qr": {
@@ -797,7 +807,12 @@
       "sync_synced": "Synced",
       "sync_unsynced": "Unsynced",
       "reset": "Reset",
-      "apply": "Apply"
+      "apply": "Apply",
+      "pick_source": "Choose sources",
+      "pick_tags": "Choose tags",
+      "pick_devices": "Choose devices",
+      "more": "More",
+      "thisDevice": "This device"
     }
   }
 }

@@ -7,6 +7,8 @@ const props = defineProps<{
   title: string;
   /** 标题前图标 id（不含 #i- 前缀） */
   icon?: string;
+  /** 图标完整 href：需要非 Material 图标（如品牌标）时直接给 #b-* 等，优先于 icon */
+  iconHref?: string;
 }>();
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>();
@@ -19,7 +21,7 @@ function toggle(): void {
 <template>
   <section class="c-fold">
     <button class="c-fold-head" type="button" :aria-expanded="open" @click="toggle">
-      <svg v-if="icon" class="icon icon-sm c-fold-icon" aria-hidden="true"><use :href="`#i-${icon}`" /></svg>
+      <svg v-if="icon || iconHref" class="icon icon-sm c-fold-icon" aria-hidden="true"><use :href="iconHref ?? `#i-${icon}`" /></svg>
       <span class="c-fold-title">{{ title }}</span>
       <span class="spacer"></span>
       <svg class="icon icon-sm c-fold-caret" :class="{ 'is-open': open }" aria-hidden="true">

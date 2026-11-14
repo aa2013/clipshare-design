@@ -322,6 +322,7 @@
     "cancel": "取消",
     "confirm": "确定",
     "delete": "删除",
+    "remove": "移除",
     "stop": "停止",
     "copy": "复制",
     "copied": "已复制到剪贴板",
@@ -567,7 +568,16 @@
     "tags": {
       "work": "工作",
       "link": "链接",
-      "fav": "收藏"
+      "fav": "收藏",
+      "important": "重要",
+      "urgent": "紧急",
+      "temp": "临时",
+      "account": "账号",
+      "doc": "文档",
+      "design": "设计",
+      "meet": "会议",
+      "travel": "旅行",
+      "read": "阅读"
     },
     "side": {
       "qr": {
@@ -797,7 +807,12 @@
       "sync_synced": "已同步",
       "sync_unsynced": "未同步",
       "reset": "重置",
-      "apply": "确定"
+      "apply": "确定",
+      "pick_source": "选择来源",
+      "pick_tags": "选择标签",
+      "pick_devices": "选择设备",
+      "more": "更多",
+      "thisDevice": "本机"
     }
   }
 }
