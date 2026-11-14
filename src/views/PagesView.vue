@@ -160,6 +160,7 @@ const srcLocal = ref<string[]>([]);
 const srcOpen = ref<Record<string, boolean>>({});
 function openSourcePicker(): void {
   srcLocal.value = [...draft.value.sources];
+  srcSearch.value = '';
   srcPickerOpen.value = true;
 }
 function toggleSrcLocal(key: string): void {
@@ -173,6 +174,28 @@ function removeDraftSource(key: string): void {
   draft.value = { ...draft.value, sources: draft.value.sources.filter((v) => v !== key) };
 }
 
+/* 选择器搜索：打开时清空；来源按名称/包名(路径)过滤，标签/设备按本地化名过滤 */
+const srcSearch = ref('');
+const tagSearch = ref('');
+const devSearch = ref('');
+const filteredGroups = computed(() => {
+  const kw = srcSearch.value.trim().toLowerCase();
+  if (!kw) return SOURCE_GROUPS;
+  return SOURCE_GROUPS
+    .map((group) => ({ ...group, apps: group.apps.filter((app) => (app.name + ' ' + app.sub).toLowerCase().includes(kw)) }))
+    .filter((group) => group.apps.length);
+});
+const filteredTagOptions = computed(() => {
+  const kw = tagSearch.value.trim().toLowerCase();
+  if (!kw) return tagOptions;
+  return tagOptions.filter((key) => t(`sidebar.tags.${key}`).toLowerCase().includes(kw));
+});
+const filteredDevOptions = computed(() => {
+  const kw = devSearch.value.trim().toLowerCase();
+  if (!kw) return deviceOptions;
+  return deviceOptions.filter((key) => t(`sidebar.device.${key}`).toLowerCase().includes(kw));
+});
+
 /* 标签/设备选择器：平铺多选；确定时把弹窗新选中的键置前（直接点选不动位置），双向同步 draft */
 const tagPickerOpen = ref(false);
 const tagLocal = ref<string[]>([]);
@@ -183,11 +206,13 @@ const devBase = ref<Set<string>>(new Set());
 function openTagPicker(): void {
   tagLocal.value = [...draft.value.tags];
   tagBase.value = new Set(draft.value.tags);
+  tagSearch.value = '';
   tagPickerOpen.value = true;
 }
 function openDevPicker(): void {
   devLocal.value = [...draft.value.devices];
   devBase.value = new Set(draft.value.devices);
+  devSearch.value = '';
   devPickerOpen.value = true;
 }
 function toggleTagLocal(key: string): void {
@@ -1004,9 +1029,10 @@ onBeforeUnmount(() => {
           <CDialog :open="srcPickerOpen" :title="t('pages.f.pick_source')" @update:open="srcPickerOpen = false">
             <template #body>
               <div class="pg-src-sheet">
+                <input v-model="srcSearch" class="input pg-src-search" type="text" :placeholder="t('common.search')" />
                 <div class="pg-src-scroll">
                   <CFold
-                    v-for="group in SOURCE_GROUPS"
+                    v-for="group in filteredGroups"
                     :key="group.deviceKey"
                     :open="srcOpen[group.deviceKey] ?? true"
                     :title="group.current ? `${t(`sidebar.device.${group.deviceKey}`)} · ${t('pages.f.thisDevice')}` : t(`sidebar.device.${group.deviceKey}`)"
@@ -1033,6 +1059,7 @@ onBeforeUnmount(() => {
                     </button>
                   </CFold>
                 </div>
+                <p v-if="!filteredGroups.length" class="pg-src-empty">{{ t('pages.f.noMatch') }}</p>
               </div>
             </template>
             <button class="btn tone-plain" type="button" @click="srcPickerOpen = false">{{ t('common.cancel') }}</button>
@@ -1043,9 +1070,10 @@ onBeforeUnmount(() => {
           <CDialog :open="tagPickerOpen" :title="t('pages.f.pick_tags')" @update:open="tagPickerOpen = false">
             <template #body>
               <div class="pg-src-sheet">
+                <input v-model="tagSearch" class="input pg-src-search" type="text" :placeholder="t('common.search')" />
                 <div class="pg-pick-list">
                   <button
-                    v-for="key in tagOptions"
+                    v-for="key in filteredTagOptions"
                     :key="key"
                     class="pg-pick-row"
                     :class="{ 'is-on': tagLocal.includes(key) }"
@@ -1056,6 +1084,7 @@ onBeforeUnmount(() => {
                     <span class="pg-pick-name">#{{ t(`sidebar.tags.${key}`) }}</span>
                     <svg v-if="tagLocal.includes(key)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
+                  <p v-if="!filteredTagOptions.length" class="pg-src-empty">{{ t('pages.f.noMatch') }}</p>
                 </div>
               </div>
             </template>
@@ -1067,9 +1096,10 @@ onBeforeUnmount(() => {
           <CDialog :open="devPickerOpen" :title="t('pages.f.pick_devices')" @update:open="devPickerOpen = false">
             <template #body>
               <div class="pg-src-sheet">
+                <input v-model="devSearch" class="input pg-src-search" type="text" :placeholder="t('common.search')" />
                 <div class="pg-pick-list">
                   <button
-                    v-for="key in deviceOptions"
+                    v-for="key in filteredDevOptions"
                     :key="key"
                     class="pg-pick-row"
                     :class="{ 'is-on': devLocal.includes(key) }"
@@ -1083,6 +1113,7 @@ onBeforeUnmount(() => {
                     <span class="pg-pick-name">{{ t(`sidebar.device.${key}`) }}</span>
                     <svg v-if="devLocal.includes(key)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
+                  <p v-if="!filteredDevOptions.length" class="pg-src-empty">{{ t('pages.f.noMatch') }}</p>
                 </div>
               </div>
             </template>
@@ -1559,6 +1590,23 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 来源行间距：折叠面板内容行留出呼吸感 */
+.pg-src-scroll :deep(.c-fold-inner) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1) var(--sp-2);
+}
+.pg-src-search {
+  margin-bottom: var(--sp-2);
+}
+.pg-src-empty {
+  margin: 0;
+  padding: var(--sp-3);
+  text-align: center;
+  font-size: var(--fs-200);
+  color: var(--faint);
 }
 /* 多选 chip 组：可换行 */
 .pg-f-chips {
