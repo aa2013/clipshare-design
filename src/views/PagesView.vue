@@ -253,19 +253,16 @@ function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => voi
 useContextMenu({
   card: menuBody({ icon: 'keep', labelKey: 'pages.menu.pin', onClick: () => togglePinOf('pin') }),
   'card-pinned': menuBody({ icon: 'keep', labelKey: 'pages.menu.unpin', onClick: () => togglePinOf('unpin') }),
-  /* 设备卡菜单：在线/离线两张，差异在断开↔重连与「同步数据」（仅在线）；动作在下方设备区定义 */
+  /* 设备卡菜单：在线 / 意外离线（重新连接）/ 手动断开（连接）三种；动作在下方设备区定义 */
   'dev-card': [
     { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
-    { icon: 'link_off', labelKey: 'pages.devices.disconnect', onClick: (ctx) => { if (ctx) toggleDeviceOnline(deviceOf(ctx.target)); } },
+    { icon: 'link_off', labelKey: 'pages.devices.disconnect', onClick: (ctx) => { if (ctx) disconnectDevice(deviceOf(ctx.target)); } },
     { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
     { sep: true },
     { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
   ],
-  'dev-card-off': [
-    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
-    { icon: 'link', labelKey: 'pages.devices.reconnect', onClick: (ctx) => { if (ctx) toggleDeviceOnline(deviceOf(ctx.target)); } },
-    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
-  ],
+  'dev-card-off': offlineMenu('pages.devices.reconnect', 'reconnect'),
+  'dev-card-off-manual': offlineMenu('pages.devices.connect', 'connect'),
 });
 
 /** 卡片排布：list 单列 ｜ grid 多列（自适应换列），随窗口宽度伸缩 */
@@ -310,6 +307,21 @@ function deviceOf(ctxTarget: Element): PairedDevice | null {
   return paired.value.find((device) => device.key === key) ?? null;
 }
 
+/* 离线卡菜单：手动断开的设备显示「连接」，意外离线/失败重试显示「重新连接」 */
+function offlineMenu(labelKey: string, mode: 'connect' | 'reconnect'): MenuEntry[] {
+  return [
+    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
+    { icon: 'link', labelKey, onClick: (ctx) => { if (ctx) connectDevice(deviceOf(ctx.target), mode); } },
+    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+  ];
+}
+
+/** 卡片菜单归属：在线 / 手动断开 / 意外离线三张 */
+function deviceMenuKey(device: PairedDevice): string {
+  if (device.online) return 'dev-card';
+  return device.manualOff ? 'dev-card-off-manual' : 'dev-card-off';
+}
+
 async function copyText(text: string): Promise<void> {
   const ok = await copy(text);
   toast(t('common.copied'), ok ? 'ok' : 'warn');
@@ -336,14 +348,42 @@ function renameDevice(): void {
   toast(t('pages.devices.todo.rename'), 'warn');
 }
 
-/* 断开/重新连接：演示在线态翻转，卡片协议列与抽屉状态行即时联动 */
-function toggleDeviceOnline(device: PairedDevice | null): void {
+/** 断开连接：立即离线并标记 manualOff，之后的动作显示为「连接」 */
+function disconnectDevice(device: PairedDevice | null): void {
   if (!device) return;
-  device.online = !device.online;
-  toast(
-    t(device.online ? 'pages.devices.reconnected' : 'pages.devices.disconnected', { name: t(`sidebar.device.${device.key}`) }),
-    device.online ? 'ok' : 'warn',
-  );
+  device.online = false;
+  device.manualOff = true;
+  toast(t('pages.devices.disconnected', { name: t(`sidebar.device.${device.key}`) }), 'warn');
+}
+
+/* 连接/重连进行中：key → 连接还是重连（卡片平台名旁的进行中提示与抽屉按钮共用） */
+const linkPending = ref<Record<string, 'connect' | 'reconnect'>>({});
+/* 演示成败交替：记录「下次尝试失败」的设备，保证成功/失败两种 toast 都能演示到 */
+const failNext = new Set<string>();
+
+/** 连接/重连：进行中约 1.4s，成功上线、失败保持离线且动作转为「重新连接」 */
+function connectDevice(device: PairedDevice | null, mode: 'connect' | 'reconnect'): void {
+  if (!device || linkPending.value[device.key]) return;
+  const fail = failNext.has(device.key);
+  linkPending.value = { ...linkPending.value, [device.key]: mode };
+  window.setTimeout(() => {
+    const next = { ...linkPending.value };
+    delete next[device.key];
+    linkPending.value = next;
+    /* 设备已解除配对时不再产生结果，也不翻转演示标记 */
+    if (!paired.value.includes(device)) return;
+    if (fail) failNext.delete(device.key);
+    else failNext.add(device.key);
+    const name = t(`sidebar.device.${device.key}`);
+    if (fail) {
+      device.manualOff = false;
+      toast(t('pages.devices.connectFailed', { name }), 'err');
+    } else {
+      device.online = true;
+      device.manualOff = false;
+      toast(t(mode === 'connect' ? 'pages.devices.connected' : 'pages.devices.reconnected', { name }), 'ok');
+    }
+  }, 1400);
 }
 
 /* 详情抽屉：点击卡片打开，展示在线状态 / 协议 / 配对 ID / IP */
@@ -362,6 +402,13 @@ async function unpairDevice(device: PairedDevice | null, done?: () => void): Pro
   if (!ok) return;
   paired.value = paired.value.filter((item) => item.key !== device.key);
   if (detailKey.value === device.key) detailKey.value = null;
+  /* 清掉进行中的连接标记与演示成败记录，定时器回调因设备不在列表而空转 */
+  if (linkPending.value[device.key]) {
+    const next = { ...linkPending.value };
+    delete next[device.key];
+    linkPending.value = next;
+  }
+  failNext.delete(device.key);
   toast(t('pages.devices.unpaired', { name: t(`sidebar.device.${device.key}`) }), 'ok');
   done?.();
 }
@@ -545,7 +592,7 @@ onBeforeUnmount(() => {
                       role="listitem"
                       tabindex="0"
                       data-ripple
-                      :data-context="device.online ? 'dev-card' : 'dev-card-off'"
+                      :data-context="deviceMenuKey(device)"
                       :data-key="device.key"
                       @click="detailKey = device.key"
                       @keydown.enter.prevent="detailKey = device.key"
@@ -555,7 +602,14 @@ onBeforeUnmount(() => {
                       </span>
                       <span class="pg-dev-main">
                         <b>{{ t(`sidebar.device.${device.key}`) }}</b>
-                        <span class="muted">{{ t(`pages.devices.os.${device.os}`) }}</span>
+                        <span class="muted">
+                          {{ t(`pages.devices.os.${device.os}`) }}
+                          <!-- 连接/重连进行中：平台名旁的品牌色活动提示 -->
+                          <span v-if="linkPending[device.key]" class="pg-dev-link">
+                            <svg class="icon" aria-hidden="true"><use href="#i-pending" /></svg>
+                            {{ t(linkPending[device.key] === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting') }}
+                          </span>
+                        </span>
                       </span>
                       <span class="pg-dev-proto">
                         <svg class="icon" aria-hidden="true"><use :href="protoMeta(device).icon" /></svg>
@@ -770,8 +824,18 @@ onBeforeUnmount(() => {
               <button v-if="detailDevice" class="btn" type="button" @click="renameDevice()">
                 {{ t('pages.devices.rename') }}
               </button>
-              <button v-if="detailDevice" class="btn" type="button" @click="toggleDeviceOnline(detailDevice)">
-                {{ t(detailDevice.online ? 'pages.devices.disconnect' : 'pages.devices.reconnect') }}
+              <button
+                v-if="detailDevice"
+                class="btn"
+                type="button"
+                :disabled="!!linkPending[detailDevice.key]"
+                @click="detailDevice.online ? disconnectDevice(detailDevice) : connectDevice(detailDevice, detailDevice.manualOff ? 'connect' : 'reconnect')"
+              >
+                {{
+                  linkPending[detailDevice.key]
+                    ? t(linkPending[detailDevice.key] === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting')
+                    : t(detailDevice.online ? 'pages.devices.disconnect' : detailDevice.manualOff ? 'pages.devices.connect' : 'pages.devices.reconnect')
+                }}
               </button>
               <button v-if="detailDevice && detailDevice.online" class="btn" type="button" @click="syncDevice(detailDevice)">
                 {{ t('pages.devices.syncNow') }}
@@ -1122,6 +1186,24 @@ onBeforeUnmount(() => {
   font-size: var(--fs-100);
   line-height: var(--lh-snug);
   white-space: nowrap;
+}
+/* 连接/重连进行中：平台名旁的品牌色活动提示，图标持续旋转（i-pending 点阵转起来即活动指示） */
+.pg-dev-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: var(--sp-2);
+  color: var(--brand);
+}
+.pg-dev-link .icon {
+  width: 12px;
+  height: 12px;
+  animation: pg-dev-spin 0.9s linear infinite;
+}
+@keyframes pg-dev-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {

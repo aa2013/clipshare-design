@@ -44,6 +44,8 @@ export interface PairedDevice {
   os: PlatformOs;
   protocol: SyncProtocol;
   online: boolean;
+  /** 离线是否由用户断开：决定动作叫「连接」还是「重新连接」；失败重试后转「重新连接」 */
+  manualOff?: boolean;
   /** 本机标记：仅用于过滤，设备页与底栏 Popover 都不展示 */
   current?: boolean;
   /** 演示用配对 ID：详情抽屉里展示/复制 */
