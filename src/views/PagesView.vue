@@ -459,7 +459,8 @@ function clearDiscoverTimers(): void {
 }
 
 function startDiscover(): void {
-  if (discover.value === 'searching') return;
+  /* 每次点击都从头重开发现流程（进行中点击 = 重新开始） */
+  clearDiscoverTimers();
   discover.value = 'searching';
   found.value = [];
   phaseIndex.value = 0;
@@ -703,26 +704,23 @@ onBeforeUnmount(() => {
                 <!-- 发现设备：空态轮换 → 搜索 → 配对（2.2 / 2.3.2） -->
                 <section class="pg-dev-sec">
                   <div class="pg-dev-sec-head">
-                    <h5>
-                      {{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span>
-                      <!-- 中转状态：仅图标（绿/红），状态描述走 Tooltip -->
+                    <!-- 左簇：标题 + 中转状态 + 发现（点击重开流程，进行中反向旋转）/ 添加 / 停止，均带 Tooltip -->
+                    <div class="pg-dev-head-left">
+                      <h5>{{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span></h5>
                       <CTooltip :content="t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk')">
                         <span class="pg-dev-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'">
                           <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
                         </span>
                       </CTooltip>
-                    </h5>
-                    <!-- 发现 / 添加 / 停止：图标按钮均带 Tooltip；进行中在按钮旁显示单一阶段文本 -->
-                    <div class="pg-dev-head-actions">
                       <CTooltip :content="t('pages.devices.discover')">
                         <button
-                          class="icon-btn pg-dev-iconbtn"
+                          class="icon-btn pg-dev-iconbtn pg-dev-discover"
+                          :class="{ 'is-running': discover === 'searching' }"
                           type="button"
-                          :disabled="discover === 'searching'"
                           :aria-label="t('pages.devices.discover')"
                           @click="startDiscover"
                         >
-                          <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
+                          <svg class="icon" aria-hidden="true"><use href="#i-sync" /></svg>
                         </button>
                       </CTooltip>
                       <CTooltip :content="t('pages.devices.disc.add')">
@@ -735,10 +733,11 @@ onBeforeUnmount(() => {
                           <svg class="icon" aria-hidden="true"><use href="#i-stop" /></svg>
                         </button>
                       </CTooltip>
-                      <span v-if="discover === 'searching' && currentPhase" class="pg-dev-phase-run" role="status">
-                        {{ t(currentPhase.labelKey) }}<span class="pg-dev-dots">{{ '.'.repeat(dotsCount) }}</span>
-                      </span>
                     </div>
+                    <!-- 发现进度保持在最右侧 -->
+                    <span v-if="discover === 'searching' && currentPhase" class="pg-dev-phase-run" role="status">
+                      {{ t(currentPhase.labelKey) }}<span class="pg-dev-dots">{{ '.'.repeat(dotsCount) }}</span>
+                    </span>
                   </div>
                   <!-- 空态：平台图标五系统轮换 + 名称/平台骨架占位；与卡片同网格，列宽对齐 -->
                   <div v-if="discover !== 'found'" class="pg-dev-grid">
@@ -1333,15 +1332,12 @@ onBeforeUnmount(() => {
 }
 /* 中转状态：仅图标（绿 hub = 已连接 / 红 = 失败），状态描述走 Tooltip */
 .pg-dev-relay {
-  margin-left: var(--sp-2);
-  white-space: nowrap;
+  display: inline-flex;
   cursor: default;
 }
 .pg-dev-relay .icon {
-  display: inline-block;
   width: 14px;
   height: 14px;
-  vertical-align: -2px;
 }
 .pg-dev-relay.is-ok .icon {
   color: var(--online);
@@ -1349,14 +1345,23 @@ onBeforeUnmount(() => {
 .pg-dev-relay.is-fail .icon {
   color: var(--danger);
 }
-/* 节标题右侧动作区：发现 / 添加 / 停止图标按钮（均带 Tooltip）+ 进行中单行阶段文本 */
-.pg-dev-head-actions {
+/* 标题左簇：中转状态 + 发现 / 添加 / 停止图标按钮（均带 Tooltip） */
+.pg-dev-head-left {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
+  min-width: 0;
+}
+/* 发现按钮：进行中 sync 图标反向旋转（与连接中/重连中方向相反） */
+.pg-dev-discover.is-running .icon {
+  animation: pg-dev-spin-rev 3s linear infinite;
+}
+@keyframes pg-dev-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
 }
 .pg-dev-phase-run {
-  margin-left: var(--sp-2);
   font-size: var(--fs-200);
   color: var(--muted);
   white-space: nowrap;
