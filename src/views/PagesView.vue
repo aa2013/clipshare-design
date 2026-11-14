@@ -1301,7 +1301,6 @@ onBeforeUnmount(() => {
             :title="t('pages.detail.addTag')"
             :options="tagPickerOptions"
             :selected="itemTagSelected"
-            :searchable="false"
             @commit="commitItemTags"
             @update:open="itemTagOpen = false"
           />
