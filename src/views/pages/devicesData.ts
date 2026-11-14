@@ -23,6 +23,20 @@ export const OS_CYCLE: ReadonlyArray<PlatformOs> = ['windows', 'macos', 'linux',
 /** 同步协议：中转 / WebDAV / S3（文案 sidebar.devices.proto.*） */
 export type SyncProtocol = 'relay' | 'webdav' | 's3';
 
+/** 协议图标映射：卡片右侧竖排连接信息列（上图标下文本）；中转=节点、WebDAV=远程目录、S3=存储桶 */
+const PROTO_ICON: Record<SyncProtocol, string> = {
+  relay: '#i-hub',
+  webdav: '#i-folder',
+  s3: '#i-database',
+};
+
+/** 离线时右侧整列换成离线图标 + 离线文案，协议信息收进详情抽屉 */
+export const PROTO_OFFLINE_ICON = '#i-block';
+
+export function protoIcon(protocol: SyncProtocol): string {
+  return PROTO_ICON[protocol];
+}
+
 /** 已配对设备：d4 离线，让「全部/在线/离线」三种筛选都有对象；本机（current）不在此页展示 */
 export interface PairedDevice {
   /** 稳定标识，对应 sidebar.device.<key> 设备名 */

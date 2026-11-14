@@ -12,7 +12,7 @@ import CToastHost from '../components/cs/CToastHost.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS } from './pages/historyData';
-import { FOUND_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, type FoundDevice, type PairedDevice } from './pages/devicesData';
+import { FOUND_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice } from './pages/devicesData';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
@@ -292,6 +292,12 @@ function deviceMeta(device: PairedDevice): string {
   return `${t(`pages.devices.os.${device.os}`)} · ${t(`sidebar.devices.proto.${device.protocol}`)}`;
 }
 
+/* 卡片右侧竖排：在线 = 协议图标 + 协议名；离线 = 离线图标 + 离线文案（协议详情在抽屉） */
+function protoMeta(device: PairedDevice): { icon: string; label: string } {
+  if (device.online) return { icon: protoIcon(device.protocol), label: t(`sidebar.devices.proto.${device.protocol}`) };
+  return { icon: PROTO_OFFLINE_ICON, label: t('pages.devices.offline') };
+}
+
 /** 菜单与动作的目标设备：右键落点向上找卡片的 data-key */
 function deviceOf(ctxTarget: Element): PairedDevice | null {
   const key = ctxTarget.closest('.pg-dev-card')?.getAttribute('data-key') ?? null;
@@ -528,7 +534,11 @@ onBeforeUnmount(() => {
                       </span>
                       <span class="pg-dev-main">
                         <b>{{ t(`sidebar.device.${device.key}`) }}</b>
-                        <span class="muted">{{ deviceMeta(device) }}</span>
+                        <span class="muted">{{ t(`pages.devices.os.${device.os}`) }}</span>
+                      </span>
+                      <span class="pg-dev-proto">
+                        <svg class="icon" aria-hidden="true"><use :href="protoMeta(device).icon" /></svg>
+                        <span class="pg-dev-proto-txt">{{ protoMeta(device).label }}</span>
                       </span>
                     </article>
                     <p v-if="!visibleDevices.length" class="pg-dev-none">{{ t('pages.devices.filterEmpty') }}</p>
@@ -1065,6 +1075,24 @@ onBeforeUnmount(() => {
   font-size: var(--fs-100);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 卡片右侧连接信息列：上协议图标、下协议文本；离线整列换离线图标+离线文案，颜色不另设状态色（在线态由左侧平台图标承担） */
+.pg-dev-proto {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  color: var(--muted);
+}
+.pg-dev-proto .icon {
+  width: 16px;
+  height: 16px;
+}
+.pg-dev-proto-txt {
+  font-size: var(--fs-100);
+  line-height: var(--lh-snug);
   white-space: nowrap;
 }
 /* 筛选无结果的整行提示 */
