@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
                           {{ t(`pages.devices.os.${device.os}`) }}
                           <!-- 连接/重连进行中：平台名旁的品牌色活动提示 -->
                           <span v-if="linkPending[device.key]" class="pg-dev-link">
-                            <svg class="icon" aria-hidden="true"><use href="#i-pending" /></svg>
+                            <svg class="icon" aria-hidden="true"><use href="#i-sync" /></svg>
                             {{ t(linkPending[device.key] === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting') }}
                           </span>
                         </span>
@@ -844,7 +844,7 @@ onBeforeUnmount(() => {
                   :aria-label="toggleTip"
                   @click="detailDevice.online ? disconnectDevice(detailDevice) : connectDevice(detailDevice, detailDevice.manualOff ? 'connect' : 'reconnect')"
                 >
-                  <svg v-if="linkPending[detailDevice.key]" class="icon pg-dev-btn-spin" aria-hidden="true"><use href="#i-pending" /></svg>
+                  <svg v-if="linkPending[detailDevice.key]" class="icon pg-dev-btn-spin" aria-hidden="true"><use href="#i-sync" /></svg>
                   <svg v-else class="icon" aria-hidden="true"><use :href="detailDevice.online ? '#i-link_off' : '#i-link'" /></svg>
                 </button>
               </CTooltip>
@@ -1197,18 +1197,19 @@ onBeforeUnmount(() => {
   line-height: var(--lh-snug);
   white-space: nowrap;
 }
-/* 连接/重连进行中：平台名旁的品牌色活动提示，图标持续旋转（i-pending 点阵转起来即活动指示） */
+/* 连接/重连进行中：平台名旁的活动提示——默认色、无底，sync 图标约 3s/圈（2026-11-14 用户参考图定案）。
+   不用 inline-flex：svg 无文本基线会整块下沉；纯内联让文字与平台名同基线，图标单独下沉光学对齐 */
 .pg-dev-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
   margin-left: var(--sp-2);
-  color: var(--brand);
+  white-space: nowrap;
 }
 .pg-dev-link .icon {
+  display: inline-block;
   width: 12px;
   height: 12px;
-  animation: pg-dev-spin 0.9s linear infinite;
+  margin-right: 3px;
+  vertical-align: -1.5px;
+  animation: pg-dev-spin 3s linear infinite;
 }
 @keyframes pg-dev-spin {
   to {
@@ -1217,7 +1218,7 @@ onBeforeUnmount(() => {
 }
 /* 抽屉连接按钮进行中：图标与卡片进行中提示同节奏旋转 */
 .pg-dev-btn-spin {
-  animation: pg-dev-spin 0.9s linear infinite;
+  animation: pg-dev-spin 3s linear infinite;
 }
 /* 抽屉 footer 图标按钮：icon-btn 无 tone 变体，danger 与禁用态补齐（hover 惯例对齐 .btn.tone-danger） */
 .pg-dev-iconbtn.is-danger {
