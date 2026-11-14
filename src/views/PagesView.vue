@@ -745,15 +745,6 @@ onBeforeUnmount(() => {
                     </button>
                   </label>
                   <button
-                    class="icon-btn icon-btn--sm"
-                    type="button"
-                    :title="t('pages.history.export')"
-                    :aria-label="t('pages.history.export')"
-                    @click="exportHistory"
-                  >
-                    <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
-                  </button>
-                  <button
                     class="icon-btn icon-btn--sm pg-filter-btn"
                     :class="{ 'has-filter': filterActive }"
                     type="button"
@@ -763,6 +754,15 @@ onBeforeUnmount(() => {
                   >
                     <svg class="icon" aria-hidden="true"><use href="#i-filter_alt" /></svg>
                     <i v-if="filterActive" class="pg-filter-dot" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    class="icon-btn icon-btn--sm"
+                    type="button"
+                    :title="t('pages.history.export')"
+                    :aria-label="t('pages.history.export')"
+                    @click="exportHistory"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
                   </button>
                   <button
                     class="icon-btn icon-btn--sm"
