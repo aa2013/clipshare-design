@@ -675,7 +675,6 @@
     "detail": {
       "title": "Detail",
       "source": "Source",
-      "pickSource": "Choose source",
       "clearSource": "Clear source",
       "clearSourceConfirm": "This entry will no longer be linked to its source app. Clear it?",
       "sourceCleared": "Source cleared",

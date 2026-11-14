@@ -161,11 +161,13 @@ function toggleDraft(list: 'devices' | 'tags' | 'sources', key: string): void {
   };
 }
 
-/* 来源选择器：按设备分组的折叠面板；本地副本，确定才写回 draft */
+/* 来源选择器：按设备分组的折叠面板；本地副本，确定才写回 draft（详情抽屉复用为单选模式） */
+const srcPickerMode = ref<'filter' | 'detail'>('filter');
 const srcPickerOpen = ref(false);
 const srcLocal = ref<string[]>([]);
 const srcOpen = ref<Record<string, boolean>>({});
 function openSourcePicker(): void {
+  srcPickerMode.value = 'filter';
   srcLocal.value = [...draft.value.sources];
   srcSearch.value = '';
   srcPickerOpen.value = true;
@@ -173,7 +175,26 @@ function openSourcePicker(): void {
 function toggleSrcLocal(key: string): void {
   srcLocal.value = srcLocal.value.includes(key) ? srcLocal.value.filter((v) => v !== key) : [...srcLocal.value, key];
 }
+/** 选择器行点击：筛选 = 多选切换；详情 = 单选替换 */
+function onSrcRowClick(key: string): void {
+  if (srcPickerMode.value === 'detail') {
+    srcLocal.value = [key];
+    return;
+  }
+  toggleSrcLocal(key);
+}
 function commitSources(): void {
+  if (srcPickerMode.value === 'detail') {
+    /* 详情单选：写回该条来源（复合键取 source 段） */
+    const item = detailItem.value;
+    const key = srcLocal.value[0];
+    if (item) {
+      const source = key ? key.slice(key.indexOf(':') + 1) : '';
+      sourceOverrides.value = { ...sourceOverrides.value, [item.id]: source };
+    }
+    srcPickerOpen.value = false;
+    return;
+  }
   draft.value = { ...draft.value, sources: [...srcLocal.value] };
   srcPickerOpen.value = false;
 }
@@ -186,9 +207,13 @@ const srcSearch = ref('');
 const tagSearch = ref('');
 const devSearch = ref('');
 const filteredGroups = computed(() => {
+  /* 详情模式：只列当前条目设备的来源组 */
+  const base = srcPickerMode.value === 'detail'
+    ? SOURCE_GROUPS.filter((group) => group.deviceKey === detailItem.value?.deviceKey)
+    : SOURCE_GROUPS;
   const kw = srcSearch.value.trim().toLowerCase();
-  if (!kw) return SOURCE_GROUPS;
-  return SOURCE_GROUPS
+  if (!kw) return base;
+  return base
     .map((group) => ({ ...group, apps: group.apps.filter((app) => (app.name + ' ' + app.sub).toLowerCase().includes(kw)) }))
     .filter((group) => group.apps.length);
 });
@@ -406,25 +431,14 @@ function commitItemTags(): void {
   itemTagOpen.value = false;
 }
 
-/* 详情来源弹窗：列该条设备的应用，单选写回 */
-const srcPickOpen = ref(false);
-const srcPickLocal = ref('');
-const srcPickApps = computed(() => {
-  const item = detailItem.value;
-  if (!item) return [];
-  return SOURCE_GROUPS.find((group) => group.deviceKey === item.deviceKey)?.apps ?? [];
-});
+/* 详情来源选择：复用筛选的来源选择器（单选模式，openSrcPick 定义于筛选区） */
 function openSrcPick(): void {
   const item = detailItem.value;
   if (!item) return;
-  srcPickLocal.value = item.source;
-  srcPickOpen.value = true;
-}
-function commitSrcPick(): void {
-  const item = detailItem.value;
-  if (!item) return;
-  sourceOverrides.value = { ...sourceOverrides.value, [item.id]: srcPickLocal.value };
-  srcPickOpen.value = false;
+  srcPickerMode.value = 'detail';
+  srcLocal.value = item.source ? [`${item.deviceKey}:${item.source}`] : [];
+  srcSearch.value = '';
+  srcPickerOpen.value = true;
 }
 
 /** 导出：把当前筛选出的条目落成 txt 下载 */
@@ -1178,7 +1192,7 @@ onBeforeUnmount(() => {
                       :class="{ 'is-on': srcLocal.includes(`${group.deviceKey}:${app.source}`) }"
                       type="button"
                       data-ripple
-                      @click="toggleSrcLocal(`${group.deviceKey}:${app.source}`)"
+                      @click="onSrcRowClick(`${group.deviceKey}:${app.source}`)"
                     >
                       <span class="app-ico pg-src-ico" aria-hidden="true">
                         <svg class="icon"><use :href="`#b-${app.source}`" /></svg>
@@ -1312,7 +1326,7 @@ onBeforeUnmount(() => {
               <div v-else class="pg-dev-detail-head">
                 <button class="chip" type="button" @click="openSrcPick">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
-                  {{ t('pages.detail.pickSource') }}
+                  {{ t('pages.f.pick_source') }}
                 </button>
               </div>
 
@@ -1402,36 +1416,6 @@ onBeforeUnmount(() => {
             </template>
             <button class="btn tone-plain" type="button" @click="itemTagOpen = false">{{ t('common.cancel') }}</button>
             <button class="btn" type="button" @click="commitItemTags">{{ t('common.confirm') }}</button>
-          </CDialog>
-
-          <!-- 详情来源选择：该条设备的应用，单选写回 -->
-          <CDialog :open="srcPickOpen" :title="t('pages.detail.pickSource')" @update:open="srcPickOpen = false">
-            <template #body>
-              <div class="pg-src-sheet">
-                <div class="pg-pick-list">
-                  <button
-                    v-for="app in srcPickApps"
-                    :key="app.source"
-                    class="pg-src-row"
-                    :class="{ 'is-on': srcPickLocal === app.source }"
-                    type="button"
-                    data-ripple
-                    @click="srcPickLocal = app.source"
-                  >
-                    <span class="app-ico pg-src-ico" aria-hidden="true">
-                      <svg class="icon"><use :href="`#b-${app.source}`" /></svg>
-                    </span>
-                    <span class="pg-src-main">
-                      <b>{{ app.name }}</b>
-                      <span class="pg-src-sub">{{ app.sub }}</span>
-                    </span>
-                    <svg v-if="srcPickLocal === app.source" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
-                  </button>
-                </div>
-              </div>
-            </template>
-            <button class="btn tone-plain" type="button" @click="srcPickOpen = false">{{ t('common.cancel') }}</button>
-            <button class="btn" type="button" @click="commitSrcPick">{{ t('common.confirm') }}</button>
           </CDialog>
 
           <!-- 设备详情抽屉：毛玻璃遮罩 + 实色渐变面板（COverlay variant=drawer） -->

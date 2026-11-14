@@ -675,7 +675,6 @@
     "detail": {
       "title": "详情",
       "source": "来源",
-      "pickSource": "选择来源",
       "clearSource": "清除来源",
       "clearSourceConfirm": "清除后该条记录不再关联来源应用，确定清除？",
       "sourceCleared": "已清除来源",
