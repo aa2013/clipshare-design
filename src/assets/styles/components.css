@@ -152,7 +152,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 
 /* ============ 单选 / 复选（choice 系：与开关同族的实色填充语言，全程无边框） ============ */
 /* 底色分两档：未选中取内嵌面档 --surface-2，hover 只把 mark 提亮到 --surface-3；
-   选中 --brand-fill + --on-brand 图形。未选中若直接用 --surface-3（hover 档），
+   选中 135° 品牌微渐变（grad-a 浅蓝 → grad-b 浅紫，面积小渐变不明显、有呼吸感）+ --on-brand 图形。未选中若直接用 --surface-3（hover 档），
    mark 与 hover 态无差别，密集列表会整体偏重。
    动效分工：颜色一律 150ms（--dur-micro，tokens 注明「复选」用途）；选中瞬间的进入动效用
    --ease-pop 回弹（tokens 注明回弹仅限选中/勾选，全站唯一）——复选 = 图形 pop + 勾标描画
@@ -191,13 +191,13 @@ textarea.input { resize: vertical; min-height: 96px; }
   transition: stroke-dashoffset var(--dur-micro-lg) var(--ease);
 }
 .choice--check input:checked + .mark {
-  background: var(--brand-fill);
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
   animation: choice-pop var(--dur-micro-lg) var(--ease-pop);
 }
 .choice--check input:checked + .mark path { stroke-dashoffset: 0; }
 /* 半选：底与勾选同档，勾标隐去、横条 scaleX 进入，两者同在一个 svg 内按状态切换。
    横条是 svg 内的 rect，几何按 mark 18px 折算（12 单位 = 18px），即 10×2px 居中 */
-.choice.is-indeterminate .mark { background: var(--brand-fill); }
+.choice.is-indeterminate .mark { background: linear-gradient(135deg, var(--grad-a), var(--grad-b)); }
 .choice.is-indeterminate .mark path { stroke-dashoffset: 1; }
 .choice--check .dash {
   fill: currentColor; stroke: none;
@@ -213,19 +213,20 @@ textarea.input { resize: vertical; min-height: 96px; }
   background: currentColor; transform: scale(0);
   transition: transform var(--dur-micro) var(--ease);
 }
-.choice--radio input:checked + .mark { background: var(--brand-fill); }
+.choice--radio input:checked + .mark { background: linear-gradient(135deg, var(--grad-a), var(--grad-b)); }
 .choice--radio input:checked + .mark::after {
   transform: scale(1);
   transition: transform var(--dur-micro-lg) var(--ease-pop);
 }
 @keyframes choice-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
 
-/* 禁用：文字与图形降档（选中用品牌淡底 + soft-ink），不响应指针（hover/水波纹自然消失）；
+/* 禁用：文字与图形降档（选中底转中性浅灰、勾标转中灰，刻意压低存在感），
+   不响应指针（hover/水波纹自然消失）；
    未选中不填充——常态底已是内嵌面档，填充会与常态同底而不可辨 */
 .choice.is-disabled { color: var(--faint); cursor: default; pointer-events: none; }
 .choice.is-disabled .mark { background: var(--surface); color: var(--faint); }
 .choice.is-disabled input:checked + .mark,
-.choice.is-disabled.is-indeterminate .mark { background: var(--brand-soft); color: var(--brand-soft-ink); }
+.choice.is-disabled.is-indeterminate .mark { background: var(--surface-3); color: var(--faint); }
 
 /* ============ 列表行 ============ */
 .list { display: flex; flex-direction: column; gap: var(--sp-1); }

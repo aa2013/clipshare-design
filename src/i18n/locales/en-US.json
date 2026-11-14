@@ -93,7 +93,7 @@
     },
     "choice": {
       "title": "Radio & checkbox",
-      "desc": "Choice controls keep the switch's solid-fill language: light grey fill unchecked, brand fill with a white glyph checked, never outlined; checking pops with the spring easing and a drawn checkmark, checkboxes add indeterminate for select-all linking",
+      "desc": "Choice controls: light grey fill unchecked, a subtle 135° brand gradient (light blue → light violet, same source as the logo and slider) with a white glyph checked, never outlined; checking pops with the spring easing and a drawn checkmark, checkboxes add indeterminate for select-all linking",
       "radioLabel": "Trigger timing (radio group)",
       "radioAfterCopy": "After copy",
       "radioNotify": "On new notification",
