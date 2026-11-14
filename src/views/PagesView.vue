@@ -6,6 +6,7 @@ import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
 import CDateRangePicker from '../components/cs/CDateRangePicker.vue';
 import CDrawer from '../components/cs/CDrawer.vue';
+import COverlay from '../components/cs/COverlay.vue';
 import CDialog from '../components/cs/CDialog.vue';
 import CSkeleton from '../components/cs/CSkeleton.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
@@ -421,6 +422,31 @@ function openSrcPick(): void {
   srcPickerOpen.value = true;
 }
 
+/* ---------- 大爆炸分词（design.md 1.6）：全窗毛玻璃层，原型用固定演示词块 ---------- */
+const BB_WORDS: ReadonlyArray<string> = [
+  '明早', '十点', '项目', '评审会', '，', '讨论', '新版', '设计稿', '与', '同步', '规则', '，',
+  '请', '提前', '把', '问题', '清单', '发', '到', '群里', '。', '新版', '规则', '引擎', '支持',
+  '正则', '与', '脚本', '，', '参数', '可', '实时', '预览', '运行', '结果', '。',
+];
+const isBbPunct = (word: string): boolean => /^[，。！？、；：,.!?;:]$/.test(word);
+const bbOpen = ref(false);
+const bbSelected = ref<Set<number>>(new Set());
+function openBigBang(): void {
+  bbSelected.value = new Set();
+  bbOpen.value = true;
+}
+function toggleBb(index: number): void {
+  const next = new Set(bbSelected.value);
+  if (next.has(index)) next.delete(index);
+  else next.add(index);
+  bbSelected.value = next;
+}
+async function copyBb(): Promise<void> {
+  const picked = BB_WORDS.filter((_, index) => bbSelected.value.has(index));
+  const ok = await copy((picked.length ? picked : [...BB_WORDS]).join(''));
+  toast(t('common.copied'), ok ? 'ok' : 'warn');
+}
+
 /** 导出：把当前筛选出的条目落成 txt 下载 */
 function exportHistory(): void {
   const lines = visibleItems.value.map((item) => `[${item.time}] ${item.text}`).join('\n');
@@ -475,12 +501,12 @@ async function removeItem(ctxTarget: Element): Promise<void> {
 }
 
 /** 共享菜单体：两张菜单只差第一项（置顶 ↔ 取消置顶）。
-    标签 / 修改内容直接打开详情抽屉进入对应动作；分词页面尚未设计，先以 warn toast 兜底占位。 */
+    标签只弹标签选择弹窗；修改内容打开详情抽屉进入编辑态；分词打开大爆炸毛玻璃层（固定演示词块）。 */
 function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => void }): MenuEntry[] {
   const run = (fn: (ctx: MenuContext) => void) => (ctx?: MenuContext) => { if (ctx) fn(ctx); };
   return [
     { icon: pinEntry.icon, labelKey: pinEntry.labelKey, onClick: () => pinEntry.onClick() },
-    { icon: 'content_cut', labelKey: 'pages.menu.segment', onClick: () => toast(t('pages.todo.segment'), 'warn') },
+    { icon: 'content_cut', labelKey: 'pages.menu.segment', onClick: run((ctx) => { const it = currentItem(ctx.target); if (!it) return; if (it.kind === 'text' || it.kind === 'sms') openBigBang(); else toast(t('pages.bb.unsupported'), 'warn'); }) },
     { icon: 'content_copy', labelKey: 'pages.menu.copy', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) void copyItem(it); }) },
     { icon: 'sync', labelKey: 'pages.menu.resync', onClick: run((ctx) => { const st = states.value.find((s) => s.id === currentItem(ctx.target)?.id); if (st) { st.unsynced = false; toast(t('pages.resynced'), 'ok'); } }) },
     { icon: 'label', labelKey: 'pages.menu.tag', onClick: run((ctx) => { const it = currentItem(ctx.target); if (it) openItemTagPicker(it.id); }) },
@@ -1325,6 +1351,27 @@ onBeforeUnmount(() => {
             @update:open="itemTagOpen = false"
           />
 
+          <!-- 大爆炸分词：全窗毛玻璃层（复用 COverlay σ10 档，无实色面板），原型展示固定演示词块 -->
+          <COverlay :open="bbOpen" variant="sheet" @update:open="bbOpen = false">
+            <div class="pg-bb" role="dialog" aria-modal="true" :aria-label="t('pages.bb.title')">
+              <div class="pg-bb-flow">
+                <button
+                  v-for="(word, i) in BB_WORDS"
+                  :key="i"
+                  class="pg-bb-token"
+                  :class="{ 'is-on': bbSelected.has(i), 'is-punct': isBbPunct(word) }"
+                  type="button"
+                  @click="toggleBb(i)"
+                >{{ word }}</button>
+              </div>
+              <div class="pg-bb-bar">
+                <span class="pg-bb-count">{{ t('pages.bb.selected', { n: bbSelected.size }) }}</span>
+                <button class="btn tone-plain" type="button" @click="bbOpen = false">{{ t('common.close') }}</button>
+                <button class="btn" type="button" @click="copyBb">{{ t('common.copy') }}</button>
+              </div>
+            </div>
+          </COverlay>
+
           <!-- 设备详情抽屉：毛玻璃遮罩 + 实色渐变面板（COverlay variant=drawer） -->
           <CDrawer :open="!!detailDevice" :title="t('pages.devices.detailTitle')" @update:open="detailKey = null">
             <div v-if="detailDevice" class="pg-dev-detail">
@@ -2104,5 +2151,78 @@ onBeforeUnmount(() => {
   min-height: 160px;
   font-size: var(--fs-200);
   line-height: var(--lh-normal);
+}
+
+/* 大爆炸分词：层自身即毛玻璃（glass σ20 叠加遮罩 σ10，底下内容不可辨），
+   容器穿透点击让空白处直达遮罩关闭；内容随遮罩同步淡入 */
+.pg-bb {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  opacity: 0;
+  transition: opacity var(--dur-overlay) var(--ease-inout);
+  pointer-events: none;
+}
+.overlay.is-open .pg-bb {
+  opacity: 1;
+}
+.pg-bb-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: min(640px, 100%);
+  max-height: 72%;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.pg-bb-token {
+  border: none;
+  border-radius: var(--r);
+  padding: var(--sp-1) var(--sp-2);
+  background: transparent;
+  font-size: var(--fs-300);
+  line-height: var(--lh-snug);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-bb-token:hover {
+  background: var(--state-hover);
+}
+.pg-bb-token.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+.pg-bb-token.is-punct {
+  color: var(--faint);
+}
+/* 悬浮操作条：毛玻璃面板（同菜单材质） */
+.pg-bb-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-overlay);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+}
+.pg-bb-count {
+  margin-right: auto;
+  font-size: var(--fs-200);
+  color: var(--ink-2);
 }
 </style>

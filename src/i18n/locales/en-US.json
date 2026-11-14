@@ -810,8 +810,10 @@
       "t7": "This entry came from an unrecognized app",
       "r7": "(Source app uninstalled, raw content unavailable)"
     },
-    "todo": {
-      "segment": "Segmentation page coming soon"
+    "bb": {
+      "title": "Big Bang tokens",
+      "selected": "{n} selected",
+      "unsupported": "Images and files don't support segmentation yet"
     },
     "deleted": "Entry deleted",
     "confirmDelete": "This entry will be removed from all devices. Delete it?",
