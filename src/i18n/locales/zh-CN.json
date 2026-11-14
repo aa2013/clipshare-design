@@ -668,7 +668,6 @@
       "myDevices": "我的设备",
       "foundTitle": "发现设备",
       "discover": "发现设备",
-      "discovering": "搜索中…",
       "pairing": "配对中…",
       "paired": "已与 {name} 配对",
       "unpair": "解除配对",
@@ -684,6 +683,15 @@
       "reconnect": "重新连接",
       "connecting": "连接中",
       "reconnecting": "重连中",
+      "disc": {
+        "stop": "停止",
+        "paired": "连接已配对设备",
+        "broadcast": "广播发现",
+        "subnet": "子网扫描",
+        "relay": "中转发现",
+        "relayOk": "中转已连接",
+        "relayFail": "中转失败"
+      },
       "syncNow": "同步数据",
       "syncStarted": "已向 {name} 发起同步",
       "offlineHint": "设备不在线，无法同步数据",

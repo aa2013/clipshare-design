@@ -668,7 +668,6 @@
       "myDevices": "My devices",
       "foundTitle": "Discovered",
       "discover": "Discover",
-      "discovering": "Discovering…",
       "pairing": "Pairing…",
       "paired": "Paired with {name}",
       "unpair": "Unpair",
@@ -684,6 +683,15 @@
       "reconnect": "Reconnect",
       "connecting": "Connecting…",
       "reconnecting": "Reconnecting…",
+      "disc": {
+        "stop": "Stop",
+        "paired": "Connect paired devices",
+        "broadcast": "Broadcast discovery",
+        "subnet": "Subnet scan",
+        "relay": "Relay discovery",
+        "relayOk": "Relay connected",
+        "relayFail": "Relay failed"
+      },
       "syncNow": "Sync data",
       "syncStarted": "Sync requested for {name}",
       "offlineHint": "Device is offline; sync is not available",

@@ -425,23 +425,77 @@ async function unpairDevice(device: PairedDevice | null, done?: () => void): Pro
 
 /* ---------- 发现设备 ---------- */
 
-/** 三态：空态轮换 → 搜索中 → 出结果；配完回空态（design.md 2.2 / 2.3.2） */
+/** 三态：空态轮换 → 分阶段发现 → 出结果；配完回空态（design.md 2.2 / 2.3.2） */
 type DiscoverPhase = 'idle' | 'searching' | 'found';
 const discover = ref<DiscoverPhase>('idle');
 const found = ref<FoundDevice[]>([]);
 /** 配对进行中的设备：按钮禁用并切「配对中」文案 */
 const pairingKeys = ref<string[]>([]);
 
-let discoverTimer: number | null = null;
+/* 中转连接状态（最近一次握手结果）：走完发现 = 已连接，停止 = 失败（演示） */
+const relayStatus = ref<'connected' | 'failed'>('connected');
+
+/* 发现分四阶段顺序展示；进行中阶段的文字后面 1→3 循环跳点 */
+const DISCOVERY_PHASES: ReadonlyArray<{ key: string; labelKey: string; duration: number }> = [
+  { key: 'paired', labelKey: 'pages.devices.disc.paired', duration: 1200 },
+  { key: 'broadcast', labelKey: 'pages.devices.disc.broadcast', duration: 1400 },
+  { key: 'subnet', labelKey: 'pages.devices.disc.subnet', duration: 1600 },
+  { key: 'relay', labelKey: 'pages.devices.disc.relay', duration: 1200 },
+];
+const phaseIndex = ref(-1);
+const dotsCount = ref(1);
+let phaseTimer: number | null = null;
+let dotsTimer: number | null = null;
+
+function clearDiscoverTimers(): void {
+  if (phaseTimer !== null) {
+    clearTimeout(phaseTimer);
+    phaseTimer = null;
+  }
+  if (dotsTimer !== null) {
+    clearInterval(dotsTimer);
+    dotsTimer = null;
+  }
+}
+
 function startDiscover(): void {
   if (discover.value === 'searching') return;
   discover.value = 'searching';
   found.value = [];
-  discoverTimer = window.setTimeout(() => {
-    discoverTimer = null;
+  phaseIndex.value = 0;
+  dotsCount.value = 1;
+  dotsTimer = window.setInterval(() => {
+    dotsCount.value = (dotsCount.value % 3) + 1;
+  }, 420);
+  schedulePhase(0);
+}
+
+function schedulePhase(index: number): void {
+  phaseTimer = window.setTimeout(() => {
+    phaseTimer = null;
+    if (index < DISCOVERY_PHASES.length - 1) {
+      phaseIndex.value = index + 1;
+      schedulePhase(index + 1);
+      return;
+    }
+    /* 走完全部阶段：出结果并标记中转已连接 */
+    phaseIndex.value = -1;
+    if (dotsTimer !== null) {
+      clearInterval(dotsTimer);
+      dotsTimer = null;
+    }
     found.value = FOUND_DEVICES.filter((device) => !paired.value.some((p) => p.key === device.key));
     discover.value = found.value.length ? 'found' : 'idle';
-  }, 1500);
+    relayStatus.value = 'connected';
+  }, DISCOVERY_PHASES[index].duration);
+}
+
+/* 停止发现：回空态；中转握手未完成，演示标记为失败 */
+function stopDiscover(): void {
+  clearDiscoverTimers();
+  phaseIndex.value = -1;
+  discover.value = 'idle';
+  relayStatus.value = 'failed';
 }
 
 /** 配对：短暂「配对中」后并入我的设备；全部配完回空态轮换 */
@@ -467,7 +521,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   if (cycleTimer !== null) clearInterval(cycleTimer);
-  if (discoverTimer !== null) clearTimeout(discoverTimer);
+  clearDiscoverTimers();
 });
 </script>
 
@@ -633,19 +687,51 @@ onBeforeUnmount(() => {
                 <!-- 发现设备：空态轮换 → 搜索 → 配对（2.2 / 2.3.2） -->
                 <section class="pg-dev-sec">
                   <div class="pg-dev-sec-head">
-                    <h5>{{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span></h5>
+                    <h5>
+                      {{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span>
+                      <!-- 中转连接状态：轻量单行，完成绿图形文字中性，失败转红 -->
+                      <span class="pg-dev-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'">
+                        <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
+                        {{ t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk') }}
+                      </span>
+                    </h5>
                     <button
+                      v-if="discover === 'searching'"
                       class="btn btn--sm tone-plain"
                       type="button"
-                      :disabled="discover === 'searching'"
+                      @click="stopDiscover"
+                    >
+                      {{ t('pages.devices.disc.stop') }}
+                    </button>
+                    <button
+                      v-else
+                      class="btn btn--sm tone-plain"
+                      type="button"
                       @click="startDiscover"
                     >
                       <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
-                      {{ t(discover === 'searching' ? 'pages.devices.discovering' : 'pages.devices.discover') }}
+                      {{ t('pages.devices.discover') }}
                     </button>
                   </div>
+                  <!-- 发现进行中：四阶段步骤卡，当前阶段文字后 1→3 跳点 -->
+                  <div v-if="discover === 'searching'" class="pg-dev-grid">
+                    <div class="pg-dev-phases" role="status">
+                      <div
+                        v-for="(phase, i) in DISCOVERY_PHASES"
+                        :key="phase.key"
+                        class="pg-dev-phase"
+                        :class="{ 'is-done': i < phaseIndex, 'is-current': i === phaseIndex, 'is-todo': i > phaseIndex }"
+                      >
+                        <svg v-if="i < phaseIndex" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+                        <span v-else class="pg-dev-phase-dot" aria-hidden="true"></span>
+                        <span class="pg-dev-phase-txt">
+                          {{ t(phase.labelKey) }}<span v-if="i === phaseIndex" class="pg-dev-dots">{{ '.'.repeat(dotsCount) }}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                   <!-- 空态：平台图标五系统轮换 + 名称/平台骨架占位；与卡片同网格，列宽对齐 -->
-                  <div v-if="discover !== 'found'" class="pg-dev-grid">
+                  <div v-else-if="discover !== 'found'" class="pg-dev-grid">
                     <div class="pg-dev-scan" aria-hidden="true">
                       <span class="app-ico pg-dev-ico pg-dev-cycle">
                         <svg :key="cycleIndex" class="icon"><use :href="osIcon(OS_CYCLE[cycleIndex])" /></svg>
@@ -1207,7 +1293,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-right: 3px;
+  margin-right: 1px;
   vertical-align: -1.5px;
   animation: pg-dev-spin 3s linear infinite;
 }
@@ -1234,6 +1320,81 @@ onBeforeUnmount(() => {
 }
 .pg-dev-iconbtn:disabled:hover {
   background: transparent;
+}
+/* 中转连接状态：跟随节标题的轻量状态行（完成绿图形文字中性，失败整项转红） */
+.pg-dev-relay {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-100);
+  font-weight: var(--fw-regular);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pg-dev-relay .icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+  vertical-align: -1.5px;
+}
+.pg-dev-relay.is-ok .icon {
+  color: var(--online);
+}
+.pg-dev-relay.is-fail {
+  color: var(--danger);
+}
+.pg-dev-relay.is-fail .icon {
+  color: var(--danger);
+}
+/* 发现阶段卡：四步顺序展示——完成绿勾 / 当前 ink 文字 + 跳点 / 未到灰点 */
+.pg-dev-phases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--r);
+}
+.pg-dev-phase {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+  font-size: var(--fs-200);
+  line-height: var(--lh-snug);
+}
+.pg-dev-phase .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--online);
+  flex: none;
+}
+/* 灰点与绿勾占同宽列（7px 点 + 两侧 3.5px = 14px），各行文字起点对齐 */
+.pg-dev-phase-dot {
+  width: 7px;
+  height: 7px;
+  margin: 0 3.5px;
+  flex: none;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+}
+.pg-dev-phase.is-current .pg-dev-phase-dot {
+  background: var(--brand-fill);
+}
+.pg-dev-phase-txt {
+  color: var(--muted);
+}
+.pg-dev-phase.is-current .pg-dev-phase-txt {
+  color: var(--ink);
+}
+.pg-dev-phase.is-todo .pg-dev-phase-txt {
+  color: var(--faint);
+}
+/* 跳点：1→3 循环，预留宽度避免文字抖动 */
+.pg-dev-dots {
+  display: inline-block;
+  min-width: 17px;
+  letter-spacing: 2px;
+  text-align: left;
+  color: var(--muted);
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {
