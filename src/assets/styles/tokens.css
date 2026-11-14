@@ -7,7 +7,7 @@
      文字档 #4262B8（按钮文字/链接/图标） · 填充档 #4E71C6（FAB/进度/实心选中，白字 4.7）
      选中淡底 #CFDAF6 · 选中文字 #3955A0 · hover #EDF1FC / 品牌 10% 半透明
      开关轨道 = brand-fill（白钮 4.7） · 蓝紫渐变 #4FA8E8→#8B7FF0（logo/叙事/滑块激活）
-     弹窗/抽屉面板：亮色微渐变 #E3EFF9→#E4E7FA，暗色 #24292F
+     弹窗/抽屉面板：亮色白底微渐变 #FFFFFF→#EEF2FB，暗色抬亮冷灰渐变 #2E343E→#262A35（2026-11-14 二次调档）
 
    分隔策略（无描边扁平）：
      容器一律不描边——卡片靠 surface 与 bg 的底色差分隔，内边距给足；
@@ -83,9 +83,11 @@
   --surface-2: #EBEEF2;  /* 内嵌面：输入框、侧栏、代码块、色样轨道 */
   --surface-3: #E3E7ED;  /* 更深一档：hover 填充 */
   --panel-bg: #DDE1E3;   /* 实色面板底：侧栏框等沿用 */
-  /* 弹窗/抽屉/底部面板：舞台蓝白分别混入品牌蓝/紫的淡渐变，方向与 mesh 光晕一致（左上冷 → 右下紫） */
-  --overlay-panel-tint-from: color-mix(in srgb, var(--stage-base) 92%, var(--grad-a) 8%);
-  --overlay-panel-tint-to: color-mix(in srgb, var(--stage-base) 88%, var(--grad-b) 12%);
+  /* 弹窗/抽屉/底部面板：白底 + 右下角极淡冷紫的微渐变（左上光感 → 右下冷调）；
+     2026-11-14 二次调档：面板退出界面蓝紫家族——白底实色面在彩色 mesh 虚化背景上最「跳」，
+     色彩交给遮罩透出的背景与品牌点缀；与底色同族的淡渐变会被吃掉，大面板显得平板单调 */
+  --overlay-panel-tint-from: #FFFFFF;
+  --overlay-panel-tint-to: #EEF2FB;
   --overlay-panel-bg: linear-gradient(135deg, var(--overlay-panel-tint-from), var(--overlay-panel-tint-to));
   /* 文字（对齐官网灰阶） */
   --ink: #1F2329;        /* 主文字 */
@@ -210,7 +212,9 @@ html.theme-dark,
   --surface-2: #15181C;
   --surface-3: #2E343B;
   --panel-bg: #24292F;   /* 暗色实色面板底 = 卡片色同值（侧栏框等沿用） */
-  --overlay-panel-bg: #24292F; /* 暗色弹窗/抽屉/底部面板底 = 卡片色同值 */
+  /* 暗色弹窗/抽屉面板：整体抬亮脱离卡片层次（surface #24292F），左上更亮、右下沉一档，微带冷调 */
+  --overlay-panel-tint-from: #2E343E;
+  --overlay-panel-tint-to: #262A35;
   --ink: #ECEFF3;
   --ink-2: #B4BCC6;
   --muted: #99A3AF;

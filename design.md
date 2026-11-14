@@ -61,12 +61,12 @@
 - 1.8 条件过滤：日期范围（到天）、同步/未同步、设备、标签、来源。
 
 **2. 设备页面**
-- 2.1 我的设备：已配对设备卡片，可筛选全部/离线/在线。
-- 2.2 发现设备：展示发现的设备，可点击按钮发现/添加设备。
+- 2.1 我的设备：已配对设备卡片，可筛选全部/离线/在线；本机（当前设备）不在此页展示，也不出现在底栏在线设备 Popover。卡片交互为右键菜单（立即同步/重命名/解除配对，解除需二次确认）+ 点击打开详情抽屉。
+- 2.2 发现设备：展示发现的设备，可点击按钮发起发现；发现卡片整体点击即发起配对（无独立配对按钮）。
 - 2.3 设备卡片：
   - 2.3.1 设备平台图标（五个系统类型）、设备名称、平台名称、在线状态图标、协议状态文本、在线状态（可通过平台图标颜色表示）；协议分为中转/webdav/s3。
   - 2.3.2 发现设备区域若未发现设备，展示空状态设备卡片：平台图标在五个系统中轮流展示（有动画间隔），设备名称/类型文本以骨架屏占位。
-- 2.4 查看本机 IP：一个按钮（布局待定）。
+- 2.4 查看本机 IP：已定案——入口在侧栏品牌行行尾的二维码按钮，扫码连接弹窗内展示连接串与本机各网卡 IP；设备页不再单设入口。
 
 **3. 文件发送页面**
 分三块：历史、接收进度、发送进度。
@@ -92,7 +92,7 @@
 **6. 导航**
 - 小屏：底部导航。大屏：侧面导航；需丰富利用侧边栏空间，不能只是几个页面菜单平铺，需结合上述内容做排版/布局/功能调整。
 
-**大屏抽屉与弹窗**：遮罩为毛玻璃/高斯模糊（弹窗 σ5、抽屉 σ10），内容面板为实色微渐变（亮色 `#E3EFF9 → #E4E7FA`，暗色 `#24292F`）；弹窗通常居中；抽屉通常占右侧 400px。内容面板不要再叠加 backdrop-filter，避免与遮罩模糊重复。
+**大屏抽屉与弹窗**：遮罩为毛玻璃/高斯模糊（弹窗 σ5、抽屉 σ10），内容面板为实色微渐变（亮色 `#FFFFFF → #EEF2FB`，暗色 `#2E343E → #262A35`）；弹窗通常居中；抽屉通常占右侧 400px。内容面板不要再叠加 backdrop-filter，避免与遮罩模糊重复。
 
 ### 四、设计系统落地约定（当前实现）
 
@@ -133,7 +133,7 @@
    - `outline` / `outlineVariant` ← `line-2` / `line`
    - `error` / `errorContainer` ← `danger` / `danger-soft`
 2. **M3 没有的文字档**：`brand`（按钮/链接文字）比 `primary`（填充档）深，不能直接塞进 `primary`；放进 `ThemeExtension<ClipShareColors>`，同时承载 `brand-softer`、`brand-hover-bg`、success/warning/info、stage 光晕、glass 底色等。
-3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包一层 `DecoratedBox`，用 `LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [#E3EFF9, #E4E7FA])`；暗色用 `#24292F` 实色。
+3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包一层 `DecoratedBox`，用 `LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [#FFFFFF, #EEF2FB])`；暗色同构渐变 `[#2E343E, #262A35]`。
 4. **模糊换算**：CSS `blur(20px)` ≈ Flutter `ImageFilter.blur(sigmaX: 10, sigmaY: 10)`。遮罩 5px → 2.5，抽屉 10px → 5，毛玻璃 20px → 10，mesh 72px → 36。
 5. **`color-mix()` 没有对应函数**：`brand-soft-ink`、`brand-hover-bg`、弹窗渐变端点必须在 Dart 里写成预计算 ARGB，或运行时用 `Color.lerp`/`withValues(alpha:)` 复刻。
 6. **透明度**：CSS `rgba(...)` 直接转 `Color(0xAARRGGBB)`；`withValues(alpha: ...)` 用于状态叠加。

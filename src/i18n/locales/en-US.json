@@ -613,7 +613,9 @@
       "d1": "Pixel 9",
       "d2": "Kite's MacBook",
       "d3": "Workstation",
-      "d4": "iPad Air"
+      "d4": "iPad Air",
+      "d5": "Ubuntu laptop",
+      "d6": "Kite's iPhone"
     }
   },
   "winBg": {
@@ -650,7 +652,44 @@
     },
     "devices": {
       "title": "Devices",
-      "desc": "Online devices, pairing and sync protocol"
+      "desc": "Online devices, pairing and sync protocol",
+      "myDevices": "My devices",
+      "foundTitle": "Discovered",
+      "discover": "Discover",
+      "discovering": "Discovering…",
+      "pairing": "Pairing…",
+      "paired": "Paired with {name}",
+      "unpair": "Unpair",
+      "unpaired": "Unpaired from {name}",
+      "confirmUnpair": "Unpair {name}? It will no longer sync the clipboard with this device.",
+      "rename": "Rename",
+      "syncNow": "Sync now",
+      "syncStarted": "Sync requested for {name}",
+      "offlineHint": "Device is offline; sync is not available",
+      "todo": {
+        "rename": "Rename UI is not designed yet"
+      },
+      "filterLabel": "Filter by online status",
+      "filter": {
+        "all": "All",
+        "online": "Online",
+        "offline": "Offline"
+      },
+      "filterEmpty": "No devices match the filter",
+      "detailTitle": "Device details",
+      "status": "Status",
+      "protocol": "Sync protocol",
+      "deviceId": "Pairing ID",
+      "ip": "IP address",
+      "online": "Online",
+      "offline": "Offline",
+      "os": {
+        "windows": "Windows",
+        "macos": "macOS",
+        "ios": "iOS",
+        "android": "Android",
+        "linux": "Linux"
+      }
     },
     "settings": {
       "title": "Settings",

@@ -10,7 +10,7 @@ export interface SidebarCounts {
   devices: number;
 }
 
-export const SIDEBAR_COUNTS: SidebarCounts = { history: 12, files: 2, rules: 5, devices: 3 };
+export const SIDEBAR_COUNTS: SidebarCounts = { history: 12, files: 2, rules: 5, devices: 2 };
 
 /** 同步总览：已同步数 / 待同步数 / 同步进度百分比 */
 export interface SidebarSync {
@@ -31,9 +31,9 @@ export interface OnlineDevice {
   current?: boolean;
 }
 
-/** 在线设备清单：底栏 Popover 的数据源；数量与 SIDEBAR_COUNTS.devices 对齐 */
+/** 在线设备清单：底栏 Popover 的数据源；数量与 SIDEBAR_COUNTS.devices 对齐。
+    本机（d3）不在此展示——Popover 只列远端在线设备 */
 export const ONLINE_DEVICES: ReadonlyArray<OnlineDevice> = [
-  { key: 'd3', platform: 'windows', protocol: 'relay', current: true },
   { key: 'd2', platform: 'apple', protocol: 'relay' },
   { key: 'd1', platform: 'android', protocol: 'webdav' },
 ];

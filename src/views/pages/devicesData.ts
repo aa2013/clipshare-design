@@ -1,0 +1,58 @@
+/* 设备页演示数据：只描述形状与图标，文案走 sidebar.device.* / sidebar.devices.proto.* /
+   pages.devices.os.* 键，渲染时 t() 本地化。设备名与侧栏底栏 Popover 共用同一套键。 */
+
+/** 五个系统平台；图标映射见 osIcon() */
+export type PlatformOs = 'windows' | 'macos' | 'ios' | 'android' | 'linux';
+
+/** 桌面四系走 simple-icons 品牌标，iOS 无品牌标、用 Material 的苹果标 */
+const OS_ICON: Record<PlatformOs, string> = {
+  windows: '#b-windows',
+  macos: '#b-apple',
+  android: '#b-android',
+  linux: '#b-linux',
+  ios: '#i-ios',
+};
+
+export function osIcon(os: PlatformOs): string {
+  return OS_ICON[os];
+}
+
+/** 空态轮换顺序：五个系统轮流展示（design.md 2.3.2） */
+export const OS_CYCLE: ReadonlyArray<PlatformOs> = ['windows', 'macos', 'linux', 'android', 'ios'];
+
+/** 同步协议：中转 / WebDAV / S3（文案 sidebar.devices.proto.*） */
+export type SyncProtocol = 'relay' | 'webdav' | 's3';
+
+/** 已配对设备：d4 离线，让「全部/在线/离线」三种筛选都有对象；本机（current）不在此页展示 */
+export interface PairedDevice {
+  /** 稳定标识，对应 sidebar.device.<key> 设备名 */
+  key: string;
+  os: PlatformOs;
+  protocol: SyncProtocol;
+  online: boolean;
+  /** 本机标记：仅用于过滤，设备页与底栏 Popover 都不展示 */
+  current?: boolean;
+  /** 演示用配对 ID：详情抽屉里展示/复制 */
+  deviceId: string;
+  /** 局域网地址；离线设备拿不到，置空显示 — */
+  ip: string | null;
+}
+
+export const PAIRED_DEVICES: ReadonlyArray<PairedDevice> = [
+  { key: 'd3', os: 'windows', protocol: 'relay', online: true, current: true, deviceId: 'CS-3F8A21', ip: '192.168.1.24' },
+  { key: 'd2', os: 'macos', protocol: 'relay', online: true, deviceId: 'CS-B54C07', ip: '192.168.1.31' },
+  { key: 'd1', os: 'android', protocol: 'webdav', online: true, deviceId: 'CS-9D02E6', ip: '192.168.1.42' },
+  { key: 'd4', os: 'ios', protocol: 'relay', online: false, deviceId: 'CS-41AA7B', ip: null },
+];
+
+/** 发现设备：点「配对」后并入我的设备（默认走中转，直连地址尚未协商） */
+export interface FoundDevice {
+  key: string;
+  os: PlatformOs;
+  deviceId: string;
+}
+
+export const FOUND_DEVICES: ReadonlyArray<FoundDevice> = [
+  { key: 'd5', os: 'linux', deviceId: 'CS-77E410' },
+  { key: 'd6', os: 'ios', deviceId: 'CS-A0F3C2' },
+];

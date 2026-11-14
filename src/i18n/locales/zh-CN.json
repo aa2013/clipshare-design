@@ -613,7 +613,9 @@
       "d1": "Pixel 9",
       "d2": "Kite 的 MacBook",
       "d3": "工作台主机",
-      "d4": "iPad Air"
+      "d4": "iPad Air",
+      "d5": "Ubuntu 笔记本",
+      "d6": "Kite 的 iPhone"
     }
   },
   "winBg": {
@@ -650,7 +652,44 @@
     },
     "devices": {
       "title": "设备管理",
-      "desc": "在线设备、配对与同步协议"
+      "desc": "在线设备、配对与同步协议",
+      "myDevices": "我的设备",
+      "foundTitle": "发现设备",
+      "discover": "发现设备",
+      "discovering": "搜索中…",
+      "pairing": "配对中…",
+      "paired": "已与 {name} 配对",
+      "unpair": "解除配对",
+      "unpaired": "已解除与 {name} 的配对",
+      "confirmUnpair": "确定解除与 {name} 的配对？解除后该设备将不再同步剪贴板。",
+      "rename": "重命名",
+      "syncNow": "立即同步",
+      "syncStarted": "已向 {name} 发起同步",
+      "offlineHint": "设备不在线，无法立即同步",
+      "todo": {
+        "rename": "重命名交互待设计"
+      },
+      "filterLabel": "按在线状态筛选",
+      "filter": {
+        "all": "全部",
+        "online": "在线",
+        "offline": "离线"
+      },
+      "filterEmpty": "没有符合筛选的设备",
+      "detailTitle": "设备详情",
+      "status": "在线状态",
+      "protocol": "同步协议",
+      "deviceId": "配对 ID",
+      "ip": "IP 地址",
+      "online": "在线",
+      "offline": "离线",
+      "os": {
+        "windows": "Windows",
+        "macos": "macOS",
+        "ios": "iOS",
+        "android": "Android",
+        "linux": "Linux"
+      }
     },
     "settings": {
       "title": "设置",

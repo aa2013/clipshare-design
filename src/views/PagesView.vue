@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CHistoryCard, { type HistoryCardItem } from '../components/cs/CHistoryCard.vue';
 import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
 import CDateRangePicker from '../components/cs/CDateRangePicker.vue';
+import CDrawer from '../components/cs/CDrawer.vue';
 import CDialog from '../components/cs/CDialog.vue';
+import CSkeleton from '../components/cs/CSkeleton.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS } from './pages/historyData';
+import { FOUND_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, type FoundDevice, type PairedDevice } from './pages/devicesData';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
@@ -250,6 +253,13 @@ function menuBody(pinEntry: { icon: string; labelKey: string; onClick: () => voi
 useContextMenu({
   card: menuBody({ icon: 'keep', labelKey: 'pages.menu.pin', onClick: () => togglePinOf('pin') }),
   'card-pinned': menuBody({ icon: 'keep', labelKey: 'pages.menu.unpin', onClick: () => togglePinOf('unpin') }),
+  /* 设备卡片菜单；菜单动作在下方设备区定义 */
+  'dev-card': [
+    { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
+    { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => toast(t('pages.devices.todo.rename'), 'warn') },
+    { sep: true },
+    { icon: 'link_off', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+  ],
 });
 
 /** 卡片排布：list 单列 ｜ grid 多列（自适应换列），随窗口宽度伸缩 */
@@ -259,6 +269,122 @@ const layoutIcon = computed(() => (cardLayout.value === 'list' ? '#i-grid_view' 
 const layoutTitle = computed(() =>
   cardLayout.value === 'list' ? t('pages.history.toGrid') : t('pages.history.toList'),
 );
+
+/* ---------- 设备管理（design.md §三.2） ---------- */
+
+/** 已配对设备：解除配对、配对发现设备都直接改这份清单；本机（current）不在此页展示 */
+const paired = ref<PairedDevice[]>(PAIRED_DEVICES.filter((device) => !device.current).map((device) => ({ ...device })));
+
+/** 我的设备筛选：全部 / 在线 / 离线（design.md 2.1） */
+type DeviceFilter = 'all' | 'online' | 'offline';
+const DEVICE_FILTERS: ReadonlyArray<{ key: DeviceFilter; labelKey: string }> = [
+  { key: 'all', labelKey: 'pages.devices.filter.all' },
+  { key: 'online', labelKey: 'pages.devices.filter.online' },
+  { key: 'offline', labelKey: 'pages.devices.filter.offline' },
+];
+const devFilter = ref<DeviceFilter>('all');
+const visibleDevices = computed(() =>
+  paired.value.filter((device) => devFilter.value === 'all' || (devFilter.value === 'online') === device.online),
+);
+
+/** 卡片副行：平台名 · 协议 */
+function deviceMeta(device: PairedDevice): string {
+  return `${t(`pages.devices.os.${device.os}`)} · ${t(`sidebar.devices.proto.${device.protocol}`)}`;
+}
+
+/** 菜单与动作的目标设备：右键落点向上找卡片的 data-key */
+function deviceOf(ctxTarget: Element): PairedDevice | null {
+  const key = ctxTarget.closest('.pg-dev-card')?.getAttribute('data-key') ?? null;
+  return paired.value.find((device) => device.key === key) ?? null;
+}
+
+async function copyText(text: string): Promise<void> {
+  const ok = await copy(text);
+  toast(t('common.copied'), ok ? 'ok' : 'warn');
+}
+
+/** 抽屉里的复制动作：离线设备没有 IP，只在有值时提示 */
+function copyDeviceField(device: PairedDevice, field: 'deviceId' | 'ip'): void {
+  const value = device[field];
+  if (value) void copyText(value);
+}
+
+/** 立即同步：离线设备给出警示，不假装成功 */
+function syncDevice(device: PairedDevice | null): void {
+  if (!device) return;
+  if (!device.online) {
+    toast(t('pages.devices.offlineHint'), 'warn');
+    return;
+  }
+  toast(t('pages.devices.syncStarted', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+}
+
+/* 详情抽屉：点击卡片打开，展示在线状态 / 协议 / 配对 ID / IP */
+const detailKey = ref<string | null>(null);
+const detailDevice = computed(() => paired.value.find((device) => device.key === detailKey.value) ?? null);
+
+/** 解除配对：破坏性操作二次确认（design.md 全局约束 6），确认后真实移除；done 供抽屉动作后关闭 */
+async function unpairDevice(device: PairedDevice | null, done?: () => void): Promise<void> {
+  if (!device) return;
+  const ok = await ask({
+    title: t('pages.devices.unpair'),
+    message: t('pages.devices.confirmUnpair', { name: t(`sidebar.device.${device.key}`) }),
+    danger: true,
+    confirmText: t('pages.devices.unpair'),
+  });
+  if (!ok) return;
+  paired.value = paired.value.filter((item) => item.key !== device.key);
+  if (detailKey.value === device.key) detailKey.value = null;
+  toast(t('pages.devices.unpaired', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+  done?.();
+}
+
+/* ---------- 发现设备 ---------- */
+
+/** 三态：空态轮换 → 搜索中 → 出结果；配完回空态（design.md 2.2 / 2.3.2） */
+type DiscoverPhase = 'idle' | 'searching' | 'found';
+const discover = ref<DiscoverPhase>('idle');
+const found = ref<FoundDevice[]>([]);
+/** 配对进行中的设备：按钮禁用并切「配对中」文案 */
+const pairingKeys = ref<string[]>([]);
+
+let discoverTimer: number | null = null;
+function startDiscover(): void {
+  if (discover.value === 'searching') return;
+  discover.value = 'searching';
+  found.value = [];
+  discoverTimer = window.setTimeout(() => {
+    discoverTimer = null;
+    found.value = FOUND_DEVICES.filter((device) => !paired.value.some((p) => p.key === device.key));
+    discover.value = found.value.length ? 'found' : 'idle';
+  }, 1500);
+}
+
+/** 配对：短暂「配对中」后并入我的设备；全部配完回空态轮换 */
+function pairDevice(device: FoundDevice): void {
+  pairingKeys.value = [...pairingKeys.value, device.key];
+  window.setTimeout(() => {
+    pairingKeys.value = pairingKeys.value.filter((key) => key !== device.key);
+    /* 新设备默认走中转协议，直连地址尚未协商（IP 显示 —） */
+    paired.value = [...paired.value, { key: device.key, os: device.os, protocol: 'relay', online: true, deviceId: device.deviceId, ip: null }];
+    found.value = found.value.filter((item) => item.key !== device.key);
+    if (!found.value.length && discover.value === 'found') discover.value = 'idle';
+    toast(t('pages.devices.paired', { name: t(`sidebar.device.${device.key}`) }), 'ok');
+  }, 900);
+}
+
+/** 空态卡的平台图标轮换：五个系统依次展示，固定节奏（design.md 2.3.2） */
+const cycleIndex = ref(0);
+let cycleTimer: number | null = null;
+onMounted(() => {
+  cycleTimer = window.setInterval(() => {
+    cycleIndex.value = (cycleIndex.value + 1) % OS_CYCLE.length;
+  }, 1600);
+});
+onBeforeUnmount(() => {
+  if (cycleTimer !== null) clearInterval(cycleTimer);
+  if (discoverTimer !== null) clearTimeout(discoverTimer);
+});
 </script>
 
 <template>
@@ -358,6 +484,112 @@ const layoutTitle = computed(() =>
               </div>
             </template>
 
+            <!-- 设备管理：我的设备（筛选/卡片/菜单/抽屉）+ 发现设备（design.md §三.2） -->
+            <template v-else-if="current === 'devices'">
+              <div class="pg-head">
+                <h4>{{ t(PAGE_META.devices.titleKey) }}</h4>
+                <p class="muted">{{ t(PAGE_META.devices.descKey) }}</p>
+              </div>
+
+              <div class="pg-dev-scroll">
+                <!-- 我的设备：筛选 chips + 设备卡片网格（2.1 / 2.3.1） -->
+                <section class="pg-dev-sec">
+                  <div class="pg-dev-sec-head">
+                    <h5>{{ t('pages.devices.myDevices') }}<span class="pg-dev-count">{{ paired.length }}</span></h5>
+                    <div class="pg-dev-filters" role="group" :aria-label="t('pages.devices.filterLabel')">
+                      <button
+                        v-for="opt in DEVICE_FILTERS"
+                        :key="opt.key"
+                        class="chip"
+                        :class="{ 'is-on': devFilter === opt.key }"
+                        type="button"
+                        @click="devFilter = opt.key"
+                      >
+                        {{ t(opt.labelKey) }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="pg-dev-grid" role="list">
+                    <article
+                      v-for="device in visibleDevices"
+                      :key="device.key"
+                      class="pg-dev-card"
+                      :class="{ 'is-off': !device.online }"
+                      role="listitem"
+                      tabindex="0"
+                      data-ripple
+                      data-context="dev-card"
+                      :data-key="device.key"
+                      @click="detailKey = device.key"
+                      @keydown.enter.prevent="detailKey = device.key"
+                    >
+                      <span class="app-ico pg-dev-ico" aria-hidden="true">
+                        <svg class="icon"><use :href="osIcon(device.os)" /></svg>
+                      </span>
+                      <span class="pg-dev-main">
+                        <b>{{ t(`sidebar.device.${device.key}`) }}</b>
+                        <span class="muted">{{ deviceMeta(device) }}</span>
+                      </span>
+                      <span class="pg-dev-side">
+                        <i class="dot" :class="{ ok: device.online }" aria-hidden="true"></i>
+                      </span>
+                    </article>
+                    <p v-if="!visibleDevices.length" class="pg-dev-none">{{ t('pages.devices.filterEmpty') }}</p>
+                  </div>
+                </section>
+
+                <!-- 发现设备：空态轮换 → 搜索 → 配对（2.2 / 2.3.2） -->
+                <section class="pg-dev-sec">
+                  <div class="pg-dev-sec-head">
+                    <h5>{{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span></h5>
+                    <button
+                      class="btn btn--sm tone-plain"
+                      type="button"
+                      :disabled="discover === 'searching'"
+                      @click="startDiscover"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
+                      {{ t(discover === 'searching' ? 'pages.devices.discovering' : 'pages.devices.discover') }}
+                    </button>
+                  </div>
+                  <!-- 空态：平台图标五系统轮换 + 名称/平台骨架占位；与卡片同网格，列宽对齐 -->
+                  <div v-if="discover !== 'found'" class="pg-dev-grid">
+                    <div class="pg-dev-scan" aria-hidden="true">
+                      <span class="app-ico pg-dev-ico pg-dev-cycle">
+                        <svg :key="cycleIndex" class="icon"><use :href="osIcon(OS_CYCLE[cycleIndex])" /></svg>
+                      </span>
+                      <span class="pg-dev-scan-lines">
+                        <CSkeleton width="128px" height="14px" />
+                        <CSkeleton width="72px" height="12px" />
+                      </span>
+                    </div>
+                  </div>
+                  <div v-else class="pg-dev-grid" role="list">
+                    <!-- 发现卡整体点击即配对，无独立按钮；配对中置灰并切副行文案 -->
+                    <article
+                      v-for="device in found"
+                      :key="device.key"
+                      class="pg-dev-card pg-dev-card--found"
+                      :class="{ 'is-pairing': pairingKeys.includes(device.key) }"
+                      role="listitem"
+                      tabindex="0"
+                      data-ripple
+                      @click="pairDevice(device)"
+                      @keydown.enter.prevent="pairDevice(device)"
+                    >
+                      <span class="app-ico pg-dev-ico" aria-hidden="true">
+                        <svg class="icon"><use :href="osIcon(device.os)" /></svg>
+                      </span>
+                      <span class="pg-dev-main">
+                        <b>{{ t(`sidebar.device.${device.key}`) }}</b>
+                        <span class="muted">{{ pairingKeys.includes(device.key) ? t('pages.devices.pairing') : t(`pages.devices.os.${device.os}`) }}</span>
+                      </span>
+                    </article>
+                  </div>
+                </section>
+              </div>
+            </template>
+
             <!-- 其余页面：占位，后续逐个填充 -->
             <template v-else>
               <div class="pg-head">
@@ -447,6 +679,79 @@ const layoutTitle = computed(() =>
         <button class="btn tone-plain" type="button" @click="resetDraft">{{ t('pages.f.reset') }}</button>
         <button class="btn" type="button" @click="applyFilters">{{ t('pages.f.apply') }}</button>
           </CDialog>
+
+          <!-- 设备详情抽屉：毛玻璃遮罩 + 实色渐变面板（COverlay variant=drawer） -->
+          <CDrawer :open="!!detailDevice" :title="t('pages.devices.detailTitle')" @update:open="detailKey = null">
+            <div v-if="detailDevice" class="pg-dev-detail">
+              <div class="pg-dev-detail-head">
+                <span class="app-ico pg-dev-detail-ico" :class="{ 'is-off': !detailDevice.online }" aria-hidden="true">
+                  <svg class="icon"><use :href="osIcon(detailDevice.os)" /></svg>
+                </span>
+                <span class="pg-dev-detail-name">
+                  <b>{{ t(`sidebar.device.${detailDevice.key}`) }}</b>
+                  <span class="muted">{{ deviceMeta(detailDevice) }}</span>
+                </span>
+              </div>
+
+              <div class="pg-dev-rows">
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.devices.status') }}</span>
+                  <span class="pg-dev-row-value" :class="{ 'is-off': !detailDevice.online }">
+                    <i class="dot" :class="{ ok: detailDevice.online }" aria-hidden="true"></i>
+                    {{ t(detailDevice.online ? 'pages.devices.online' : 'pages.devices.offline') }}
+                  </span>
+                </div>
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.devices.protocol') }}</span>
+                  <span class="pg-dev-row-value">{{ t(`sidebar.devices.proto.${detailDevice.protocol}`) }}</span>
+                </div>
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.devices.deviceId') }}</span>
+                  <span class="pg-dev-row-value">
+                    <span class="pg-dev-mono">{{ detailDevice.deviceId }}</span>
+                    <button
+                      class="icon-btn icon-btn--sm"
+                      type="button"
+                      :title="t('common.copy')"
+                      :aria-label="t('common.copy')"
+                      @click="copyDeviceField(detailDevice, 'deviceId')"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#i-content_copy" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <div class="pg-dev-row">
+                  <span class="pg-dev-row-label">{{ t('pages.devices.ip') }}</span>
+                  <span v-if="detailDevice.ip" class="pg-dev-row-value">
+                    <span class="pg-dev-mono">{{ detailDevice.ip }}</span>
+                    <button
+                      class="icon-btn icon-btn--sm"
+                      type="button"
+                      :title="t('common.copy')"
+                      :aria-label="t('common.copy')"
+                      @click="copyDeviceField(detailDevice, 'ip')"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#i-content_copy" /></svg>
+                    </button>
+                  </span>
+                  <span v-else class="pg-dev-row-value pg-dev-row-value--none">—</span>
+                </div>
+              </div>
+            </div>
+            <template #footer="{ close }">
+              <button
+                v-if="detailDevice"
+                class="btn tone-danger"
+                type="button"
+                @click="unpairDevice(detailDevice, close)"
+              >
+                {{ t('pages.devices.unpair') }}
+              </button>
+              <button v-if="detailDevice" class="btn" type="button" @click="syncDevice(detailDevice)">
+                {{ t('pages.devices.syncNow') }}
+              </button>
+            </template>
+          </CDrawer>
           </template>
         </DesktopSidebar>
       </section>
@@ -658,5 +963,224 @@ const layoutTitle = computed(() =>
   height: 6px;
   border-radius: var(--r-full);
   background: var(--brand-fill);
+}
+
+/* ---------- 设备管理 ---------- */
+.pg-dev-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.pg-dev-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+/* 区头：标题+计数在左，筛选 / 发现按钮在右 */
+.pg-dev-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 28px;
+}
+.pg-dev-sec-head h5 {
+  font-size: var(--fs-300);
+  font-weight: var(--fw-semibold);
+}
+.pg-dev-count {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-100);
+  font-weight: var(--fw-regular);
+  color: var(--muted);
+}
+.pg-dev-filters {
+  display: flex;
+  gap: var(--sp-1);
+}
+/* 卡片网格：220px 起自适应换列 */
+.pg-dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-2);
+}
+/* 设备卡片：relative + overflow hidden 是水波纹宿主前提；点击开详情抽屉 */
+.pg-dev-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-dev-card:hover {
+  background: var(--surface-2);
+}
+/* 发现卡整体点击即配对：进行中置灰示意 */
+.pg-dev-card--found.is-pairing {
+  cursor: default;
+  opacity: 0.6;
+}
+/* 离线卡：图标与名称整体降灰，在线状态交给圆点 */
+.pg-dev-card.is-off .pg-dev-ico {
+  color: var(--faint);
+  background: var(--surface-2);
+}
+.pg-dev-card.is-off .pg-dev-main b {
+  color: var(--muted);
+}
+.pg-dev-ico {
+  width: 40px;
+  height: 40px;
+}
+.pg-dev-ico .icon {
+  width: 22px;
+  height: 22px;
+}
+.pg-dev-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: var(--lh-snug);
+}
+.pg-dev-main b {
+  font-size: var(--fs-300);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-dev-main .muted {
+  font-size: var(--fs-100);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-dev-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+/* 筛选无结果的整行提示 */
+.pg-dev-none {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--sp-5);
+  text-align: center;
+  font-size: var(--fs-200);
+  color: var(--faint);
+  background: var(--surface);
+  border-radius: var(--r);
+}
+/* 发现空态卡：轮换图标 + 骨架占位（2.3.2） */
+.pg-dev-scan {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--r);
+}
+/* 图标切换：key 重挂载重放入场动效 */
+.pg-dev-cycle svg {
+  animation: pg-dev-cycle-in var(--dur-trans) var(--ease);
+}
+@keyframes pg-dev-cycle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+.pg-dev-scan-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+/* 详情抽屉 */
+.pg-dev-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.pg-dev-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pg-dev-detail-ico {
+  width: 44px;
+  height: 44px;
+}
+.pg-dev-detail-ico .icon {
+  width: 24px;
+  height: 24px;
+}
+.pg-dev-detail-ico.is-off {
+  color: var(--faint);
+  background: var(--surface-2);
+}
+.pg-dev-detail-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: var(--lh-snug);
+}
+.pg-dev-detail-name b {
+  font-size: var(--fs-400);
+  font-weight: var(--fw-semibold);
+}
+.pg-dev-detail-name .muted {
+  font-size: var(--fs-200);
+}
+.pg-dev-rows {
+  display: flex;
+  flex-direction: column;
+}
+.pg-dev-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+}
+.pg-dev-row-label {
+  flex: none;
+  font-size: var(--fs-200);
+  color: var(--muted);
+}
+.pg-dev-row-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  font-size: var(--fs-200);
+  color: var(--ink);
+}
+.pg-dev-row-value.is-off {
+  color: var(--muted);
+}
+.pg-dev-row-value--none {
+  color: var(--faint);
+}
+.pg-dev-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-200);
 }
 </style>
