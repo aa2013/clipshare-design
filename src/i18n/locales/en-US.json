@@ -321,6 +321,7 @@
     "close": "Close",
     "cancel": "Cancel",
     "confirm": "Confirm",
+    "noMatch": "No matches",
     "delete": "Delete",
     "remove": "Remove",
     "search": "Search",
@@ -829,8 +830,7 @@
       "pick_tags": "Choose tags",
       "pick_devices": "Choose devices",
       "more": "More",
-      "thisDevice": "This device",
-      "noMatch": "No matches"
+      "thisDevice": "This device"
     }
   }
 }

@@ -321,6 +321,7 @@
     "close": "关闭",
     "cancel": "取消",
     "confirm": "确定",
+    "noMatch": "无匹配结果",
     "delete": "删除",
     "remove": "移除",
     "search": "搜索",
@@ -829,8 +830,7 @@
       "pick_tags": "选择标签",
       "pick_devices": "选择设备",
       "more": "更多",
-      "thisDevice": "本机",
-      "noMatch": "无匹配结果"
+      "thisDevice": "本机"
     }
   }
 }
