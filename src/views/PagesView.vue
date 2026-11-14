@@ -98,6 +98,7 @@ interface HistoryFilters {
   sync: 'all' | 'synced' | 'unsynced';
   devices: string[];
   tags: string[];
+  /** 来源复合键 deviceKey:source：同应用装多台设备时按实例区分 */
   sources: string[];
 }
 
@@ -263,6 +264,17 @@ function sourceName(key: string): string {
   return sourceNameMap.get(key) ?? key;
 }
 
+/* 已选来源条目：复合键解析回设备与来源；同来源被多台设备选中时 chip 追加设备名区分 */
+const selectedSourceEntries = computed(() => draft.value.sources.map((id) => {
+  const sep = id.indexOf(':');
+  return { id, deviceKey: id.slice(0, sep), source: id.slice(sep + 1) };
+}));
+const duplicatedSources = computed(() => {
+  const count = new Map<string, number>();
+  for (const entry of selectedSourceEntries.value) count.set(entry.source, (count.get(entry.source) ?? 0) + 1);
+  return new Set([...count.entries()].filter(([, n]) => n > 1).map(([source]) => source));
+});
+
 /* 内联展示顺序：弹窗新选中的键置前；在筛选弹窗里直接点选的不动位置 */
 const promotedTags = ref(new Set<string>());
 const promotedDevices = ref(new Set<string>());
@@ -283,7 +295,7 @@ const visibleItems = computed(() =>
     if (f.sync === 'unsynced' && !item.unsynced) return false;
     if (f.devices.length && !f.devices.includes(item.deviceKey)) return false;
     if (f.tags.length && !item.tagKeys.some((key) => f.tags.includes(key))) return false;
-    if (f.sources.length && !f.sources.includes(item.source)) return false;
+    if (f.sources.length && !f.sources.includes(`${item.deviceKey}:${item.source}`)) return false;
     if (f.dateRange.start && item.date < f.dateRange.start) return false;
     if (f.dateRange.end && item.date > f.dateRange.end) return false;
     return true;
@@ -1009,11 +1021,16 @@ onBeforeUnmount(() => {
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
                   {{ t('pages.f.pick_source') }}
                 </button>
-                <!-- 已选来源：icon + 名称，x 移除 -->
-                <span v-for="key in draft.sources" :key="key" class="pg-f-source-chip">
-                  <svg class="icon icon-sm" aria-hidden="true"><use :href="`#b-${key}`" /></svg>
-                  {{ sourceName(key) }}
-                  <button class="pg-f-source-x" type="button" :aria-label="t('common.remove')" @click="removeDraftSource(key)">
+                <!-- 已选来源：icon + 名称（同来源多设备时追加设备名），x 移除 -->
+                <span
+                  v-for="entry in selectedSourceEntries"
+                  :key="entry.id"
+                  class="pg-f-source-chip"
+                  :title="`${sourceName(entry.source)} · ${t(`sidebar.device.${entry.deviceKey}`)}`"
+                >
+                  <svg class="icon icon-sm" aria-hidden="true"><use :href="`#b-${entry.source}`" /></svg>
+                  {{ sourceName(entry.source) }}<template v-if="duplicatedSources.has(entry.source)"> · {{ t(`sidebar.device.${entry.deviceKey}`) }}</template>
+                  <button class="pg-f-source-x" type="button" :aria-label="t('common.remove')" @click="removeDraftSource(entry.id)">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
                   </button>
                 </span>
@@ -1043,10 +1060,10 @@ onBeforeUnmount(() => {
                       v-for="app in group.apps"
                       :key="app.source"
                       class="pg-src-row"
-                      :class="{ 'is-on': srcLocal.includes(app.source) }"
+                      :class="{ 'is-on': srcLocal.includes(`${group.deviceKey}:${app.source}`) }"
                       type="button"
                       data-ripple
-                      @click="toggleSrcLocal(app.source)"
+                      @click="toggleSrcLocal(`${group.deviceKey}:${app.source}`)"
                     >
                       <span class="app-ico pg-src-ico" aria-hidden="true">
                         <svg class="icon"><use :href="`#b-${app.source}`" /></svg>
@@ -1055,7 +1072,7 @@ onBeforeUnmount(() => {
                         <b>{{ app.name }}</b>
                         <span class="pg-src-sub">{{ app.sub }}</span>
                       </span>
-                      <svg v-if="srcLocal.includes(app.source)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
+                      <svg v-if="srcLocal.includes(`${group.deviceKey}:${app.source}`)" class="icon icon-sm pg-src-check" aria-hidden="true"><use href="#i-check" /></svg>
                     </button>
                   </CFold>
                 </div>
