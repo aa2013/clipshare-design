@@ -37,6 +37,8 @@ const props = withDefaults(
     /** false = 单选（点行即替换） */
     multiple?: boolean;
     searchable?: boolean;
+    /** true = 搜索无精确匹配时出现「创建」行，键随 commit 回传（仅平铺列表） */
+    creatable?: boolean;
     /** 确定按钮文案，缺省 common.confirm */
     confirmText?: string;
   }>(),
@@ -50,6 +52,8 @@ const { t } = useI18n();
 const local = ref<string[]>([]);
 const search = ref('');
 const foldOpen = ref<Record<string, boolean>>({});
+/** 本次会话新建的选项：确定才随 commit 落地，取消/Esc 一律丢弃 */
+const created = ref<PickerOption[]>([]);
 
 watch(
   () => props.open,
@@ -58,6 +62,7 @@ watch(
       local.value = [...props.selected];
       search.value = '';
       foldOpen.value = {};
+      created.value = [];
     }
   },
 );
@@ -71,7 +76,25 @@ const filteredGroups = computed(() =>
     .map((group) => ({ ...group, options: group.options.filter(match) }))
     .filter((group) => group.options.length),
 );
-const filteredOptions = computed(() => props.options.filter(match));
+const allOptions = computed(() => [...created.value, ...props.options]);
+const filteredOptions = computed(() => allOptions.value.filter(match));
+
+/* 创建行：搜索非空、去掉前导 # 后与现有选项无精确匹配时出现；
+   点击即新建并选入，新选项置顶呈现（创建行随之消失，数据多也立刻可见） */
+function norm(text: string): string {
+  return text.trim().replace(/^#/, '').toLowerCase();
+}
+const createText = computed(() => search.value.trim().replace(/^#/, ''));
+const canCreate = computed(
+  () => props.creatable && !props.groups.length && !!createText.value && !allOptions.value.some((o) => norm(o.label) === createText.value),
+);
+function createOption(): void {
+  const option: PickerOption = { key: createText.value, label: createText.value };
+  created.value = [...created.value, option];
+  if (props.multiple) local.value = [...local.value, option.key];
+  else local.value = [option.key];
+  search.value = '';
+}
 
 /** 点行：单选替换 / 多选切换 */
 function toggle(key: string): void {
@@ -140,8 +163,12 @@ function close(): void {
             <span class="picker-name">{{ option.label }}</span>
             <svg v-if="local.includes(option.key)" class="icon icon-sm picker-check" aria-hidden="true"><use href="#i-check" /></svg>
           </button>
+          <button v-if="canCreate" class="picker-row picker-create" type="button" data-ripple @click="createOption">
+            <svg class="icon icon-sm picker-create-ico" aria-hidden="true"><use href="#i-add" /></svg>
+            <span class="picker-name">{{ t('common.create', { name: createText }) }}</span>
+          </button>
         </div>
-        <p v-if="(groups.length ? filteredGroups.length : filteredOptions.length) === 0" class="picker-empty">{{ t('common.noMatch') }}</p>
+        <p v-if="(groups.length ? filteredGroups.length : filteredOptions.length) === 0 && !canCreate" class="picker-empty">{{ t('common.noMatch') }}</p>
       </div>
     </template>
     <button class="btn tone-plain" type="button" @click="close">{{ t('common.cancel') }}</button>
@@ -270,5 +297,12 @@ function close(): void {
   text-align: center;
   font-size: var(--fs-200);
   color: var(--faint);
+}
+/* 创建行：文字档品牌色提示可执行动作 */
+.picker-create {
+  color: var(--brand);
+}
+.picker-create-ico {
+  flex: none;
 }
 </style>

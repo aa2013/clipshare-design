@@ -322,6 +322,7 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "noMatch": "No matches",
+    "create": "Create \"{name}\"",
     "delete": "Delete",
     "remove": "Remove",
     "search": "Search",

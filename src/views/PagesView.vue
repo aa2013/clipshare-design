@@ -63,6 +63,8 @@ const states = ref<HistoryState[]>(HISTORY_ITEMS.map((item) => ({
 const contentOverrides = ref<Record<number, string>>({});
 const sourceOverrides = ref<Record<number, string>>({});
 const tagOverrides = ref<Record<number, string[]>>({});
+/** 弹窗内创建的自定义标签（原文为键，无 i18n；演示态，刷新还原） */
+const customTags = ref<string[]>([]);
 
 /** 本地化后的卡片清单：置顶排最前，已删除的不渲染 */
 const items = computed<HistoryCardItem[]>(() =>
@@ -83,7 +85,7 @@ const items = computed<HistoryCardItem[]>(() =>
         raw: t(`pages.item.${def.rawKey}`),
         /** 渲染用本地化标签；过滤用 tagKeys 与快捷栏对齐 */
         tagKeys: tags,
-        tags: tags.map((key) => t(`sidebar.tags.${key}`)),
+        tags: tags.map(tagLabel),
       };
     })
     .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false)),
@@ -211,8 +213,18 @@ function removeDraftSource(key: string): void {
 /* 标签/设备选择器（通用 CPickerDialog 平铺多选）：确定时把弹窗新选中的键置前（直接点选不动位置） */
 const tagPickerOpen = ref(false);
 const devPickerOpen = ref(false);
+/** 标签键→文案：自定义标签无 i18n，返回原名 */
+function tagLabel(key: string): string {
+  return customTags.value.includes(key) ? key : t(`sidebar.tags.${key}`);
+}
+/** 弹窗新建的标签键（不在字典里）注册为自定义标签（新键置前），筛选/详情两个入口共用一份 */
+function registerCustomTags(keys: string[]): void {
+  const unknown = keys.filter((key) => !tagOptions.includes(key) && !customTags.value.includes(key));
+  if (unknown.length) customTags.value = [...unknown, ...customTags.value];
+}
+/* 自定义标签置前，数据多时创建的标签也能直接看到 */
 const tagPickerOptions = computed<PickerOption[]>(() =>
-  tagOptions.map((key) => ({ key, label: `#${t(`sidebar.tags.${key}`)}` })),
+  [...customTags.value, ...tagOptions].map((key) => ({ key, label: `#${tagLabel(key)}` })),
 );
 const devPickerOptions = computed<PickerOption[]>(() =>
   deviceOptions.map((key) => ({ key, label: t(`sidebar.device.${key}`), iconHref: osIcon(deviceOs(key)) })),
@@ -224,6 +236,7 @@ function openDevPicker(): void {
   devPickerOpen.value = true;
 }
 function commitTagPicker(keys: string[]): void {
+  registerCustomTags(keys);
   commitPromoted('tags', keys);
 }
 function commitDevPicker(keys: string[]): void {
@@ -287,7 +300,8 @@ function orderedHead(all: readonly string[], promoted: Set<string>): string[] {
   return [...all.filter((key) => promoted.has(key)), ...all.filter((key) => !promoted.has(key))];
 }
 const deviceDisplay = computed(() => orderedHead(deviceOptions, promotedDevices.value).slice(0, 5));
-const tagDisplay = computed(() => orderedHead(tagOptions, promotedTags.value).slice(0, 10));
+/* chips 候选全集与选择器一致（自定义标签置前），否则创建的标签在内联行里不可见 */
+const tagDisplay = computed(() => orderedHead([...customTags.value, ...tagOptions], promotedTags.value).slice(0, 10));
 
 const visibleItems = computed(() =>
   items.value.filter((item) => {
@@ -395,6 +409,7 @@ function openItemTagPicker(id: number): void {
 function commitItemTags(keys: string[]): void {
   const item = itemTagTarget.value;
   if (!item) return;
+  registerCustomTags(keys);
   tagOverrides.value = { ...tagOverrides.value, [item.id]: [...keys] };
 }
 
@@ -1100,9 +1115,9 @@ onBeforeUnmount(() => {
                   type="button"
                   @click="toggleDraft('tags', key)"
                 >
-                  #{{ t(`sidebar.tags.${key}`) }}
+                  #{{ tagLabel(key) }}
                 </button>
-                <button v-if="tagDisplay.length < tagOptions.length" class="chip" type="button" @click="openTagPicker">
+                <button v-if="tagDisplay.length < customTags.length + tagOptions.length" class="chip" type="button" @click="openTagPicker">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
                   {{ t('pages.f.more') }}
                 </button>
@@ -1148,12 +1163,13 @@ onBeforeUnmount(() => {
             @update:open="srcPickerOpen = false"
           />
 
-          <!-- 标签选择器：平铺多选；确定时弹窗新选中的键内联置前 -->
+          <!-- 标签选择器：平铺多选，支持搜索创建；确定时弹窗新选中的键内联置前 -->
           <CPickerDialog
             :open="tagPickerOpen"
             :title="t('pages.f.pick_tags')"
             :options="tagPickerOptions"
             :selected="draft.tags"
+            creatable
             :confirm-text="t('pages.f.apply')"
             @commit="commitTagPicker"
             @update:open="tagPickerOpen = false"
@@ -1251,7 +1267,7 @@ onBeforeUnmount(() => {
 
               <!-- 标签：chips + 末尾「添加标签」 -->
               <div class="pg-h-tags">
-                <span v-for="tag in detailItem.tagKeys" :key="tag" class="chip chip--static pg-h-chip">#{{ t(`sidebar.tags.${tag}`) }}</span>
+                <span v-for="tag in detailItem.tagKeys" :key="tag" class="chip chip--static pg-h-chip">#{{ tagLabel(tag) }}</span>
                 <button class="chip pg-h-addtag" type="button" @click="openItemTagPicker(detailItem.id)">{{ t('pages.detail.addTag') }}</button>
               </div>
 
@@ -1298,12 +1314,13 @@ onBeforeUnmount(() => {
             </template>
           </CDrawer>
 
-          <!-- 详情标签选择：复用通用选择器（无搜索），确定写回该条 -->
+          <!-- 详情标签选择：复用通用选择器，支持搜索创建，确定写回该条 -->
           <CPickerDialog
             :open="itemTagOpen"
             :title="t('pages.detail.addTag')"
             :options="tagPickerOptions"
             :selected="itemTagSelected"
+            creatable
             @commit="commitItemTags"
             @update:open="itemTagOpen = false"
           />
