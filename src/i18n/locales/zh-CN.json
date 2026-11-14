@@ -684,13 +684,16 @@
       "connecting": "连接中",
       "reconnecting": "重连中",
       "disc": {
-        "stop": "停止",
+        "stop": "停止发现",
+        "add": "添加设备",
+        "added": "已添加 {name}",
+        "addEmpty": "没有可添加的设备",
         "paired": "连接已配对设备",
         "broadcast": "广播发现",
         "subnet": "子网扫描",
         "relay": "中转发现",
-        "relayOk": "中转已连接",
-        "relayFail": "中转失败"
+        "relayOk": "中转已连接，同步正常",
+        "relayFail": "中转连接失败"
       },
       "syncNow": "同步数据",
       "syncStarted": "已向 {name} 发起同步",
@@ -708,7 +711,7 @@
       "detailTitle": "设备详情",
       "status": "在线状态",
       "protocol": "同步协议",
-      "deviceId": "配对 ID",
+      "deviceId": "设备 ID",
       "ip": "IP 地址",
       "online": "在线",
       "offline": "离线",

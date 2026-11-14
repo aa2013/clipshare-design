@@ -258,7 +258,7 @@ useContextMenu({
   'dev-card': [
     { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
     { icon: 'link_off', labelKey: 'pages.devices.disconnect', onClick: (ctx) => { if (ctx) disconnectDevice(deviceOf(ctx.target)); } },
-    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+    { icon: 'cancel', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
     { sep: true },
     { icon: 'sync', labelKey: 'pages.devices.syncNow', onClick: (ctx) => { if (ctx) syncDevice(deviceOf(ctx.target)); } },
   ],
@@ -313,7 +313,7 @@ function offlineMenu(labelKey: string, mode: 'connect' | 'reconnect'): MenuEntry
   return [
     { icon: 'edit', labelKey: 'pages.devices.rename', onClick: () => renameDevice() },
     { icon: 'link', labelKey, onClick: (ctx) => { if (ctx) connectDevice(deviceOf(ctx.target), mode); } },
-    { icon: 'delete', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
+    { icon: 'cancel', labelKey: 'pages.devices.unpair', danger: true, onClick: (ctx) => { if (ctx) void unpairDevice(deviceOf(ctx.target)); } },
   ];
 }
 
@@ -496,6 +496,22 @@ function stopDiscover(): void {
   phaseIndex.value = -1;
   discover.value = 'idle';
   relayStatus.value = 'failed';
+}
+
+/* 进行中的发现阶段（节标题旁的单行进度文本用） */
+const currentPhase = computed(() => (phaseIndex.value >= 0 ? DISCOVERY_PHASES[phaseIndex.value] : null));
+
+/* 手动添加：演示取一台未配对的发现设备直接并入（真实场景为输入设备 ID / 扫码） */
+function addManually(): void {
+  const device = FOUND_DEVICES.find((item) => !paired.value.some((p) => p.key === item.key));
+  if (!device) {
+    toast(t('pages.devices.disc.addEmpty'), 'warn');
+    return;
+  }
+  paired.value = [...paired.value, { key: device.key, os: device.os, protocol: 'relay', online: true, deviceId: device.deviceId, ip: null }];
+  found.value = found.value.filter((item) => item.key !== device.key);
+  if (!found.value.length && discover.value === 'found') discover.value = 'idle';
+  toast(t('pages.devices.disc.added', { name: t(`sidebar.device.${device.key}`) }), 'ok');
 }
 
 /** 配对：短暂「配对中」后并入我的设备；全部配完回空态轮换 */
@@ -689,49 +705,43 @@ onBeforeUnmount(() => {
                   <div class="pg-dev-sec-head">
                     <h5>
                       {{ t('pages.devices.foundTitle') }}<span v-if="found.length" class="pg-dev-count">{{ found.length }}</span>
-                      <!-- 中转连接状态：轻量单行，完成绿图形文字中性，失败转红 -->
-                      <span class="pg-dev-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'">
-                        <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
-                        {{ t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk') }}
-                      </span>
-                    </h5>
-                    <button
-                      v-if="discover === 'searching'"
-                      class="btn btn--sm tone-plain"
-                      type="button"
-                      @click="stopDiscover"
-                    >
-                      {{ t('pages.devices.disc.stop') }}
-                    </button>
-                    <button
-                      v-else
-                      class="btn btn--sm tone-plain"
-                      type="button"
-                      @click="startDiscover"
-                    >
-                      <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
-                      {{ t('pages.devices.discover') }}
-                    </button>
-                  </div>
-                  <!-- 发现进行中：四阶段步骤卡，当前阶段文字后 1→3 跳点 -->
-                  <div v-if="discover === 'searching'" class="pg-dev-grid">
-                    <div class="pg-dev-phases" role="status">
-                      <div
-                        v-for="(phase, i) in DISCOVERY_PHASES"
-                        :key="phase.key"
-                        class="pg-dev-phase"
-                        :class="{ 'is-done': i < phaseIndex, 'is-current': i === phaseIndex, 'is-todo': i > phaseIndex }"
-                      >
-                        <svg v-if="i < phaseIndex" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-                        <span v-else class="pg-dev-phase-dot" aria-hidden="true"></span>
-                        <span class="pg-dev-phase-txt">
-                          {{ t(phase.labelKey) }}<span v-if="i === phaseIndex" class="pg-dev-dots">{{ '.'.repeat(dotsCount) }}</span>
+                      <!-- 中转状态：仅图标（绿/红），状态描述走 Tooltip -->
+                      <CTooltip :content="t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk')">
+                        <span class="pg-dev-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'">
+                          <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
                         </span>
-                      </div>
+                      </CTooltip>
+                    </h5>
+                    <!-- 发现 / 添加 / 停止：图标按钮均带 Tooltip；进行中在按钮旁显示单一阶段文本 -->
+                    <div class="pg-dev-head-actions">
+                      <CTooltip :content="t('pages.devices.discover')">
+                        <button
+                          class="icon-btn pg-dev-iconbtn"
+                          type="button"
+                          :disabled="discover === 'searching'"
+                          :aria-label="t('pages.devices.discover')"
+                          @click="startDiscover"
+                        >
+                          <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
+                        </button>
+                      </CTooltip>
+                      <CTooltip :content="t('pages.devices.disc.add')">
+                        <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.disc.add')" @click="addManually">
+                          <svg class="icon" aria-hidden="true"><use href="#i-add" /></svg>
+                        </button>
+                      </CTooltip>
+                      <CTooltip v-if="discover === 'searching'" :content="t('pages.devices.disc.stop')">
+                        <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.disc.stop')" @click="stopDiscover">
+                          <svg class="icon" aria-hidden="true"><use href="#i-stop" /></svg>
+                        </button>
+                      </CTooltip>
+                      <span v-if="discover === 'searching' && currentPhase" class="pg-dev-phase-run" role="status">
+                        {{ t(currentPhase.labelKey) }}<span class="pg-dev-dots">{{ '.'.repeat(dotsCount) }}</span>
+                      </span>
                     </div>
                   </div>
                   <!-- 空态：平台图标五系统轮换 + 名称/平台骨架占位；与卡片同网格，列宽对齐 -->
-                  <div v-else-if="discover !== 'found'" class="pg-dev-grid">
+                  <div v-if="discover !== 'found'" class="pg-dev-grid">
                     <div class="pg-dev-scan" aria-hidden="true">
                       <span class="app-ico pg-dev-ico pg-dev-cycle">
                         <svg :key="cycleIndex" class="icon"><use :href="osIcon(OS_CYCLE[cycleIndex])" /></svg>
@@ -941,7 +951,7 @@ onBeforeUnmount(() => {
               </CTooltip>
               <CTooltip v-if="detailDevice" :content="t('pages.devices.unpair')">
                 <button class="icon-btn pg-dev-iconbtn is-danger" type="button" :aria-label="t('pages.devices.unpair')" @click="unpairDevice(detailDevice, close)">
-                  <svg class="icon" aria-hidden="true"><use href="#i-delete" /></svg>
+                  <svg class="icon" aria-hidden="true"><use href="#i-cancel" /></svg>
                 </button>
               </CTooltip>
             </template>
@@ -1321,72 +1331,35 @@ onBeforeUnmount(() => {
 .pg-dev-iconbtn:disabled:hover {
   background: transparent;
 }
-/* 中转连接状态：跟随节标题的轻量状态行（完成绿图形文字中性，失败整项转红） */
+/* 中转状态：仅图标（绿 hub = 已连接 / 红 = 失败），状态描述走 Tooltip */
 .pg-dev-relay {
   margin-left: var(--sp-2);
-  font-size: var(--fs-100);
-  font-weight: var(--fw-regular);
-  color: var(--muted);
   white-space: nowrap;
+  cursor: default;
 }
 .pg-dev-relay .icon {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 2px;
-  vertical-align: -1.5px;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
 .pg-dev-relay.is-ok .icon {
   color: var(--online);
 }
-.pg-dev-relay.is-fail {
-  color: var(--danger);
-}
 .pg-dev-relay.is-fail .icon {
   color: var(--danger);
 }
-/* 发现阶段卡：四步顺序展示——完成绿勾 / 当前 ink 文字 + 跳点 / 未到灰点 */
-.pg-dev-phases {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
-  background: var(--surface);
-  border-radius: var(--r);
-}
-.pg-dev-phase {
+/* 节标题右侧动作区：发现 / 添加 / 停止图标按钮（均带 Tooltip）+ 进行中单行阶段文本 */
+.pg-dev-head-actions {
   display: flex;
   align-items: center;
-  min-height: 18px;
+  gap: var(--sp-1);
+}
+.pg-dev-phase-run {
+  margin-left: var(--sp-2);
   font-size: var(--fs-200);
-  line-height: var(--lh-snug);
-}
-.pg-dev-phase .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--online);
-  flex: none;
-}
-/* 灰点与绿勾占同宽列（7px 点 + 两侧 3.5px = 14px），各行文字起点对齐 */
-.pg-dev-phase-dot {
-  width: 7px;
-  height: 7px;
-  margin: 0 3.5px;
-  flex: none;
-  border-radius: var(--r-full);
-  background: var(--surface-3);
-}
-.pg-dev-phase.is-current .pg-dev-phase-dot {
-  background: var(--brand-fill);
-}
-.pg-dev-phase-txt {
   color: var(--muted);
-}
-.pg-dev-phase.is-current .pg-dev-phase-txt {
-  color: var(--ink);
-}
-.pg-dev-phase.is-todo .pg-dev-phase-txt {
-  color: var(--faint);
+  white-space: nowrap;
 }
 /* 跳点：1→3 循环，预留宽度避免文字抖动 */
 .pg-dev-dots {
@@ -1394,7 +1367,6 @@ onBeforeUnmount(() => {
   min-width: 17px;
   letter-spacing: 2px;
   text-align: left;
-  color: var(--muted);
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {

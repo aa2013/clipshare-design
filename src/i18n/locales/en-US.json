@@ -684,13 +684,16 @@
       "connecting": "Connecting…",
       "reconnecting": "Reconnecting…",
       "disc": {
-        "stop": "Stop",
+        "stop": "Stop discovery",
+        "add": "Add device",
+        "added": "Added {name}",
+        "addEmpty": "No devices available to add",
         "paired": "Connect paired devices",
         "broadcast": "Broadcast discovery",
         "subnet": "Subnet scan",
         "relay": "Relay discovery",
-        "relayOk": "Relay connected",
-        "relayFail": "Relay failed"
+        "relayOk": "Relay connected, syncing normally",
+        "relayFail": "Relay connection failed"
       },
       "syncNow": "Sync data",
       "syncStarted": "Sync requested for {name}",
@@ -708,7 +711,7 @@
       "detailTitle": "Device details",
       "status": "Status",
       "protocol": "Sync protocol",
-      "deviceId": "Pairing ID",
+      "deviceId": "Device ID",
       "ip": "IP address",
       "online": "Online",
       "offline": "Offline",
