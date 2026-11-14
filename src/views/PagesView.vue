@@ -1276,12 +1276,8 @@ onBeforeUnmount(() => {
                 <button class="btn" type="button" @click="saveEdit">{{ t('pages.detail.save') }}</button>
               </template>
               <template v-else>
-                <CTooltip :content="t('pages.detail.edit')">
-                  <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.detail.edit')" @click="beginEdit">
-                    <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
-                  </button>
-                </CTooltip>
-                <CTooltip :content="detailWide ? t('pages.detail.collapse') : t('pages.detail.expand')">
+                <!-- 展开/收起居左下，修改内容居右下 -->
+                <CTooltip class="pg-h-foot-expand" :content="detailWide ? t('pages.detail.collapse') : t('pages.detail.expand')">
                   <button
                     class="icon-btn pg-dev-iconbtn"
                     type="button"
@@ -1289,6 +1285,11 @@ onBeforeUnmount(() => {
                     @click="detailWide = !detailWide"
                   >
                     <svg class="icon" aria-hidden="true"><use :href="detailWide ? '#i-keyboard_double_arrow_right' : '#i-keyboard_double_arrow_left'" /></svg>
+                  </button>
+                </CTooltip>
+                <CTooltip :content="t('pages.detail.edit')">
+                  <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.detail.edit')" @click="beginEdit">
+                    <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
                   </button>
                 </CTooltip>
               </template>
@@ -2007,6 +2008,10 @@ onBeforeUnmount(() => {
 }
 .pg-h-src-x:hover {
   color: var(--danger);
+}
+/* 展开/收起钮顶到左下（footer 为 flex-end，用 auto 外边距推开） */
+.pg-h-foot-expand {
+  margin-right: auto;
 }
 .pg-h-tags {
   display: flex;
