@@ -1083,7 +1083,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: 6px;
   color: var(--muted);
 }
 .pg-dev-proto .icon {
