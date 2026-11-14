@@ -1288,7 +1288,7 @@ onBeforeUnmount(() => {
                     :aria-label="detailWide ? t('pages.detail.collapse') : t('pages.detail.expand')"
                     @click="detailWide = !detailWide"
                   >
-                    <svg class="icon" aria-hidden="true"><use :href="detailWide ? '#i-fullscreen_exit' : '#i-fullscreen'" /></svg>
+                    <svg class="icon" aria-hidden="true"><use :href="detailWide ? '#i-keyboard_double_arrow_right' : '#i-keyboard_double_arrow_left'" /></svg>
                   </button>
                 </CTooltip>
               </template>
