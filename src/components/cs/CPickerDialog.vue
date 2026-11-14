@@ -201,13 +201,14 @@ function close(): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: 0 var(--sp-1) var(--sp-2);
+  padding: 0 var(--sp-2) var(--sp-2);
 }
 .picker-list {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
   max-height: 320px;
+  padding: 0 var(--sp-2);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
