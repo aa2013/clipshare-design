@@ -82,6 +82,8 @@ npm run build      # 类型检查 + 生产构建
 - Vue 3 `<script setup lang="ts">`；通用组件放 `components/cs`，页面级放 `views`。
 - 样式优先复用现有 class 与 token；不要引入第二套 CSS 体系或 UI 库。
   Tailwind 保留为 token 桥接，不用 arbitrary values 绕过 token。
+- **复用优先**：能复用的不要重写，功能相似的先抽象再实现——抽公共组件或公共状态，
+  差异用参数/模式区分；新增弹窗、选择器、列表等重复形态前，先确认现有实现能否扩展承载。
 - 所有用户可见文案走 i18n，`zh-CN` 与 `en-US` 必须同时补齐；不要只改一边。
 - 注释用中文，克制，解释“为什么”而不是“是什么”；不写大段说明。
 - TypeScript `strict` + `noUnusedLocals`；不要新增 `any` 兜底。
