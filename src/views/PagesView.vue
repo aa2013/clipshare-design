@@ -9,6 +9,7 @@ import CDrawer from '../components/cs/CDrawer.vue';
 import CDialog from '../components/cs/CDialog.vue';
 import CSkeleton from '../components/cs/CSkeleton.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
+import CTooltip from '../components/cs/CTooltip.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS } from './pages/historyData';
@@ -389,6 +390,15 @@ function connectDevice(device: PairedDevice | null, mode: 'connect' | 'reconnect
 /* 详情抽屉：点击卡片打开，展示在线状态 / 协议 / 配对 ID / IP */
 const detailKey = ref<string | null>(null);
 const detailDevice = computed(() => paired.value.find((device) => device.key === detailKey.value) ?? null);
+
+/* 抽屉连接按钮的 tooltip / aria 文案：随在线态与进行中状态变化 */
+const toggleTip = computed(() => {
+  const device = detailDevice.value;
+  if (!device) return '';
+  const pending = linkPending.value[device.key];
+  if (pending) return t(pending === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting');
+  return t(device.online ? 'pages.devices.disconnect' : device.manualOff ? 'pages.devices.connect' : 'pages.devices.reconnect');
+});
 
 /** 解除配对：破坏性操作二次确认（design.md 全局约束 6），确认后真实移除；done 供抽屉动作后关闭 */
 async function unpairDevice(device: PairedDevice | null, done?: () => void): Promise<void> {
@@ -820,39 +830,34 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <template #footer="{ close }">
-              <!-- 与右键菜单同一组动作（同款图标）；同步数据仅在线，解除配对居末位并二次确认 -->
-              <button v-if="detailDevice" class="btn" type="button" @click="renameDevice()">
-                <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
-                {{ t('pages.devices.rename') }}
-              </button>
-              <button
-                v-if="detailDevice"
-                class="btn"
-                type="button"
-                :disabled="!!linkPending[detailDevice.key]"
-                @click="detailDevice.online ? disconnectDevice(detailDevice) : connectDevice(detailDevice, detailDevice.manualOff ? 'connect' : 'reconnect')"
-              >
-                <svg v-if="linkPending[detailDevice.key]" class="icon pg-dev-btn-spin" aria-hidden="true"><use href="#i-pending" /></svg>
-                <svg v-else class="icon" aria-hidden="true"><use :href="detailDevice.online ? '#i-link_off' : '#i-link'" /></svg>
-                {{
-                  linkPending[detailDevice.key]
-                    ? t(linkPending[detailDevice.key] === 'connect' ? 'pages.devices.connecting' : 'pages.devices.reconnecting')
-                    : t(detailDevice.online ? 'pages.devices.disconnect' : detailDevice.manualOff ? 'pages.devices.connect' : 'pages.devices.reconnect')
-                }}
-              </button>
-              <button v-if="detailDevice && detailDevice.online" class="btn" type="button" @click="syncDevice(detailDevice)">
-                <svg class="icon" aria-hidden="true"><use href="#i-sync" /></svg>
-                {{ t('pages.devices.syncNow') }}
-              </button>
-              <button
-                v-if="detailDevice"
-                class="btn tone-danger"
-                type="button"
-                @click="unpairDevice(detailDevice, close)"
-              >
-                <svg class="icon" aria-hidden="true"><use href="#i-delete" /></svg>
-                {{ t('pages.devices.unpair') }}
-              </button>
+              <!-- 与右键菜单同一组动作：图标按钮 + Tooltip；同步数据仅在线，解除配对居末位并二次确认 -->
+              <CTooltip v-if="detailDevice" :content="t('pages.devices.rename')">
+                <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.rename')" @click="renameDevice()">
+                  <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
+                </button>
+              </CTooltip>
+              <CTooltip v-if="detailDevice" :content="toggleTip">
+                <button
+                  class="icon-btn pg-dev-iconbtn"
+                  type="button"
+                  :disabled="!!linkPending[detailDevice.key]"
+                  :aria-label="toggleTip"
+                  @click="detailDevice.online ? disconnectDevice(detailDevice) : connectDevice(detailDevice, detailDevice.manualOff ? 'connect' : 'reconnect')"
+                >
+                  <svg v-if="linkPending[detailDevice.key]" class="icon pg-dev-btn-spin" aria-hidden="true"><use href="#i-pending" /></svg>
+                  <svg v-else class="icon" aria-hidden="true"><use :href="detailDevice.online ? '#i-link_off' : '#i-link'" /></svg>
+                </button>
+              </CTooltip>
+              <CTooltip v-if="detailDevice && detailDevice.online" :content="t('pages.devices.syncNow')">
+                <button class="icon-btn pg-dev-iconbtn" type="button" :aria-label="t('pages.devices.syncNow')" @click="syncDevice(detailDevice)">
+                  <svg class="icon" aria-hidden="true"><use href="#i-sync" /></svg>
+                </button>
+              </CTooltip>
+              <CTooltip v-if="detailDevice" :content="t('pages.devices.unpair')">
+                <button class="icon-btn pg-dev-iconbtn is-danger" type="button" :aria-label="t('pages.devices.unpair')" @click="unpairDevice(detailDevice, close)">
+                  <svg class="icon" aria-hidden="true"><use href="#i-delete" /></svg>
+                </button>
+              </CTooltip>
             </template>
           </CDrawer>
           </template>
@@ -1213,6 +1218,21 @@ onBeforeUnmount(() => {
 /* 抽屉连接按钮进行中：图标与卡片进行中提示同节奏旋转 */
 .pg-dev-btn-spin {
   animation: pg-dev-spin 0.9s linear infinite;
+}
+/* 抽屉 footer 图标按钮：icon-btn 无 tone 变体，danger 与禁用态补齐（hover 惯例对齐 .btn.tone-danger） */
+.pg-dev-iconbtn.is-danger {
+  color: var(--danger);
+}
+.pg-dev-iconbtn.is-danger:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.pg-dev-iconbtn:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.pg-dev-iconbtn:disabled:hover {
+  background: transparent;
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {
