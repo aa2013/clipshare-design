@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import CCheckbox from './CCheckbox.vue';
 
 /* 历史数据卡片：design.md 1.2 十要素，垂直三段布局——
    顶行「来源 + 标签 ｜ 提取切换 + 复制」；中段内容；底行「未同步 ｜ 设备 · 时间 · 大小」。
@@ -38,7 +37,7 @@ const props = withDefaults(
     active?: boolean;
     /** true 展示原始内容，false 展示提取后内容（默认） */
     raw?: boolean;
-    /** 多选模式：展示勾标，卡片淡底随 selected 变化 */
+    /** 多选模式：右上勾标（操作钮让位），卡片淡底随 selected 变化 */
     selectable?: boolean;
     selected?: boolean;
   }>(),
@@ -76,9 +75,7 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
     @click="$emit('select')"
     @keydown.enter.prevent="$emit('select')"
   >
-    <!-- 多选勾标：纯展示（点击落在卡片上统一 toggle） -->
-    <CCheckbox v-if="selectable" class="hc-check" :model-value="selected" aria-hidden="true" tabindex="-1" />
-    <!-- 顶行：来源 + 标签 ｜ 提取切换 + 复制 -->
+    <!-- 顶行：来源 + 标签 ｜ 提取切换 + 复制（多选时让位右上勾标） -->
     <div class="hc-top">
       <span class="hc-source" :class="{ 'is-none': !hasSource }" :title="hasSource ? '' : t('pages.card.noSource')">
         <svg v-if="hasSource" class="icon" aria-hidden="true"><use :href="`#b-${item.source}`" /></svg>
@@ -91,7 +88,12 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
         <span v-for="tag in item.tags" :key="tag" class="chip chip--static hc-chip">#{{ tag }}</span>
       </span>
       <span class="hc-flex" aria-hidden="true"></span>
+      <!-- 多选勾标：占操作钮位（右上），未选淡圆、选中实心勾；点击统一落在卡片 -->
+      <span v-if="selectable" class="hc-mark" :class="{ 'is-on': selected }" aria-hidden="true">
+        <svg v-if="selected" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+      </span>
       <button
+        v-if="!selectable"
         class="icon-btn icon-btn--sm"
         type="button"
         :title="toggleTitle"
@@ -102,6 +104,7 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
       </button>
       <!-- 9 复制：常态化显示（design.md 1.2.9） -->
       <button
+        v-if="!selectable"
         class="icon-btn icon-btn--sm"
         type="button"
         :title="t('pages.card.copy')"
@@ -274,17 +277,26 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 多选：勾标浮在左上（纯展示，点击统一落在卡片），选中卡片铺 brand-soft 淡底 */
-.history-card.is-selecting {
-  cursor: pointer;
+/* 多选：右上勾标占操作钮位（不遮来源图标），未选淡圆、选中实心 brand-fill + on-brand 勾；
+   选中卡片另铺 brand-soft 淡底 */
+.hc-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--on-brand);
+  transition: background-color var(--dur-micro) var(--ease);
 }
-.hc-check {
-  position: absolute;
-  top: var(--sp-2);
-  left: var(--sp-2);
-  z-index: 1;
-  padding: 0;
-  pointer-events: none;
+.hc-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+.hc-mark.is-on {
+  background: var(--brand-fill);
 }
 .history-card.is-selected {
   background: color-mix(in srgb, var(--brand-soft) 55%, transparent);

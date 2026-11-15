@@ -448,7 +448,6 @@ async function copyBb(): Promise<void> {
 }
 
 /* ---------- 历史多选 + 扇形操作 + 列表回顶（design.md 1.3.6） ---------- */
-/* ---------- 历史多选 + 扇形操作 + 列表回顶（design.md 1.3.6） ---------- */
 const selecting = ref(false);
 const selectedIds = ref<Set<number>>(new Set());
 function toggleSelectMode(): void {
@@ -479,8 +478,10 @@ function onCardSelect(id: number): void {
   }
   toggleSelected(id);
 }
-/* 滑动区间多选：按住起点卡拖过列表，起点..终点整段入选 */
+/* 滑动区间多选：按住起点卡拖过列表，区间整段入选；
+   按下只记锚点不入选——否则 click 的 toggle 会把按下瞬间勾上的卡再抹掉（点击永远选不中） */
 const dragAnchor = ref<number | null>(null);
+const dragMoved = ref(false);
 const suppressClick = ref(false);
 function cardIdOf(event: PointerEvent): number {
   return Number((event.target as Element).closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
@@ -488,33 +489,29 @@ function cardIdOf(event: PointerEvent): number {
 function onListPointerDown(event: PointerEvent): void {
   if (!selecting.value) return;
   suppressClick.value = false;
+  dragMoved.value = false;
   const id = cardIdOf(event);
   dragAnchor.value = Number.isFinite(id) ? id : null;
-  if (dragAnchor.value !== null) {
-    const next = new Set(selectedIds.value);
-    next.add(dragAnchor.value);
-    selectedIds.value = next;
-  }
 }
 function onListPointerOver(event: PointerEvent): void {
   if (dragAnchor.value === null) return;
   const id = cardIdOf(event);
-  if (!Number.isFinite(id)) return;
+  if (!Number.isFinite(id) || id === dragAnchor.value) return;
+  dragMoved.value = true; /* 本手势已滑到别卡：按拖选结算，落点 click 不再 toggle */
   const ids = visibleItems.value.map((it) => it.id);
   const a = ids.indexOf(dragAnchor.value!);
   const b = ids.indexOf(id);
   if (a < 0 || b < 0) return;
   selectedIds.value = new Set([...ids.slice(Math.min(a, b), Math.max(a, b) + 1), ...selectedIds.value]);
 }
-function onListPointerUp(event: PointerEvent): void {
+function onListPointerUp(): void {
   if (dragAnchor.value === null) return;
-  const id = cardIdOf(event);
-  /* 拖到别卡结束：吞掉随后的 click，避免终点卡被 toggle */
-  suppressClick.value = Number.isFinite(id) && id !== dragAnchor.value;
+  suppressClick.value = dragMoved.value;
   dragAnchor.value = null;
 }
 function clearDragAnchor(): void {
   dragAnchor.value = null;
+  dragMoved.value = false;
 }
 
 /* 扇形操作（多选下）：全屏毛玻璃遮罩 + 沿弧散开的动作钮，原位关闭钮；遮罩点击仅收起扇形 */
@@ -547,19 +544,22 @@ function fanExport(): void {
   fanOpen.value = false;
   exportHistory(visibleItems.value.filter((it) => selectedIds.value.has(it.id)));
 }
-/* 扇形钮弧位：右下原点出发，180°→90° 均布（px，相对层右下） */
+/* 扇形钮：与触发 fab 同款 .fab；需选中集的动作未选中时禁用（取消选择除外）。
+   弧位以触发 fab 圆心为原点（窗体坐标 right 64 / bottom 92：遮罩按 .window 定位，
+   触发 fab 在 .pg-history 内，补偿内容区内缩 sp-5/sp-4 + 状态条 32px），
+   180°→90° 均布、半径 144（px，相对层右下） */
 const FAN_ACTIONS: ReadonlyArray<{
   icon: string;
   labelKey: string;
-  danger?: boolean;
+  needsSelection?: boolean;
   x: number;
   y: number;
   onClick: () => void;
 }> = [
-  { icon: 'block', labelKey: 'pages.multi.cancelSelect', x: 164, y: 20, onClick: () => exitSelect() },
-  { icon: 'delete', labelKey: 'common.delete', danger: true, x: 145, y: 92, onClick: () => void fanDelete() },
-  { icon: 'copy_all', labelKey: 'pages.multi.mergeCopy', x: 92, y: 145, onClick: () => void fanMergeCopy() },
-  { icon: 'download', labelKey: 'pages.history.export', x: 20, y: 164, onClick: () => fanExport() },
+  { icon: 'block', labelKey: 'pages.multi.cancelSelect', x: 184, y: 68, onClick: () => exitSelect() },
+  { icon: 'delete', labelKey: 'common.delete', needsSelection: true, x: 165, y: 140, onClick: () => void fanDelete() },
+  { icon: 'copy_all', labelKey: 'pages.multi.mergeCopy', needsSelection: true, x: 112, y: 193, onClick: () => void fanMergeCopy() },
+  { icon: 'download', labelKey: 'pages.history.export', needsSelection: true, x: 40, y: 212, onClick: () => fanExport() },
 ];
 
 /* 列表内回到顶部：滚过约一屏出现（右下角让位给多选 fab，多选时隐藏） */
@@ -1086,8 +1086,8 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
-              <!-- 列表内回到顶部（滚过约一屏出现，多选时让位 fab） -->
-              <button v-if="listScrolled && !selecting" class="pg-backtop" type="button" :title="t('common.backTop')" :aria-label="t('common.backTop')" @click="backToListTop">
+              <!-- 列表内回到顶部（滚过约一屏出现，多选时让位 fab；与 fab 同款） -->
+              <button v-if="listScrolled && !selecting" class="fab pg-backtop" type="button" :title="t('common.backTop')" :aria-label="t('common.backTop')" @click="backToListTop">
                 <svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_up" /></svg>
               </button>
 
@@ -1548,17 +1548,18 @@ onBeforeUnmount(() => {
               <button
                 v-for="(action, i) in FAN_ACTIONS"
                 :key="action.labelKey"
-                class="pg-fan-btn"
-                :class="{ 'is-danger': action.danger }"
+                class="fab pg-fan-btn"
                 :style="{ '--i': i, right: action.x + 'px', bottom: action.y + 'px' }"
                 type="button"
+                :disabled="!!action.needsSelection && !selectedIds.size"
                 :title="t(action.labelKey)"
                 :aria-label="t(action.labelKey)"
                 @click="action.onClick()"
               >
                 <svg class="icon" aria-hidden="true"><use :href="`#i-${action.icon}`" /></svg>
               </button>
-              <button class="pg-fan-btn pg-fan-close" type="button" :title="t('common.close')" :aria-label="t('common.close')" @click="fanOpen = false">
+              <!-- 关闭钮与触发 fab 同款同位（位置补偿见 .pg-fan-close） -->
+              <button class="fab pg-fan-btn pg-fan-close" type="button" :title="t('common.close')" :aria-label="t('common.close')" @click="fanOpen = false">
                 <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
               </button>
             </div>
@@ -2434,33 +2435,9 @@ onBeforeUnmount(() => {
 .pg-multi-btn.is-active {
   color: var(--brand);
 }
+/* 回到顶部与多选 fab 同款（.fab 48px 实心品牌），仅保留淡入入场 */
 .pg-backtop {
-  position: absolute;
-  right: var(--sp-5);
-  bottom: var(--sp-5);
-  z-index: var(--z-nav);
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: var(--r-full);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--shadow-pop);
-  color: var(--ink-2);
-  cursor: pointer;
   animation: pg-fade var(--dur-micro) var(--ease);
-  transition: color var(--dur-micro) var(--ease);
-}
-.pg-backtop:hover {
-  color: var(--brand);
-}
-.pg-backtop .icon {
-  width: 24px;
-  height: 24px;
 }
 @keyframes pg-fade {
   from {
@@ -2474,42 +2451,37 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 .pg-fan-btn {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: var(--r-full);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--shadow-pop);
-  color: var(--ink-2);
-  cursor: pointer;
   pointer-events: auto;
   opacity: 0;
   transform: scale(0.5);
   transition:
     opacity var(--dur-micro) var(--ease),
     transform var(--dur-micro) var(--ease),
-    color var(--dur-micro) var(--ease);
-}
-.pg-fan-btn:hover {
-  color: var(--brand);
-}
-.pg-fan-btn.is-danger,
-.pg-fan-btn.is-danger:hover {
-  color: var(--danger);
+    background-color var(--dur-micro) var(--ease);
 }
 .overlay.is-open .pg-fan-btn {
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--i, 0) * 30ms);
 }
-.pg-fan-close {
-  right: var(--sp-5);
-  bottom: var(--sp-5);
+/* 入场终态压过 .fab:active 的按下缩放（特异性更高），补回即时按压反馈 */
+.overlay.is-open .pg-fan-btn:active {
+  transform: scale(0.95);
+  transition-delay: 0ms;
+}
+/* 未选中时需选中集的动作禁用：整钮降透明，hover 不变色 */
+.overlay.is-open .pg-fan-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transition-delay: calc(var(--i, 0) * 30ms);
+}
+.overlay.is-open .pg-fan-btn:disabled:hover {
+  background: var(--brand-fill);
+}
+/* 关闭钮对位触发 fab：遮罩以 .window 定位，触发 fab 在 .pg-history
+   （补偿内容区内缩 sp-5/sp-4 与状态条 32px），与 FAN_ACTIONS 弧位同原点 */
+.pg-fan-btn.pg-fan-close {
+  right: calc(var(--sp-5) + var(--sp-5));
+  bottom: calc(var(--sp-4) + var(--sp-5) + 32px);
 }
 </style>
