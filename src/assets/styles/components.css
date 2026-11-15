@@ -686,15 +686,16 @@ textarea.input { resize: vertical; min-height: 96px; }
 .pop-device-main .muted { font-size: var(--fs-100); }
 .pop-device-tag { flex: none; height: 18px; font-size: 10px; padding: 0 var(--sp-1); }
 .pop-device .dot { flex: none; width: 6px; height: 6px; }
-.pop-devices-more {
+/* popover 底部入口行：分割线 + 文案 + 右箭头（设备清单「管理设备」/ 传输清单「文件发送」共用） */
+.pop-more {
   display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
   margin-top: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-1);
   border-top: 1px solid var(--line);
   font-size: var(--fs-100); color: var(--muted); cursor: pointer;
   transition: color var(--dur-micro) var(--ease);
 }
-.pop-devices-more:hover { color: var(--brand); }
-.pop-devices-more .icon { width: 14px; height: 14px; }
+.pop-more:hover { color: var(--brand); }
+.pop-more .icon { width: 14px; height: 14px; }
 
 /* ---- 小屏适配：页面容器内边距收紧 ---- */
 @media (max-width: 960px) {

@@ -22,6 +22,8 @@ import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
+import FileSendPage from './pages/FileSendPage.vue';
+import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
@@ -47,6 +49,7 @@ const PAGE_META: Record<SidebarPage, { titleKey: string; descKey: string }> = {
   rules: { titleKey: 'pages.rules.title', descKey: 'pages.rules.desc' },
   devices: { titleKey: 'pages.devices.title', descKey: 'pages.devices.desc' },
   settings: { titleKey: 'pages.settings.title', descKey: 'pages.settings.desc' },
+  files: { titleKey: 'pages.files.title', descKey: 'pages.files.desc' },
 };
 
 /* ---------- 历史：数据与筛选 ---------- */
@@ -1402,11 +1405,104 @@ function wipeHistory(): void {
 
 /** 设置入口：侧栏「设置」不切页、不驻留高亮（动作而非目的地），浮出整体弹窗 */
 const settingsOpen = ref(false);
+
+/* ---------- 文件发送：拖拽进窗 → 待发送（文件 + 设备同页）→ 加入发送队列 ---------- */
+
+/** 拖入的待发送文件（父级持有：切页不丢，组件只是承接展示与提交） */
+interface PendingFile {
+  name: string;
+  size: string;
+}
+
+const pendingFiles = ref<PendingFile[]>([]);
+/** 页内两视图：待发送（compose）/ 发送队列（queue）；popover 入口与提交后都落队列 */
+const filesMode = ref<'compose' | 'queue'>('queue');
+
+/** 字节 → 演示尺寸文案（B/KB/MB/GB，一位小数足够判读） */
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes;
+  let unit = -1;
+  do {
+    value /= 1024;
+    unit += 1;
+  } while (value >= 1024 && unit < units.length - 1);
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+/* 窗口级拖放：拖入文件点亮罩层，松手进待发送视图。
+   深度计数过滤 dragenter/leave 在子元素间的抖动；只认携带文件的拖拽，页内元素拖拽不受影响 */
+const dragActive = ref(false);
+let dragDepth = 0;
+
+function isFileDrag(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+}
+function onDragEnter(event: DragEvent): void {
+  if (!isFileDrag(event)) return;
+  dragDepth += 1;
+  dragActive.value = true;
+}
+function onDragLeave(): void {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dragActive.value = false;
+}
+function onDragOver(event: DragEvent): void {
+  if (!isFileDrag(event)) return;
+  /* 允许 drop：必须拦下 dragover 的默认行为 */
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+}
+function onDrop(event: DragEvent): void {
+  if (!isFileDrag(event)) return;
+  event.preventDefault();
+  dragDepth = 0;
+  dragActive.value = false;
+  const dropped = Array.from(event.dataTransfer?.files ?? []).map((file) => ({
+    name: file.name,
+    size: formatSize(file.size),
+  }));
+  if (!dropped.length) return;
+  pendingFiles.value = [...pendingFiles.value, ...dropped];
+  filesMode.value = 'compose';
+  page.value = 'files';
+}
+
+onMounted(() => {
+  document.addEventListener('dragenter', onDragEnter);
+  document.addEventListener('dragleave', onDragLeave);
+  document.addEventListener('dragover', onDragOver);
+  document.addEventListener('drop', onDrop);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('dragenter', onDragEnter);
+  document.removeEventListener('dragleave', onDragLeave);
+  document.removeEventListener('dragover', onDragOver);
+  document.removeEventListener('drop', onDrop);
+});
+
+function removeFile(index: number): void {
+  pendingFiles.value.splice(index, 1);
+}
+function clearFiles(): void {
+  pendingFiles.value = [];
+}
+/** 提交发送：入队（底栏 popover 与队列页同源出现）→ 回队列视图 */
+function submitFiles(deviceKey: string): void {
+  addSend(pendingFiles.value, deviceKey);
+  toast(t('pages.files.toast.queued'), 'ok');
+  pendingFiles.value = [];
+  filesMode.value = 'queue';
+}
+
 function onPage(key: SidebarPage): void {
   if (key === 'settings') {
     settingsOpen.value = true;
     return;
   }
+  /* 底栏传输 popover 入口落到队列视图；拖拽进入则由 onDrop 指到待发送 */
+  if (key === 'files') filesMode.value = 'queue';
   page.value = key;
 }
 </script>
@@ -1854,10 +1950,32 @@ function onPage(key: SidebarPage): void {
               </div>
             </template>
 
+            <!-- 文件发送（design.md §3 两视图定案）：拖拽进窗 → 待发送（文件 + 设备同页）→ 发送队列；
+                 侧栏与底栏不设入口，底栏传输 popover 入口行落在队列视图 -->
+            <FileSendPage
+              v-else-if="current === 'files'"
+              :mode="filesMode"
+              :files="pendingFiles"
+              @update:mode="filesMode = $event"
+              @remove="removeFile"
+              @clear="clearFiles"
+              @submit="submitFiles"
+            />
+
           </template>
 
           <!-- 确认弹窗与高级筛选：经 #overlays 转发进窗体，.overlay 以 .window 为定位容器，遮罩只罩住客户端窗口 -->
           <template #overlays>
+            <!-- 拖放罩层：窗口级拖入文件时点亮；pointer-events 放行让 drop 落在窗口上，置于各浮层之下 -->
+            <Transition name="sb-xfer">
+              <div v-if="dragActive" class="pg-drop-veil" aria-hidden="true">
+                <div class="pg-drop-panel">
+                  <svg class="icon pg-drop-ico"><use href="#i-upload" /></svg>
+                  <b>{{ t('pages.files.veil.title') }}</b>
+                  <span>{{ t('pages.files.veil.hint') }}</span>
+                </div>
+              </div>
+            </Transition>
             <CConfirmDialog />
             <!-- 高级筛选（design.md 1.8）：日期范围 / 同步状态 / 设备 / 标签 / 来源 -->
             <CDialog :open="filterOpen" :title="t('pages.history.moreFilters')" @update:open="filterOpen = false">
@@ -3874,6 +3992,46 @@ function onPage(key: SidebarPage): void {
 }
 .pg-set-row.is-flash {
   animation: pg-set-flash 600ms var(--ease) 2;
+}
+
+/* 拖放罩层：窗口级拖入文件时点亮（元素在 #overlays 内，以 .window 为定位容器）。
+   pointer-events 放行让 drop 落在窗口上；底色 = scrim 混一点品牌淡色，中央玻璃面板承载提示。
+   z-index 与弹窗同档，DOM 里排在浮层之前，弹窗打开时罩层在其下 */
+.pg-drop-veil {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--brand-soft) 30%, var(--scrim));
+  pointer-events: none;
+}
+.pg-drop-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--r-overlay);
+  background: linear-gradient(135deg, var(--dialog-panel-from), var(--dialog-panel-to));
+  -webkit-backdrop-filter: blur(var(--dialog-panel-blur));
+  backdrop-filter: blur(var(--dialog-panel-blur));
+  box-shadow: var(--shadow-overlay);
+  text-align: center;
+}
+.pg-drop-panel .pg-drop-ico {
+  width: 28px;
+  height: 28px;
+  color: var(--brand);
+}
+.pg-drop-panel b {
+  font-size: var(--fs-300);
+  font-weight: var(--fw-semibold);
+}
+.pg-drop-panel span {
+  font-size: var(--fs-200);
+  color: var(--ink-2);
 }
 </style>
 

@@ -622,7 +622,8 @@
         "transfer": "文件传输中",
         "done": "传输完成",
         "files": "传输文件",
-        "stopped": "已停止传输"
+        "stopped": "已停止传输",
+        "toFiles": "文件发送"
       }
     },
     "devices": {
@@ -811,6 +812,30 @@
         "ios": "iOS",
         "android": "Android",
         "linux": "Linux"
+      }
+    },
+    "files": {
+      "title": "文件发送",
+      "desc": "拖入文件发送到设备，跟踪发送进度",
+      "compose": {
+        "pending": "待发送文件（{n}）",
+        "empty": "拖拽文件到窗口开始发送",
+        "device": "发送到",
+        "submit": "加入发送队列"
+      },
+      "queue": {
+        "head": "发送队列（{n}）",
+        "new": "新建发送",
+        "empty": "暂无进行中的发送",
+        "to": "发送给 {name}",
+        "remaining": "剩余 {n}s"
+      },
+      "toast": {
+        "queued": "已加入发送队列"
+      },
+      "veil": {
+        "title": "松开发送到设备",
+        "hint": "可一次拖入多个文件"
       }
     },
     "settings": {

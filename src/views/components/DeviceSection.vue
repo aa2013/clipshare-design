@@ -44,7 +44,7 @@ const onlineCount = computed(() => DEVICES.length);
                 <span class="muted">{{ t(device.protocol) }}</span>
               </span>
             </div>
-            <button class="pop-devices-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
+            <button class="pop-more" type="button" @click="toast(t('sidebar.action.open'), 'ok')">
               {{ t('sidebar.devices.manage') }}
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
             </button>
