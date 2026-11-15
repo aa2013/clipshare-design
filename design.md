@@ -98,7 +98,7 @@
 **6. 导航**
 - 小屏：底部导航。大屏：侧面导航；需丰富利用侧边栏空间，不能只是几个页面菜单平铺，需结合上述内容做排版/布局/功能调整。
 
-**大屏抽屉与弹窗**：遮罩为毛玻璃/高斯模糊（弹窗 σ5、抽屉 σ10），内容面板为实色微渐变（亮色 `#FFFFFF → #EEF2FB`，暗色 `#2E343E → #262A35`）；弹窗通常居中；抽屉通常占右侧 400px。内容面板不要再叠加 backdrop-filter，避免与遮罩模糊重复。
+**大屏抽屉与弹窗**：遮罩为毛玻璃/高斯模糊（弹窗 σ5、抽屉 σ10）。弹窗内容面板是毛玻璃——85% 半透明渐变 + backdrop blur σ5（亮色 `rgba(240,245,251,.85) → rgba(232,238,250,.85)`，暗色 `rgba(46,52,62,.85) → rgba(38,42,53,.85)`，2026-11-15 用户定档）；抽屉/底部面板保持实色微渐变（亮色 `#FFFFFF → #EEF2FB`，暗色 `#2E343E → #262A35`），不叠加 backdrop-filter。弹窗通常居中；抽屉通常占右侧 400px。
 
 ### 四、设计系统落地约定（当前实现）
 
@@ -114,7 +114,7 @@
    - 文本按钮用 `brand-hover-bg`（品牌色 10% 半透明）+ `brand-soft-ink`；白卡片上轻、蓝紫面板上加深，避免“hover 比面板还亮”的白洞。
    - 弹窗/抽屉内的次级按钮用 `color-mix(in srgb, var(--ink) 8%, transparent)`，避免实色灰在蓝紫面板上发脏。
 5. **无边框**：卡片、弹窗、抽屉、菜单、输入框一律不描边；焦点态描边属于交互反馈，不算装饰边框。选中态也不允许用边框/内发丝线表达。
-6. **浮层材质**：菜单/toast 是毛玻璃面板；弹窗/抽屉是“毛玻璃遮罩 + 实色微渐变面板”；两者不要混用。
+6. **浮层材质**：菜单/toast 与弹窗面板是毛玻璃（弹窗 = 毛玻璃遮罩 + 85% 半透明渐变毛玻璃面板）；抽屉/底部面板是“毛玻璃遮罩 + 实色微渐变面板”；不要混用。
 7. **ColorTuner**：只在运行时临时改写 token，不写 tokens、不读写 localStorage、不持久化；刷新即回到定案值。运行时预览值不进入提交。
 8. **无障碍**：正文与按钮文字 ≥ 4.5:1；图形/开关轨道 ≥ 3:1；半透明填充按合成后的颜色计算对比度。
 9. **设计系统页**：网页端只展示纯设计内容（token、状态、材质、布局），**不出现 Flutter 代码或映射表**；跨端内容统一放在本文件。
@@ -139,7 +139,7 @@
    - `outline` / `outlineVariant` ← `line-2` / `line`
    - `error` / `errorContainer` ← `danger` / `danger-soft`
 2. **M3 没有的文字档**：`brand`（按钮/链接文字）比 `primary`（填充档）深，不能直接塞进 `primary`；放进 `ThemeExtension<ClipShareColors>`，同时承载 `brand-softer`、`brand-hover-bg`、success/warning/info、stage 光晕、glass 底色等。
-3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包一层 `DecoratedBox`，用 `LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [#FFFFFF, #EEF2FB])`；暗色同构渐变 `[#2E343E, #262A35]`。
+3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包裁剪 + 材质层。弹窗面板 = `ClipRRect` + `BackdropFilter(sigma 2.5)` + `DecoratedBox` 渐变 `[(240,245,251,.85), (232,238,250,.85)]`（暗 `[(46,52,62,.85), (38,42,53,.85)]`，2026-11-15 与 web 同步改毛玻璃）；抽屉/底部面板 = 仅 `DecoratedBox` 实色微渐变 `[#FFFFFF, #EEF2FB]`（暗 `[#2E343E, #262A35]`），不加 BackdropFilter。
 4. **模糊换算**：CSS `blur(20px)` ≈ Flutter `ImageFilter.blur(sigmaX: 10, sigmaY: 10)`。遮罩 5px → 2.5，抽屉 10px → 5，毛玻璃 20px → 10，mesh 72px → 36。
 5. **`color-mix()` 没有对应函数**：`brand-soft-ink`、`brand-hover-bg`、弹窗渐变端点必须在 Dart 里写成预计算 ARGB，或运行时用 `Color.lerp`/`withValues(alpha:)` 复刻。
 6. **透明度**：CSS `rgba(...)` 直接转 `Color(0xAARRGGBB)`；`withValues(alpha: ...)` 用于状态叠加。

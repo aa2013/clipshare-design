@@ -201,7 +201,8 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   font-family: var(--font-mono); font-size: var(--fs-100); color: var(--brand);
   background: var(--brand-softer); border-radius: var(--r-sm); padding: 2px var(--sp-2);
 }
-/* 遮罩 + 面板两层：遮罩负责模糊，面板保持实色微渐变，不叠加 backdrop-filter */
+/* 遮罩 + 面板两层：遮罩负责第一层模糊，弹窗面板半透明渐变自带第二层轻模糊；
+   抽屉/底部面板才是实色微渐变（overlay-panel），不叠加 backdrop-filter */
 .scrim-stage {
   position: relative; height: 220px; margin-top: var(--sp-4);
   border-radius: var(--r); overflow: hidden;
@@ -220,7 +221,10 @@ html.theme-dark .sw-chip { background: var(--line-2); }
 }
 .scrim-panel {
   position: relative; width: min(320px, 78%); border-radius: var(--r); padding: var(--sp-5);
-  background: var(--overlay-panel-bg); box-shadow: var(--shadow-overlay);
+  background: linear-gradient(135deg, var(--dialog-panel-from), var(--dialog-panel-to));
+  -webkit-backdrop-filter: blur(var(--dialog-panel-blur));
+  backdrop-filter: blur(var(--dialog-panel-blur));
+  box-shadow: var(--shadow-overlay);
 }
 .scrim-panel h5 { font-size: var(--fs-300); margin-bottom: var(--sp-2); }
 .scrim-panel p { color: var(--ink-2); font-size: var(--fs-200); }

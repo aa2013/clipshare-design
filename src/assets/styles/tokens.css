@@ -83,12 +83,17 @@
   --surface-2: #EBEEF2;  /* 内嵌面：输入框、侧栏、代码块、色样轨道 */
   --surface-3: #E3E7ED;  /* 更深一档：hover 填充 */
   --panel-bg: #DDE1E3;   /* 实色面板底：侧栏框等沿用 */
-  /* 弹窗/抽屉/底部面板：白底 + 右下角极淡冷紫的微渐变（左上光感 → 右下冷调）；
+  /* 抽屉/底部面板：白底 + 右下角极淡冷紫的微渐变（左上光感 → 右下冷调）；
      2026-11-14 二次调档：面板退出界面蓝紫家族——白底实色面在彩色 mesh 虚化背景上最「跳」，
      色彩交给遮罩透出的背景与品牌点缀；与底色同族的淡渐变会被吃掉，大面板显得平板单调 */
   --overlay-panel-tint-from: #FFFFFF;
   --overlay-panel-tint-to: #EEF2FB;
   --overlay-panel-bg: linear-gradient(135deg, var(--overlay-panel-tint-from), var(--overlay-panel-tint-to));
+  /* 弹窗面板：85% 半透明渐变 + 轻模糊（毛玻璃），遮罩虚化的背景透过面板再柔一层；
+     2026-11-15 定档（用户 F12 试出）：亮色底取舞台兜底蓝白族，暗色沿用抬亮冷灰族 */
+  --dialog-panel-from: rgba(240, 245, 251, 0.85);
+  --dialog-panel-to: rgba(232, 238, 250, 0.85);
+  --dialog-panel-blur: 5px;
   /* 文字（对齐官网灰阶） */
   --ink: #1F2329;        /* 主文字 */
   --ink-2: #4E5969;      /* 次级文字 */
@@ -216,6 +221,10 @@ html.theme-dark,
   /* 暗色弹窗/抽屉面板：整体抬亮脱离卡片层次（surface #24292F），左上更亮、右下沉一档，微带冷调 */
   --overlay-panel-tint-from: #2E343E;
   --overlay-panel-tint-to: #262A35;
+  /* 暗色弹窗面板：沿用抬亮冷灰族，同样 85% 半透明 + 轻模糊 */
+  --dialog-panel-from: rgba(46, 52, 62, 0.85);
+  --dialog-panel-to: rgba(38, 42, 53, 0.85);
+  --dialog-panel-blur: 5px;
   --ink: #ECEFF3;
   --ink-2: #B4BCC6;
   --muted: #99A3AF;

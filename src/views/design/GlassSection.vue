@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import DsSection from './DsSection.vue';
 
-/* 06 毛玻璃：菜单/toast/导航用毛玻璃；弹窗/抽屉是「遮罩模糊 + 实色微渐变面板」两层 */
+/* 06 毛玻璃：菜单/toast/导航与弹窗面板用毛玻璃；抽屉/底部面板是「遮罩模糊 + 实色微渐变面板」两层 */
 const { t } = useI18n();
 </script>
 

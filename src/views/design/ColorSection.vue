@@ -229,6 +229,9 @@ const pairs = computed(() => {
         <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: var(--overlay-panel-bg)"></div></div>
           <div class="sw-meta"><span class="sw-name">overlay-panel-bg</span>
             <span class="sw-hex">{{ hex('overlay-panel-tint-from') }} → {{ hex('overlay-panel-tint-to') }}</span><span class="sw-use">{{ t('ds.color.uOverlayPanel') }}</span></div></div>
+        <div class="sw"><div class="sw-chip"><div class="sw-fill" style="background: linear-gradient(135deg, var(--dialog-panel-from), var(--dialog-panel-to))"></div></div>
+          <div class="sw-meta"><span class="sw-name">dialog-panel</span>
+            <span class="sw-hex">{{ hex('dialog-panel-from') }} → {{ hex('dialog-panel-to') }} · blur {{ tokenValue('--dialog-panel-blur') }}</span><span class="sw-use">{{ t('ds.color.uDialogPanel') }}</span></div></div>
       </div>
     </div>
 

@@ -547,18 +547,22 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .overlay.is-open .scrim { opacity: 1; }
 
-/* 弹窗/抽屉/底部面板共用面板材质：淡蓝紫渐变呼应品牌，靠阴影与遮罩表达悬浮层级 */
-.dialog, .drawer, .sheet {
+/* 抽屉/底部面板共用面板材质：实色微渐变，靠阴影与遮罩表达悬浮层级 */
+.drawer, .sheet {
   background: var(--overlay-panel-bg);
 }
 
-/* 弹窗：居中毛玻璃面板，纯淡入（对齐 App：无位移） */
+/* 弹窗：居中毛玻璃面板，纯淡入（对齐 App：无位移）。
+   面板自身是 85% 半透明渐变 + 轻模糊（2026-11-15 定档），与遮罩模糊叠出双层毛玻璃 */
 .dialog {
   position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%); opacity: 0;
   width: min(480px, calc(100% - var(--sp-10)));
   border-radius: var(--r-overlay);
   box-shadow: var(--shadow-overlay); padding: var(--sp-6);
+  background: linear-gradient(135deg, var(--dialog-panel-from), var(--dialog-panel-to));
+  -webkit-backdrop-filter: blur(var(--dialog-panel-blur));
+  backdrop-filter: blur(var(--dialog-panel-blur));
   transition: opacity var(--dur-overlay) var(--ease-inout);
 }
 .overlay.is-open .dialog { opacity: 1; }
