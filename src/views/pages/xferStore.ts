@@ -1,10 +1,9 @@
 import { ref } from 'vue';
 
-/* 传输演示状态（模块单例）：底栏 popover 与文件发送页共用同一份清单，
-   拖拽提交的发送能同时出现在两处。loop 项是底栏常驻的循环演示
-   （全部停稳后先报「完成」再回「空闲」，随后归零重播，保持底栏节奏）；
-   拖拽发送产生一次性项，完成即停在 100%，不参与重播。
-   定时器随模块常驻：两个消费方的挂载/卸载不必同步。 */
+/* 传输演示状态（模块单例）：底栏 popover、传输队列弹窗共用同一份清单。
+   loop 项是常驻的循环演示（全部停稳后先报「完成」再回「空闲」，随后归零重播，
+   保持底栏节奏）；拖拽发送产生一次性项，完成即停在 100%，不参与重播。
+   定时器随模块常驻：各消费方的挂载/卸载不必同步。 */
 
 export interface XferItem {
   id: number;
@@ -12,6 +11,8 @@ export interface XferItem {
   size: string;
   /** 对端设备键（sidebar.device.<key>） */
   peerKey: string;
+  /** 方向：send = 发给对端，receive = 从对端接收 */
+  direction: 'send' | 'receive';
   status: 'running' | 'done' | 'stopped';
   /** 0–100 */
   progress: number;
@@ -36,9 +37,11 @@ function demoRate(id: number): number {
 }
 
 export const xferItems = ref<XferItem[]>([
-  { id: ++uid, name: '季度汇报.pptx', size: '24.6 MB', peerKey: 'd2', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
-  { id: ++uid, name: '产品手册.pdf', size: '8.2 MB', peerKey: 'd1', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
-  { id: ++uid, name: '会议纪要_v3.txt', size: '12 KB', peerKey: 'd2', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
+  { id: ++uid, name: '季度汇报.pptx', size: '24.6 MB', peerKey: 'd2', direction: 'send', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
+  { id: ++uid, name: '产品手册.pdf', size: '8.2 MB', peerKey: 'd1', direction: 'send', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
+  { id: ++uid, name: '会议纪要_v3.txt', size: '12 KB', peerKey: 'd2', direction: 'send', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
+  { id: ++uid, name: '拍摄脚本.docx', size: '36.1 KB', peerKey: 'd2', direction: 'receive', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
+  { id: ++uid, name: '设计素材包.zip', size: '128 MB', peerKey: 'd1', direction: 'receive', status: 'running', progress: 0, mbps: 2.4, rate: demoRate(uid), loop: true },
 ]);
 
 /** 底栏触发器相位：有任务在跑 → running；全部停稳先报完成再回空闲 */
@@ -52,6 +55,7 @@ export function addSend(files: ReadonlyArray<{ name: string; size: string }>, pe
       name: file.name,
       size: file.size,
       peerKey,
+      direction: 'send',
       status: 'running',
       progress: 0,
       mbps: 2.4,

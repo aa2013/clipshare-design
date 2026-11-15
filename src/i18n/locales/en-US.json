@@ -815,19 +815,22 @@
       }
     },
     "files": {
-      "title": "Transfer queue",
-      "desc": "Files being sent and their progress",
       "compose": {
+        "title": "Send files",
         "pending": "Pending files ({n})",
         "empty": "Drop files into the window to start sending",
         "device": "Send to",
+        "choose": "Choose files",
         "submit": "Add to send queue"
       },
       "queue": {
-        "head": "Send queue ({n})",
-        "new": "New send",
+        "title": "Transfer queue",
+        "tabSend": "Send ({n})",
+        "tabRecv": "Receive ({n})",
         "empty": "No sends in progress",
+        "emptyRcv": "Nothing being received",
         "to": "To {name}",
+        "from": "From {name}",
         "remaining": "{n}s left"
       },
       "toast": {

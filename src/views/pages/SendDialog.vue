@@ -18,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:open': [value: boolean];
   remove: [index: number];
+  /** 本地选择的文件（FileList 原样上抛，由父级格式化入列） */
+  pick: [files: File[]];
   submit: [deviceKeys: string[]];
 }>();
 
@@ -28,6 +30,8 @@ const targets = PAIRED_DEVICES.filter((device) => !device.current);
 
 /** 多选副本：打开时以「全部在线设备」播种，确定才随 submit 交给父级 */
 const selected = ref<string[]>([]);
+/** 隐藏的本地文件选择入口（真文件选择器，不走演示数据） */
+const pickEl = ref<HTMLInputElement | null>(null);
 watch(
   () => props.open,
   (open) => {
@@ -39,41 +43,21 @@ function toggle(key: string, online: boolean): void {
   if (!online) return;
   selected.value = selected.value.includes(key) ? selected.value.filter((k) => k !== key) : [...selected.value, key];
 }
+
+/** 本地选择：取 FileList 原样上抛并清空 input，同一批文件可再次选择 */
+function onPick(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const picked = Array.from(input.files ?? []);
+  if (picked.length) emit('pick', picked);
+  input.value = '';
+}
 </script>
 
 <template>
   <COverlay :open="open" variant="dialog" @update:open="emit('update:open', false)">
-    <div class="dialog dialog--send" role="dialog" aria-modal="true" :aria-label="t('pages.files.queue.new')">
-      <h3>{{ t('pages.files.queue.new') }}</h3>
+    <div class="dialog dialog--send" role="dialog" aria-modal="true" :aria-label="t('pages.files.compose.title')">
+      <h3>{{ t('pages.files.compose.title') }}</h3>
       <div class="pg-send">
-        <section class="pg-send-col">
-          <h5>{{ t('pages.files.compose.pending', { n: files.length }) }}</h5>
-          <p v-if="!files.length" class="pg-send-empty">
-            <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>
-            <span>{{ t('pages.files.compose.empty') }}</span>
-          </p>
-          <div v-else class="pg-send-list">
-            <div v-for="(file, index) in files" :key="`${file.name}-${index}`" class="pg-send-file">
-              <span class="app-ico pg-send-ico" aria-hidden="true">
-                <svg class="icon"><use href="#i-description" /></svg>
-              </span>
-              <span class="pg-send-main">
-                <b>{{ file.name }}</b>
-                <span class="muted">{{ file.size }}</span>
-              </span>
-              <button
-                class="icon-btn icon-btn--sm"
-                type="button"
-                :title="t('common.remove')"
-                :aria-label="t('common.remove')"
-                @click="emit('remove', index)"
-              >
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
-              </button>
-            </div>
-          </div>
-        </section>
-
         <section class="pg-send-col">
           <h5>{{ t('pages.files.compose.device') }}</h5>
           <div class="pg-send-devs">
@@ -105,8 +89,49 @@ function toggle(key: string, online: boolean): void {
             </div>
           </div>
         </section>
+
+        <section class="pg-send-col">
+          <h5>{{ t('pages.files.compose.pending', { n: files.length }) }}</h5>
+          <p v-if="!files.length" class="pg-send-empty">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>
+            <span>{{ t('pages.files.compose.empty') }}</span>
+          </p>
+          <div v-else class="pg-send-list">
+            <div v-for="(file, index) in files" :key="`${file.name}-${index}`" class="pg-send-file">
+              <span class="app-ico pg-send-ico" aria-hidden="true">
+                <svg class="icon"><use href="#i-description" /></svg>
+              </span>
+              <span class="pg-send-main">
+                <b>{{ file.name }}</b>
+                <span class="muted">{{ file.size }}</span>
+              </span>
+              <button
+                class="icon-btn icon-btn--sm"
+                type="button"
+                :title="t('common.remove')"
+                :aria-label="t('common.remove')"
+                @click="emit('remove', index)"
+              >
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
       <div class="dialog-actions">
+        <!-- 从本地选择：辅助动作放动作行中性位（左端），主操作仍在右侧 -->
+        <button class="btn tone-plain pg-send-choose" type="button" @click="pickEl?.click()">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder_open" /></svg>
+          {{ t('pages.files.compose.choose') }}
+        </button>
+        <input
+          ref="pickEl"
+          class="pg-send-input"
+          type="file"
+          multiple
+          :aria-label="t('pages.files.compose.choose')"
+          @change="onPick"
+        />
         <button class="btn tone-plain" type="button" @click="emit('update:open', false)">{{ t('common.cancel') }}</button>
         <button
           class="btn"
@@ -131,6 +156,8 @@ function toggle(key: string, online: boolean): void {
   display: flex;
   gap: var(--sp-3);
   margin-top: var(--sp-3);
+  /* 弹窗加高：设备与文件两列都有余量，不因内容少而显矮 */
+  min-height: 340px;
 }
 .pg-send-col {
   flex: 1;
@@ -230,6 +257,14 @@ function toggle(key: string, online: boolean): void {
 .pg-send-dev:focus-visible {
   outline: 1px solid var(--brand);
   outline-offset: -1px;
+}
+
+/* 动作行：从本地选择顶到左端（中性位），取消/提交仍在右 */
+.pg-send-choose {
+  margin-right: auto;
+}
+.pg-send-input {
+  display: none;
 }
 
 /* 空文件态 */

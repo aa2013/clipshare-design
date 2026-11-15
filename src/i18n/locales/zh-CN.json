@@ -815,19 +815,22 @@
       }
     },
     "files": {
-      "title": "传输队列",
-      "desc": "正在发送的文件与进度",
       "compose": {
+        "title": "发送文件",
         "pending": "待发送文件（{n}）",
         "empty": "拖拽文件到窗口开始发送",
         "device": "发送到",
+        "choose": "从本地选择",
         "submit": "加入发送队列"
       },
       "queue": {
-        "head": "发送队列（{n}）",
-        "new": "新建发送",
+        "title": "传输队列",
+        "tabSend": "发送（{n}）",
+        "tabRecv": "接收（{n}）",
         "empty": "暂无进行中的发送",
+        "emptyRcv": "暂无正在接收的文件",
         "to": "发送给 {name}",
+        "from": "来自 {name}",
         "remaining": "剩余 {n}s"
       },
       "toast": {

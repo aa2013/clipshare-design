@@ -15,11 +15,11 @@ import { useToast } from '../../composables/useToast';
 import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
 import { stopXfer, xferItems, xferPhase } from '../pages/xferStore';
 
-/** 主区当前页面：历史（快捷栏）、三个底部入口与文件发送页共用同一枚举 */
-export type SidebarPage = 'history' | 'rules' | 'devices' | 'settings' | 'files';
+/** 主区当前页面：历史（快捷栏）与三个底部入口共用同一枚举；传输队列为弹窗不占枚举 */
+export type SidebarPage = 'history' | 'rules' | 'devices' | 'settings';
 
 const props = withDefaults(defineProps<{ page?: SidebarPage }>(), { page: 'history' });
-const emit = defineEmits<{ 'update:page': [value: SidebarPage]; filter: [tag: string] }>();
+const emit = defineEmits<{ 'update:page': [value: SidebarPage]; filter: [tag: string]; queue: [] }>();
 
 /* 桌面端外壳（空壳）：只保留窗口顶栏、侧栏、主区底部状态条。
    主区内容区已整体移除，留空位等待后续按页面填充。
@@ -117,9 +117,10 @@ const deviceSync = computed(() =>
   }),
 );
 
-/* 传输清单与相位在 pages/xferStore（拖拽提交的发送同源于此，底栏 popover 与文件发送页共用）；
-   触发器只报整体节奏：running 项的平均进度与平均速率 */
-const xferRunning = computed(() => xferItems.value.filter((item) => item.status === 'running'));
+/* 传输清单与相位在 pages/xferStore（拖拽提交的发送同源于此）；
+   底栏维持只列发送向的现状，触发器只报发送的整体节奏：running 项的平均进度与平均速率 */
+const xferSends = computed(() => xferItems.value.filter((item) => item.direction === 'send'));
+const xferRunning = computed(() => xferSends.value.filter((item) => item.status === 'running'));
 const xferAvgProgress = computed(() => {
   const running = xferRunning.value;
   return running.length ? running.reduce((sum, item) => sum + item.progress, 0) / running.length : 0;
@@ -136,14 +137,14 @@ function stopTransfer(id: number): void {
   toast(t('sidebar.side.status.stopped'), 'warn');
 }
 
-/* popover 入口行：先收面板再切页，避免面板悬在新页面上 */
+/* popover 入口行：先收面板再触发后续动作，避免面板悬在新面上 */
 function openDevicesPage(close: () => void): void {
   close();
   goPage('devices');
 }
-function openFilesPage(close: () => void): void {
+function openQueue(close: () => void): void {
   close();
-  goPage('files');
+  emit('queue');
 }
 
 /** 同步的计时累加器（填充用时 / 停留计时） */
@@ -613,7 +614,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
           <template #default="{ close }">
             <div class="pop-sync">
               <div class="pop-devices-head">{{ t('sidebar.side.status.files') }}</div>
-              <div v-for="file in xferItems" :key="file.id" class="pop-device">
+              <div v-for="file in xferSends" :key="file.id" class="pop-device">
                 <span class="app-ico pop-device-ico">
                   <svg class="icon" aria-hidden="true"><use href="#i-description" /></svg>
                 </span>
@@ -641,7 +642,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   </span>
                 </Transition>
               </div>
-              <button class="pop-more" type="button" data-ripple @click="openFilesPage(close)">
+              <button class="pop-more" type="button" data-ripple @click="openQueue(close)">
                 {{ t('sidebar.side.status.toQueue') }}
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
               </button>

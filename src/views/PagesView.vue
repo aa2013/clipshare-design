@@ -22,8 +22,8 @@ import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
-import FileSendPage from './pages/FileSendPage.vue';
 import SendDialog from './pages/SendDialog.vue';
+import XferQueueDialog from './pages/XferQueueDialog.vue';
 import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
@@ -50,7 +50,6 @@ const PAGE_META: Record<SidebarPage, { titleKey: string; descKey: string }> = {
   rules: { titleKey: 'pages.rules.title', descKey: 'pages.rules.desc' },
   devices: { titleKey: 'pages.devices.title', descKey: 'pages.devices.desc' },
   settings: { titleKey: 'pages.settings.title', descKey: 'pages.settings.desc' },
-  files: { titleKey: 'pages.files.title', descKey: 'pages.files.desc' },
 };
 
 /* ---------- 历史：数据与筛选 ---------- */
@@ -1416,8 +1415,10 @@ interface PendingFile {
 }
 
 const pendingFiles = ref<PendingFile[]>([]);
-/** 待发送弹窗开关：拖拽落盘与队列页「新建发送」都会打开 */
+/** 待发送弹窗开关：拖拽落盘与传输队列弹窗「发送文件」都会打开 */
 const sendOpen = ref(false);
+/** 传输队列弹窗开关：popover 入口行 / 提交发送后自动弹出 */
+const queueOpen = ref(false);
 
 /** 字节 → 演示尺寸文案（B/KB/MB/GB，一位小数足够判读） */
 function formatSize(bytes: number): string {
@@ -1490,13 +1491,17 @@ function closeSend(): void {
   sendOpen.value = false;
   pendingFiles.value = [];
 }
-/** 提交发送：按「文件 × 已选设备」入队（底栏 popover 与队列页同源出现）→ 切到传输队列页 */
+/** 从本地选择（弹窗 file input）：FileList 格式化后并入待发清单 */
+function appendPick(files: ReadonlyArray<File>): void {
+  pendingFiles.value = [...pendingFiles.value, ...files.map((file) => ({ name: file.name, size: formatSize(file.size) }))];
+}
+/** 提交发送：按「文件 × 已选设备」入队（底栏 popover 与队列弹窗同源出现）→ 自动弹传输队列 */
 function submitFiles(deviceKeys: string[]): void {
   for (const key of deviceKeys) addSend(pendingFiles.value, key);
   toast(t('pages.files.toast.queued'), 'ok');
   pendingFiles.value = [];
   sendOpen.value = false;
-  page.value = 'files';
+  queueOpen.value = true;
 }
 
 function onPage(key: SidebarPage): void {
@@ -1518,7 +1523,12 @@ function onPage(key: SidebarPage): void {
 
       <!-- 窗口按原生 1000×600 呈现，不缩放，文字与间距可直接判读 -->
       <section class="sb-stage">
-        <DesktopSidebar :page="page" @update:page="onPage" @filter="quickFilter = $event as 'all' | 'work' | 'link' | 'fav'">
+        <DesktopSidebar
+          :page="page"
+          @update:page="onPage"
+          @filter="quickFilter = $event as 'all' | 'work' | 'link' | 'fav'"
+          @queue="queueOpen = true"
+        >
           <template #page="{ page: current }">
             <!-- 历史：第一张真实页面（搜索 + 类别筛选 + 数据卡片 + 右键菜单） -->
             <template v-if="current === 'history'">
@@ -1951,9 +1961,8 @@ function onPage(key: SidebarPage): void {
               </div>
             </template>
 
-            <!-- 传输队列（design.md §3 定案）：页面只展示发送列表与进度；发起统一走待发送弹窗；
-                 不设侧栏入口（低频查看面），入口 = 底栏传输 popover 入口行 / 拖拽提交后自动切入 -->
-            <FileSendPage v-else-if="current === 'files'" @compose="sendOpen = true" />
+            <!-- 传输队列已改为弹窗（design.md §3 定案，形态对齐设置弹窗）：
+                 页面分支四页全覆盖，不再有独立传输页 -->
 
           </template>
 
@@ -1970,14 +1979,17 @@ function onPage(key: SidebarPage): void {
               </div>
             </Transition>
             <CConfirmDialog />
-            <!-- 待发送弹窗：拖拽落盘 / 队列页「新建发送」打开；取消即清空，提交按「文件 × 已选设备」入队 -->
+            <!-- 待发送弹窗：拖拽落盘 / 传输队列弹窗「发送文件」打开；取消即清空，提交按「文件 × 已选设备」入队 -->
             <SendDialog
               :open="sendOpen"
               :files="pendingFiles"
               @update:open="closeSend"
               @remove="removeFile"
+              @pick="appendPick"
               @submit="submitFiles"
             />
+            <!-- 传输队列弹窗：popover 入口行 / 提交发送后自动弹出；发送/接收分段切换 -->
+            <XferQueueDialog :open="queueOpen" @update:open="queueOpen = false" />
             <!-- 高级筛选（design.md 1.8）：日期范围 / 同步状态 / 设备 / 标签 / 来源 -->
             <CDialog :open="filterOpen" :title="t('pages.history.moreFilters')" @update:open="filterOpen = false">
         <template #body>
