@@ -166,14 +166,15 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .choice:hover { background: var(--state-hover); }
 .choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+/* 未选底 = ink 10% 半透明（与历史卡未选勾标同语言）：surface-2 在毛玻璃面板上近乎不可辨；
+   hover 加深一档；选中/半选的实色底由下方更具体的规则接管 */
 .choice .mark {
   position: relative; width: 18px; height: 18px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface-2); color: var(--on-brand);
+  background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--on-brand);
   transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
-/* hover 只提亮 mark；选中/半选的实色底由下方更具体的规则接管 */
-.choice:hover .mark { background: var(--surface-3); }
+.choice:hover .mark { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .choice input:focus-visible + .mark { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* 组容器：无外框直接排布 */
@@ -220,13 +221,12 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 @keyframes choice-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
 
-/* 禁用：文字与图形降档（选中底转中性浅灰、勾标转中灰，刻意压低存在感），
-   不响应指针（hover/水波纹自然消失）；
-   未选中不填充——常态底已是内嵌面档，填充会与常态同底而不可辨 */
+/* 禁用：文字与图形降档（刻意压低存在感），不响应指针（hover/水波纹自然消失）；
+   禁用底用 ink 低配比：比常态浅、比常规勾选淡，又不至于与面板同底而不可辨 */
 .choice.is-disabled { color: var(--faint); cursor: default; pointer-events: none; }
-.choice.is-disabled .mark { background: var(--surface); color: var(--faint); }
+.choice.is-disabled .mark { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--faint); }
 .choice.is-disabled input:checked + .mark,
-.choice.is-disabled.is-indeterminate .mark { background: var(--surface-3); color: var(--faint); }
+.choice.is-disabled.is-indeterminate .mark { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--faint); }
 
 /* ============ 列表行 ============ */
 .list { display: flex; flex-direction: column; gap: var(--sp-1); }
