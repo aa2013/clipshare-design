@@ -623,7 +623,7 @@
         "done": "Transfer complete",
         "files": "Files",
         "stopped": "Transfer stopped",
-        "toFiles": "File sending"
+        "toQueue": "Transfer queue"
       }
     },
     "devices": {
@@ -815,8 +815,8 @@
       }
     },
     "files": {
-      "title": "File sending",
-      "desc": "Drop files to send to devices and track progress",
+      "title": "Transfer queue",
+      "desc": "Files being sent and their progress",
       "compose": {
         "pending": "Pending files ({n})",
         "empty": "Drop files into the window to start sending",

@@ -216,7 +216,7 @@ const quickItems = ref<QuickItem[]>([
 /** 当前快捷栏选中项：只在 history 页有意义，切到其他页时保留上次筛选 */
 const quickActive = ref<QuickKey>('all');
 
-/** 侧栏底部三入口；文件发送页不设侧栏/底栏入口（拖拽进窗与传输 popover 进入） */
+/** 侧栏底部三入口；传输队列页是低频查看面，不设侧栏入口（传输 popover 入口行 / 拖拽发起进入） */
 const FOOT_ITEMS: ReadonlyArray<{ key: Exclude<SidebarPage, 'history'>; icon: string; labelKey: string }> = [
   { key: 'rules', icon: 'rule', labelKey: 'sidebar.side.foot.rules' },
   { key: 'devices', icon: 'devices', labelKey: 'sidebar.side.foot.devices' },
@@ -515,7 +515,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                     <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
                   </span>
                 </div>
-                <button class="pop-more" type="button" @click="openDevicesPage(close)">
+                <button class="pop-more" type="button" data-ripple @click="openDevicesPage(close)">
                   {{ t('sidebar.devices.manage') }}
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
                 </button>
@@ -632,7 +632,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                       :aria-label="t('common.stop')"
                       @click="stopTransfer(file.id)"
                     >
-                      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+                      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-stop" /></svg>
                     </button>
                   </span>
                   <span v-else key="ok" class="pop-sync-line pop-sync-ok">
@@ -641,8 +641,8 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   </span>
                 </Transition>
               </div>
-              <button class="pop-more" type="button" @click="openFilesPage(close)">
-                {{ t('sidebar.side.status.toFiles') }}
+              <button class="pop-more" type="button" data-ripple @click="openFilesPage(close)">
+                {{ t('sidebar.side.status.toQueue') }}
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
               </button>
             </div>

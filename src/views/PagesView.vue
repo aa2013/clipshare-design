@@ -23,6 +23,7 @@ import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
 import FileSendPage from './pages/FileSendPage.vue';
+import SendDialog from './pages/SendDialog.vue';
 import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
@@ -1406,17 +1407,17 @@ function wipeHistory(): void {
 /** 设置入口：侧栏「设置」不切页、不驻留高亮（动作而非目的地），浮出整体弹窗 */
 const settingsOpen = ref(false);
 
-/* ---------- 文件发送：拖拽进窗 → 待发送（文件 + 设备同页）→ 加入发送队列 ---------- */
+/* ---------- 文件传输：拖拽进窗 → 待发送弹窗（文件 + 设备多选）→ 加入发送队列 ---------- */
 
-/** 拖入的待发送文件（父级持有：切页不丢，组件只是承接展示与提交） */
+/** 拖入的待发送文件（父级持有：弹窗取消/关闭即清空） */
 interface PendingFile {
   name: string;
   size: string;
 }
 
 const pendingFiles = ref<PendingFile[]>([]);
-/** 页内两视图：待发送（compose）/ 发送队列（queue）；popover 入口与提交后都落队列 */
-const filesMode = ref<'compose' | 'queue'>('queue');
+/** 待发送弹窗开关：拖拽落盘与队列页「新建发送」都会打开 */
+const sendOpen = ref(false);
 
 /** 字节 → 演示尺寸文案（B/KB/MB/GB，一位小数足够判读） */
 function formatSize(bytes: number): string {
@@ -1465,8 +1466,7 @@ function onDrop(event: DragEvent): void {
   }));
   if (!dropped.length) return;
   pendingFiles.value = [...pendingFiles.value, ...dropped];
-  filesMode.value = 'compose';
-  page.value = 'files';
+  sendOpen.value = true;
 }
 
 onMounted(() => {
@@ -1485,15 +1485,18 @@ onBeforeUnmount(() => {
 function removeFile(index: number): void {
   pendingFiles.value.splice(index, 1);
 }
-function clearFiles(): void {
+/** 弹窗取消/遮罩关闭：清空待发清单，避免下次打开带着旧文件 */
+function closeSend(): void {
+  sendOpen.value = false;
   pendingFiles.value = [];
 }
-/** 提交发送：入队（底栏 popover 与队列页同源出现）→ 回队列视图 */
-function submitFiles(deviceKey: string): void {
-  addSend(pendingFiles.value, deviceKey);
+/** 提交发送：按「文件 × 已选设备」入队（底栏 popover 与队列页同源出现）→ 切到传输队列页 */
+function submitFiles(deviceKeys: string[]): void {
+  for (const key of deviceKeys) addSend(pendingFiles.value, key);
   toast(t('pages.files.toast.queued'), 'ok');
   pendingFiles.value = [];
-  filesMode.value = 'queue';
+  sendOpen.value = false;
+  page.value = 'files';
 }
 
 function onPage(key: SidebarPage): void {
@@ -1501,8 +1504,6 @@ function onPage(key: SidebarPage): void {
     settingsOpen.value = true;
     return;
   }
-  /* 底栏传输 popover 入口落到队列视图；拖拽进入则由 onDrop 指到待发送 */
-  if (key === 'files') filesMode.value = 'queue';
   page.value = key;
 }
 </script>
@@ -1950,17 +1951,9 @@ function onPage(key: SidebarPage): void {
               </div>
             </template>
 
-            <!-- 文件发送（design.md §3 两视图定案）：拖拽进窗 → 待发送（文件 + 设备同页）→ 发送队列；
-                 侧栏与底栏不设入口，底栏传输 popover 入口行落在队列视图 -->
-            <FileSendPage
-              v-else-if="current === 'files'"
-              :mode="filesMode"
-              :files="pendingFiles"
-              @update:mode="filesMode = $event"
-              @remove="removeFile"
-              @clear="clearFiles"
-              @submit="submitFiles"
-            />
+            <!-- 传输队列（design.md §3 定案）：页面只展示发送列表与进度；发起统一走待发送弹窗；
+                 不设侧栏入口（低频查看面），入口 = 底栏传输 popover 入口行 / 拖拽提交后自动切入 -->
+            <FileSendPage v-else-if="current === 'files'" @compose="sendOpen = true" />
 
           </template>
 
@@ -1977,6 +1970,14 @@ function onPage(key: SidebarPage): void {
               </div>
             </Transition>
             <CConfirmDialog />
+            <!-- 待发送弹窗：拖拽落盘 / 队列页「新建发送」打开；取消即清空，提交按「文件 × 已选设备」入队 -->
+            <SendDialog
+              :open="sendOpen"
+              :files="pendingFiles"
+              @update:open="closeSend"
+              @remove="removeFile"
+              @submit="submitFiles"
+            />
             <!-- 高级筛选（design.md 1.8）：日期范围 / 同步状态 / 设备 / 标签 / 来源 -->
             <CDialog :open="filterOpen" :title="t('pages.history.moreFilters')" @update:open="filterOpen = false">
         <template #body>
