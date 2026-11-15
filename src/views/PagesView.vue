@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CHistoryCard, { type HistoryCardItem } from '../components/cs/CHistoryCard.vue';
 import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
@@ -9,6 +9,9 @@ import CDrawer from '../components/cs/CDrawer.vue';
 import COverlay from '../components/cs/COverlay.vue';
 import CDialog from '../components/cs/CDialog.vue';
 import CSkeleton from '../components/cs/CSkeleton.vue';
+import CCheckbox from '../components/cs/CCheckbox.vue';
+import CSeg from '../components/cs/CSeg.vue';
+import CSwitch from '../components/cs/CSwitch.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import CTooltip from '../components/cs/CTooltip.vue';
 import CRingProgress from '../components/cs/CRingProgress.vue';
@@ -1020,6 +1023,187 @@ function pairDevice(device: FoundDevice): void {
   }, 900);
 }
 
+/* ---------- 规则管理 ---------- */
+
+/** 脚本规则的预置模板演示内容（数据不翻译） */
+const SCRIPT_TEMPLATE = [
+  '-- 预置模板：entry 为触发条目',
+  'function handle(entry)',
+  '  if entry.kind == "text" then',
+  '    return { tags = { "工作" } }',
+  '  end',
+  '  return nil',
+  'end',
+].join('\n');
+
+/** 规则条目：可变演示态直接存页面 ref（编辑即时生效，design.md 4 未规定保存流） */
+interface RuleItem {
+  id: number;
+  name: string;
+  enabled: boolean;
+  /** 触发来源 app（simple-icons 名），空数组 = 全部来源 */
+  sources: string[];
+  platforms: PlatformOs[];
+  /** 触发时机分段索引：复制后 / 新通知 / 新短信 */
+  timing: number;
+  /** 规则内容分段索引：正则 / 脚本 */
+  kind: number;
+  matchRule: string;
+  extractRule: string;
+  /** 提取规则需明确启用才可编辑（design.md 4） */
+  extractOn: boolean;
+  script: string;
+  /** 规则模式分段索引：默认 / 黑名单 / 白名单 */
+  mode: number;
+  actTags: string[];
+  blockSync: boolean;
+  stopNext: boolean;
+}
+
+const RULES_INIT: ReadonlyArray<RuleItem> = [
+  { id: 1, name: '提取链接并打标签', enabled: true, sources: ['chrome'], platforms: ['windows', 'macos', 'linux'], timing: 0, kind: 0, matchRule: String.raw`https?://\S+`, extractRule: String.raw`https?://[^\s"<>]+`, extractOn: true, script: '', mode: 0, actTags: ['link'], blockSync: false, stopNext: false },
+  { id: 2, name: '验证码自动打标', enabled: true, sources: [], platforms: ['android', 'ios'], timing: 2, kind: 0, matchRule: String.raw`\b\d{6}\b`, extractRule: String.raw`\b\d{6}\b`, extractOn: true, script: '', mode: 0, actTags: ['important'], blockSync: false, stopNext: false },
+  { id: 3, name: '密码内容阻止同步', enabled: true, sources: ['wechat', 'qq'], platforms: ['windows', 'macos', 'linux', 'android', 'ios'], timing: 0, kind: 0, matchRule: 'password|passwd|密码', extractRule: '', extractOn: false, script: '', mode: 1, actTags: [], blockSync: true, stopNext: false },
+  { id: 4, name: '微信通知转发过滤', enabled: false, sources: ['wechat'], platforms: ['android'], timing: 1, kind: 1, matchRule: '', extractRule: '', extractOn: false, script: SCRIPT_TEMPLATE, mode: 0, actTags: [], blockSync: false, stopNext: true },
+  { id: 5, name: '工作文档自动归档', enabled: true, sources: ['visualstudiocode', 'notion'], platforms: ['windows', 'macos'], timing: 0, kind: 1, matchRule: '', extractRule: '', extractOn: false, script: SCRIPT_TEMPLATE, mode: 2, actTags: ['work', 'doc'], blockSync: false, stopNext: true },
+];
+
+const rules = ref<RuleItem[]>(RULES_INIT.map((rule) => ({ ...rule, sources: [...rule.sources], platforms: [...rule.platforms], actTags: [...rule.actTags] })));
+const ruleSearch = ref('');
+const visibleRules = computed(() => rules.value.filter((rule) => rule.name.toLowerCase().includes(ruleSearch.value.trim().toLowerCase())));
+const detailRuleId = ref(RULES_INIT[0].id);
+const detailRule = computed(() => rules.value.find((rule) => rule.id === detailRuleId.value) ?? null);
+
+/** 平台多选 chip 的固定顺序（2.3.1 同一套五系图标） */
+const RULE_PLATFORMS: ReadonlyArray<PlatformOs> = ['windows', 'macos', 'linux', 'ios', 'android'];
+function toggleRulePlatform(os: PlatformOs): void {
+  if (!detailRule.value) return;
+  const has = detailRule.value.platforms.includes(os);
+  detailRule.value.platforms = has
+    ? detailRule.value.platforms.filter((p) => p !== os)
+    : [...detailRule.value.platforms, os];
+}
+
+/* 触发来源选择：SOURCE_GROUPS 按 app 去重成平铺选项（规则面向 app，不区分设备实例） */
+const ruleSourceOpen = ref(false);
+const ruleSourceOptions = computed<PickerOption[]>(() => {
+  const seen = new Map<string, PickerOption>();
+  for (const group of SOURCE_GROUPS) {
+    for (const app of group.apps) {
+      if (!seen.has(app.source)) seen.set(app.source, { key: app.source, label: app.name, sub: app.sub, iconHref: `#b-${app.source}` });
+    }
+  }
+  return [...seen.values()];
+});
+function ruleSourceLabel(source: string): string {
+  return ruleSourceOptions.value.find((option) => option.key === source)?.label ?? source;
+}
+function removeRuleSource(source: string): void {
+  if (!detailRule.value) return;
+  detailRule.value.sources = detailRule.value.sources.filter((s) => s !== source);
+}
+function commitRuleSources(keys: string[]): void {
+  if (detailRule.value) detailRule.value.sources = [...keys];
+}
+
+/* 动作标签选择：复用历史详情的标签字典与自定义标签注册 */
+const ruleTagOpen = ref(false);
+function commitRuleTags(keys: string[]): void {
+  registerCustomTags(keys);
+  if (detailRule.value) detailRule.value.actTags = [...keys];
+}
+
+/* 列表拖拽换位：按住把手，指针掠过相邻卡即整卡换位（数组重排）；
+   结算挂 window——手势可能掠过详情区或离开窗口 */
+const dragId = ref<number | null>(null);
+function onRuleDragStart(event: PointerEvent, id: number): void {
+  if (event.button !== 0) return;
+  event.stopPropagation(); /* 把手按下不冒泡成卡片选中 */
+  dragId.value = id;
+}
+function onRuleDragMove(event: PointerEvent): void {
+  if (dragId.value === null) return;
+  const targetId = Number(document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-rule]')?.getAttribute('data-rule') ?? NaN);
+  if (!Number.isFinite(targetId) || targetId === dragId.value) return;
+  const from = rules.value.findIndex((rule) => rule.id === dragId.value);
+  const to = rules.value.findIndex((rule) => rule.id === targetId);
+  if (from < 0 || to < 0) return;
+  const next = [...rules.value];
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  rules.value = next;
+}
+function onRuleDragEnd(): void {
+  dragId.value = null;
+}
+
+/* 运行面板：正则规则对参数真实求值（design.md 4 样例字段）；
+   脚本规则无解释器，结果写死；换规则清空上次结果（旧结果残留会误导） */
+const runParams = ref('http://f.c.c');
+interface RunResult {
+  status: 'ok' | 'nomatch' | 'error';
+  content: string;
+  extract: string;
+  tags: string[];
+  marks: string[];
+}
+const runResult = ref<RunResult | null>(null);
+watch(detailRuleId, () => {
+  runResult.value = null;
+});
+function ruleMarks(rule: RuleItem, hit: boolean): string[] {
+  const marks: string[] = [];
+  if (rule.blockSync) marks.push('blockSync');
+  if (rule.stopNext) marks.push('final');
+  if (hit && rule.mode === 1) marks.push('blacklist');
+  if (hit && rule.mode === 2) marks.push('whitelist');
+  return marks;
+}
+function runRule(): void {
+  const rule = detailRule.value;
+  if (!rule) return;
+  if (rule.kind === 1) {
+    runResult.value = { status: 'ok', content: runParams.value, extract: '', tags: rule.actTags, marks: ruleMarks(rule, true) };
+    return;
+  }
+  let re: RegExp | null = null;
+  if (rule.matchRule.trim()) {
+    try {
+      re = new RegExp(rule.matchRule.trim()); /* textarea 尾部换行不进 pattern */
+    } catch {
+      re = null;
+    }
+  }
+  if (!re) {
+    runResult.value = { status: 'error', content: runParams.value, extract: '', tags: [], marks: [] };
+    return;
+  }
+  const hit = re.test(runParams.value);
+  let extract = '';
+  if (hit && rule.extractOn && rule.extractRule.trim()) {
+    try {
+      extract = runParams.value.match(new RegExp(rule.extractRule.trim()))?.[0] ?? '';
+    } catch {
+      extract = ''; /* 提取正则非法：留空展示 */
+    }
+  }
+  runResult.value = { status: hit ? 'ok' : 'nomatch', content: runParams.value, extract, tags: rule.actTags, marks: ruleMarks(rule, hit) };
+}
+
+const TIMING_OPTS = computed(() => [t('pages.rules.timing.copy'), t('pages.rules.timing.notification'), t('pages.rules.timing.sms')]);
+const KIND_OPTS = computed(() => [t('pages.rules.content.regex'), t('pages.rules.content.script')]);
+const MODE_OPTS = computed(() => [t('pages.rules.mode.default'), t('pages.rules.mode.blacklist'), t('pages.rules.mode.whitelist')]);
+
+onMounted(() => {
+  window.addEventListener('pointermove', onRuleDragMove, { passive: true });
+  window.addEventListener('pointerup', onRuleDragEnd, { passive: true });
+  window.addEventListener('pointercancel', onRuleDragEnd, { passive: true });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', onRuleDragMove);
+  window.removeEventListener('pointerup', onRuleDragEnd);
+  window.removeEventListener('pointercancel', onRuleDragEnd);
+});
+
 /** 空态卡的平台图标轮换：五个系统依次展示，固定节奏（design.md 2.3.2） */
 const cycleIndex = ref(0);
 let cycleTimer: number | null = null;
@@ -1302,6 +1486,178 @@ onBeforeUnmount(() => {
                     </article>
                   </div>
                 </section>
+              </div>
+            </template>
+
+            <!-- 规则管理（design.md 4）：列表与详情桌面同页分栏；卡片把手拖拽换位，详情底部参数+运行面板 -->
+            <template v-else-if="current === 'rules'">
+              <div class="pg-rules">
+                <div class="pg-head">
+                  <h4>{{ t(PAGE_META.rules.titleKey) }}</h4>
+                  <p class="muted">{{ t(PAGE_META.rules.descKey) }}</p>
+                </div>
+                <div class="pg-rules-body">
+                  <!-- 列表：搜索 + 规则卡片（拖拽换位） -->
+                  <div class="pg-rules-list">
+                    <label class="pg-search">
+                      <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                      <input v-model="ruleSearch" type="text" :placeholder="t('pages.rules.search')" autocomplete="off" />
+                      <button
+                        v-if="ruleSearch"
+                        class="pg-search-clear"
+                        type="button"
+                        :title="t('pages.history.clearSearch')"
+                        :aria-label="t('pages.history.clearSearch')"
+                        @click.prevent.stop="ruleSearch = ''"
+                      >
+                        <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                      </button>
+                    </label>
+                    <div class="pg-rules-cards">
+                      <article
+                        v-for="rule in visibleRules"
+                        :key="rule.id"
+                        class="pg-rule-card"
+                        :class="{ 'is-on': rule.id === detailRuleId, 'is-dragging': rule.id === dragId }"
+                        :data-rule="rule.id"
+                        tabindex="0"
+                        role="button"
+                        @click="detailRuleId = rule.id"
+                        @keydown.enter.prevent="detailRuleId = rule.id"
+                      >
+                        <div class="pg-rule-main">
+                          <b class="pg-rule-name">{{ rule.name }}</b>
+                          <span class="pg-rule-src">
+                            <template v-if="rule.sources.length">
+                              <svg class="icon" aria-hidden="true"><use :href="`#b-${rule.sources[0]}`" /></svg>
+                              <span>{{ ruleSourceLabel(rule.sources[0]) }}</span>
+                              <i v-if="rule.sources.length > 1" class="pg-rule-src-more">+{{ rule.sources.length - 1 }}</i>
+                            </template>
+                            <template v-else>{{ t('pages.rules.allSources') }}</template>
+                          </span>
+                        </div>
+                        <CSwitch v-model="rule.enabled" @click.stop />
+                        <span class="pg-rule-grip" :title="t('pages.rules.dragSort')" @pointerdown="onRuleDragStart($event, rule.id)">
+                          <svg class="icon" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
+                        </span>
+                      </article>
+                      <div v-if="!visibleRules.length" class="pg-rules-empty">
+                        <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
+                        <span>{{ t('pages.rules.empty') }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- 详情：表单分区纵向滚动；运行 fab 锚定 pane 右下（全局 .fab 位置即此容器） -->
+                  <div v-if="detailRule" class="pg-rules-detail">
+                    <div class="pg-rules-scroll">
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fName') }}</label>
+                        <input v-model="detailRule.name" class="input" type="text" autocomplete="off" />
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fPlatforms') }}</label>
+                        <div class="pg-r-chips" role="group">
+                          <button
+                            v-for="os in RULE_PLATFORMS"
+                            :key="os"
+                            class="chip"
+                            :class="{ 'is-on': detailRule.platforms.includes(os) }"
+                            type="button"
+                            @click="toggleRulePlatform(os)"
+                          >
+                            <svg class="icon icon-sm" aria-hidden="true"><use :href="osIcon(os)" /></svg>
+                            {{ t(`pages.devices.os.${os}`) }}
+                          </button>
+                        </div>
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fSources') }}</label>
+                        <div class="pg-r-chips">
+                          <span v-if="!detailRule.sources.length" class="pg-r-none">{{ t('pages.rules.allSources') }}</span>
+                          <span v-for="s in detailRule.sources" :key="s" class="chip chip--static pg-h-chip">
+                            <svg class="icon icon-sm" aria-hidden="true"><use :href="`#b-${s}`" /></svg>
+                            {{ ruleSourceLabel(s) }}
+                            <button class="pg-r-chip-x" type="button" :aria-label="t('common.close')" @click="removeRuleSource(s)">
+                              <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                            </button>
+                          </span>
+                          <button class="chip" type="button" @click="ruleSourceOpen = true">
+                            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                            {{ t('pages.rules.pickSources') }}
+                          </button>
+                        </div>
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fTiming') }}</label>
+                        <CSeg v-model="detailRule.timing" :options="TIMING_OPTS" />
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fContent') }}</label>
+                        <CSeg v-model="detailRule.kind" :options="KIND_OPTS" />
+                        <template v-if="detailRule.kind === 0">
+                          <textarea v-model="detailRule.matchRule" class="input input--mono pg-r-regex" rows="2" :placeholder="t('pages.rules.matchPh')"></textarea>
+                          <CCheckbox v-model="detailRule.extractOn" :title="t('pages.rules.extractHint')">{{ t('pages.rules.extractRule') }}</CCheckbox>
+                          <textarea
+                            v-model="detailRule.extractRule"
+                            class="input input--mono pg-r-regex"
+                            rows="2"
+                            :disabled="!detailRule.extractOn"
+                            :placeholder="t('pages.rules.matchPh')"
+                          ></textarea>
+                        </template>
+                        <textarea v-else v-model="detailRule.script" class="input input--mono pg-r-script" rows="7"></textarea>
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fMode') }}</label>
+                        <CSeg v-model="detailRule.mode" :options="MODE_OPTS" />
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.fActions') }}</label>
+                        <div class="pg-r-chips">
+                          <span v-for="k in detailRule.actTags" :key="k" class="chip chip--static pg-h-chip">#{{ tagLabel(k) }}</span>
+                          <button class="chip" type="button" @click="ruleTagOpen = true">
+                            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                            {{ t('pages.rules.addTag') }}
+                          </button>
+                        </div>
+                        <CCheckbox v-model="detailRule.blockSync">{{ t('pages.rules.actBlockSync') }}</CCheckbox>
+                        <CCheckbox v-model="detailRule.stopNext">{{ t('pages.rules.actStopNext') }}</CCheckbox>
+                      </div>
+                      <div class="pg-r-field">
+                        <label>{{ t('pages.rules.runParams') }}</label>
+                        <input v-model="runParams" class="input input--mono" type="text" :placeholder="t('pages.rules.runParamsPh')" autocomplete="off" />
+                        <div class="pg-r-result">
+                          <template v-if="runResult">
+                            <div class="pg-r-line">
+                              <span class="pg-r-line-label">{{ t('pages.rules.resStatus') }}:</span>
+                              <span class="pg-r-line-status" :class="runResult.status">{{ t(`pages.rules.status.${runResult.status}`) }}</span>
+                            </div>
+                            <div class="pg-r-line">
+                              <span class="pg-r-line-label">{{ t('pages.rules.resContent') }}:</span>
+                              <span class="pg-r-line-value">{{ runResult.content }}</span>
+                            </div>
+                            <div class="pg-r-line">
+                              <span class="pg-r-line-label">{{ t('pages.rules.resExtract') }}:</span>
+                              <span class="pg-r-line-value">{{ runResult.extract }}</span>
+                            </div>
+                            <div class="pg-r-line">
+                              <span class="pg-r-line-label">{{ t('pages.rules.resTags') }}:</span>
+                              <span class="pg-r-line-value">{{ runResult.tags.length ? `[${runResult.tags.map((k) => tagLabel(k)).join(' / ')}]` : '' }}</span>
+                            </div>
+                            <div class="pg-r-line">
+                              <span class="pg-r-line-label">{{ t('pages.rules.resMarks') }}:</span>
+                              <span class="pg-r-line-value">{{ runResult.marks.length ? `[${runResult.marks.map((m) => t(`pages.rules.mark.${m}`)).join(' / ')}]` : '' }}</span>
+                            </div>
+                          </template>
+                          <p v-else class="pg-r-result-empty muted">{{ t('pages.rules.runEmpty') }}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <button class="fab" type="button" :title="t('pages.rules.run')" :aria-label="t('pages.rules.run')" @click="runRule">
+                      <svg class="icon" aria-hidden="true"><use href="#i-play_arrow" /></svg>
+                    </button>
+                  </div>
+                </div>
               </div>
             </template>
 
@@ -1722,6 +2078,26 @@ onBeforeUnmount(() => {
               </CTooltip>
             </template>
           </CDrawer>
+
+          <!-- 规则触发来源选择：SOURCE_GROUPS 按 app 去重成平铺多选 -->
+          <CPickerDialog
+            :open="ruleSourceOpen"
+            :title="t('pages.rules.pickSources')"
+            :options="ruleSourceOptions"
+            :selected="detailRule?.sources ?? []"
+            @commit="commitRuleSources"
+            @update:open="ruleSourceOpen = false"
+          />
+          <!-- 规则动作标签选择：复用标签字典与自定义标签注册 -->
+          <CPickerDialog
+            :open="ruleTagOpen"
+            :title="t('pages.rules.addTag')"
+            :options="tagPickerOptions"
+            :selected="detailRule?.actTags ?? []"
+            creatable
+            @commit="commitRuleTags"
+            @update:open="ruleTagOpen = false"
+          />
           </template>
         </DesktopSidebar>
       </section>
@@ -2328,6 +2704,239 @@ onBeforeUnmount(() => {
 }
 .pg-dev-mono {
   font-family: var(--font-mono);
+  font-size: var(--fs-200);
+}
+/* ---------- 规则管理：列表与详情同页分栏 ---------- */
+.pg-rules {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.pg-rules-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--sp-4);
+}
+/* 左列表：搜索 + 卡片纵滚；拖拽换位与文本选择互斥，整列禁选 */
+.pg-rules-list {
+  flex: none;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  user-select: none;
+}
+/* 搜索框不吃全局 .pg-search 的 flex:1（那会在纵向列表里撑满整列），保持自然高度置顶 */
+.pg-rules-list .pg-search {
+  flex: none;
+}
+.pg-rules-cards {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.pg-rule-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-rule-card:hover {
+  background: var(--surface-2);
+}
+.pg-rule-card:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+/* 选中态与历史选中卡同语言：brand-soft 淡底 */
+.pg-rule-card.is-on {
+  background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
+}
+/* 拖拽中的卡：抬升示意 */
+.pg-rule-card.is-dragging {
+  box-shadow: var(--shadow-pop);
+  opacity: 0.92;
+  z-index: 1;
+}
+.pg-rule-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: var(--lh-snug);
+}
+.pg-rule-name {
+  font-size: var(--fs-200);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-rule-src {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: var(--fs-100);
+  color: var(--muted);
+}
+.pg-rule-src .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.pg-rule-src span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-rule-src-more {
+  flex: none;
+  font-style: normal;
+  color: var(--faint);
+}
+/* 拖拽把手：常驻弱化，按下抓手 */
+.pg-rule-grip {
+  flex: none;
+  display: inline-flex;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none;
+}
+.pg-rule-grip:hover {
+  color: var(--muted);
+}
+.pg-rule-grip:active {
+  cursor: grabbing;
+}
+.pg-rules-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  color: var(--faint);
+  font-size: var(--fs-200);
+}
+.pg-rules-detail {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pg-rules-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  /* 右下运行 fab 的落位不压内容 */
+  padding-bottom: 72px;
+}
+.pg-r-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pg-r-field > label {
+  font-size: var(--fs-100);
+  color: var(--muted);
+}
+/* .seg 全局是 inline-flex（内容宽），但在纵向表单里被 stretch 拉成整行底——收回到自身内容宽 */
+.pg-r-field .seg {
+  align-self: flex-start;
+}
+.pg-r-field .input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pg-r-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.pg-r-none {
+  font-size: var(--fs-200);
+  color: var(--faint);
+}
+/* 来源 chip 内嵌移除钮 */
+.pg-r-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  color: inherit;
+  background: transparent;
+}
+.pg-r-chip-x:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.pg-r-chip-x .icon {
+  width: 10px;
+  height: 10px;
+}
+/* 正则/提取规则多行框：留两行余量，长正则可纵向拉伸 */
+.pg-r-regex {
+  min-height: 64px;
+}
+.pg-r-script {
+  min-height: 140px;
+}
+/* 运行结果面板：对齐客户端——左对齐「标签: 值」逐行排布，状态用语义文字色（非徽标），空值留白 */
+.pg-r-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border-radius: var(--r);
+  background: var(--surface);
+  padding: var(--sp-2) var(--sp-3);
+}
+.pg-r-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  font-size: var(--fs-200);
+  line-height: var(--lh-snug);
+}
+.pg-r-line-label {
+  flex: none;
+  color: var(--muted);
+}
+.pg-r-line-value {
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.pg-r-line-status.ok { color: var(--success); }
+.pg-r-line-status.nomatch { color: var(--warning); }
+.pg-r-line-status.error { color: var(--danger); }
+.pg-r-result-empty {
   font-size: var(--fs-200);
 }
 /* 历史详情：来源清除钮 / 标签行 / 全内容 / 编辑框 */

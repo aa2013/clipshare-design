@@ -694,7 +694,59 @@
     },
     "rules": {
       "title": "Rules",
-      "desc": "Regex / Lua rules: triggers and actions"
+      "desc": "Regex / Lua rules: triggers and actions",
+      "search": "Search rules…",
+      "empty": "No matching rules",
+      "allSources": "All",
+      "dragSort": "Drag to sort",
+      "fName": "Rule name",
+      "fPlatforms": "Platforms",
+      "fSources": "Trigger sources",
+      "pickSources": "Pick sources",
+      "fTiming": "Trigger timing",
+      "timing": {
+        "copy": "After copy",
+        "notification": "New notification",
+        "sms": "New SMS"
+      },
+      "fContent": "Rule content",
+      "content": {
+        "regex": "Regex",
+        "script": "Script"
+      },
+      "matchPh": "Regular expression…",
+      "extractRule": "Extract rule",
+      "extractHint": "Enable to extract",
+      "fMode": "Rule mode",
+      "mode": {
+        "default": "Default",
+        "blacklist": "Blacklist",
+        "whitelist": "Whitelist"
+      },
+      "fActions": "Actions",
+      "addTag": "Add tag",
+      "actBlockSync": "Block sync",
+      "actStopNext": "Stop later rules",
+      "runParams": "Content",
+      "runParamsPh": "Test input…",
+      "run": "Run",
+      "runEmpty": "Tap the run button to see the result",
+      "resStatus": "Status",
+      "resContent": "Content",
+      "resExtract": "Extracted",
+      "resTags": "Tags",
+      "resMarks": "Marks",
+      "status": {
+        "ok": "Success",
+        "nomatch": "No match",
+        "error": "Failed"
+      },
+      "mark": {
+        "blockSync": "Blocked sync",
+        "final": "Final rule",
+        "blacklist": "Blacklist",
+        "whitelist": "Whitelist"
+      }
     },
     "devices": {
       "title": "Devices",

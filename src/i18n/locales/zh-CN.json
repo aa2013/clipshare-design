@@ -694,7 +694,59 @@
     },
     "rules": {
       "title": "规则管理",
-      "desc": "正则 / Lua 规则：触发条件与处理动作"
+      "desc": "正则 / Lua 规则：触发条件与处理动作",
+      "search": "搜索规则…",
+      "empty": "没有匹配的规则",
+      "allSources": "全部",
+      "dragSort": "拖拽排序",
+      "fName": "规则名称",
+      "fPlatforms": "平台",
+      "fSources": "触发来源",
+      "pickSources": "选择来源",
+      "fTiming": "触发时机",
+      "timing": {
+        "copy": "复制后",
+        "notification": "新通知",
+        "sms": "新短信"
+      },
+      "fContent": "规则内容",
+      "content": {
+        "regex": "正则",
+        "script": "脚本"
+      },
+      "matchPh": "正则表达式…",
+      "extractRule": "提取规则",
+      "extractHint": "启用后提取内容",
+      "fMode": "规则模式",
+      "mode": {
+        "default": "默认",
+        "blacklist": "黑名单",
+        "whitelist": "白名单"
+      },
+      "fActions": "动作",
+      "addTag": "添加标签",
+      "actBlockSync": "阻止同步",
+      "actStopNext": "终止后续规则",
+      "runParams": "内容",
+      "runParamsPh": "输入测试内容…",
+      "run": "运行",
+      "runEmpty": "点击右下角运行按钮查看结果",
+      "resStatus": "结果",
+      "resContent": "内容",
+      "resExtract": "提取内容",
+      "resTags": "标签",
+      "resMarks": "标记",
+      "status": {
+        "ok": "成功",
+        "nomatch": "未命中",
+        "error": "失败"
+      },
+      "mark": {
+        "blockSync": "阻止同步",
+        "final": "最终规则",
+        "blacklist": "黑名单",
+        "whitelist": "白名单"
+      }
     },
     "devices": {
       "title": "设备管理",
