@@ -277,6 +277,14 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 横滑手势：随手势平移不做过渡，释放后挂过渡类滑回原位 */
+.history-card.is-swiping {
+  transition: none;
+  z-index: 1;
+}
+.history-card.is-snapping {
+  transition: transform var(--dur-micro) var(--ease);
+}
 /* 多选：右上勾标占操作钮位（不遮来源图标），未选淡圆、选中实心 brand-fill + on-brand 勾；
    选中卡片另铺 brand-soft 淡底 */
 .hc-mark {

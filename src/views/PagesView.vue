@@ -478,84 +478,97 @@ function onCardSelect(id: number): void {
   }
   toggleSelected(id);
 }
-/* 多选手势模型：原地点击 = toggle 单条（选择/取消）；拖拽（位移超阈值）= 区间连片——
-   同卡拖动把该卡并入已选（无已选则单选它），跨卡拖动沿途实时并入，
-   抬起对「已选 ∪ 锚点..落点」取凸包：已选第 2 条再拖第 5 条即得 2~5。
-   按下只记锚点不入选——否则 click 的 toggle 会把按下瞬间勾上的卡再抹掉。
-   结算用 pointermove + 坐标命中：真实拖拽会并发原生文本选择等行为，
-   事件 target 可能被重定向，坐标命中不受影响；上次按压未收到抬起前忽略重按 */
-const dragAnchor = ref<number | null>(null);
-const dragGesture = ref(false);
-const pressX = ref(0);
-const pressY = ref(0);
+/* 多选横滑手势（对齐客户端）：按住卡片水平拖动，卡片随手势平移；
+   释放触发选择——未选卡片并入已选并连片（已选第 2 条再横滑第 5 条即得 2~5），
+   已选卡片则移除；原地点击仍走 click toggle 单条。
+   按下只记锚点不入选——否则 click 的 toggle 会把按下瞬间勾上的卡再抹掉 */
+const swipeAnchor = ref<number | null>(null);
+const swipeEl = ref<HTMLElement | null>(null);
+const swipeStartX = ref(0);
+const swipeStartY = ref(0);
+const swipeEngaged = ref(false);
 const suppressClick = ref(false);
+/* 进入横滑的位移阈值 / 卡片平移上限 */
+const SWIPE_ENGAGE = 10;
+const SWIPE_MAX = 72;
 function cardIdOf(event: PointerEvent): number {
   return Number((event.target as Element).closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
 }
-function cardIdAt(x: number, y: number): number {
-  return Number(document.elementFromPoint(x, y)?.closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
-}
-/* 连片结算：对「已选 ∪ 锚点..落点」按当前列表顺序取凸包 */
-function applyDragFill(anchorId: number, releaseId: number): void {
+/* 连片并入：对「已选 ∪ 该卡」按当前列表顺序取凸包 */
+function fillRangeTo(id: number): void {
   const ids = visibleItems.value.map((it) => it.id);
-  const idxs = [...selectedIds.value].map((id) => ids.indexOf(id)).filter((i) => i >= 0);
-  idxs.push(ids.indexOf(anchorId), ids.indexOf(releaseId));
+  const idxs = [...selectedIds.value].map((sid) => ids.indexOf(sid)).filter((i) => i >= 0);
+  idxs.push(ids.indexOf(id));
   const valid = idxs.filter((i) => i >= 0);
   if (!valid.length) return;
   selectedIds.value = new Set(ids.slice(Math.min(...valid), Math.max(...valid) + 1));
 }
 function onListPointerDown(event: PointerEvent): void {
   if (!selecting.value) return;
-  if (dragAnchor.value !== null) return;
-  suppressClick.value = false;
-  dragGesture.value = false;
-  pressX.value = event.clientX;
-  pressY.value = event.clientY;
+  if (swipeAnchor.value !== null) cancelSwipe(); /* 上次手势未收到抬起：先回弹再起新手势 */
+  suppressClick.value = false; /* 清掉上个手势遗留的吞 click 标记（其落点 click 可能没发生） */
   const id = cardIdOf(event);
-  dragAnchor.value = Number.isFinite(id) ? id : null;
+  if (!Number.isFinite(id)) return;
+  swipeAnchor.value = id;
+  swipeEl.value = (event.target as Element).closest?.('.history-card') ?? null;
+  swipeStartX.value = event.clientX;
+  swipeStartY.value = event.clientY;
 }
 function onListPointerMove(event: PointerEvent): void {
-  if (dragAnchor.value === null) return;
-  if (!dragGesture.value) {
-    const dx = event.clientX - pressX.value;
-    const dy = event.clientY - pressY.value;
-    if (dx * dx + dy * dy < 36) return; /* 位移 6px 内算原地点击 */
-    dragGesture.value = true;
+  if (swipeAnchor.value === null || !swipeEl.value) return;
+  const dx = event.clientX - swipeStartX.value;
+  const dy = event.clientY - swipeStartY.value;
+  if (!swipeEngaged.value) {
+    /* 水平意图才进入横滑（纵向位移留给点击/滚动） */
+    if (Math.abs(dx) < SWIPE_ENGAGE || Math.abs(dx) < Math.abs(dy)) return;
+    swipeEngaged.value = true;
+    swipeEl.value.classList.add('is-swiping');
   }
-  const id = cardIdAt(event.clientX, event.clientY);
-  if (!Number.isFinite(id) || id === dragAnchor.value) return;
-  /* 已滑到别卡：沿途实时并入（抬起时再做连片兜底） */
-  const ids = visibleItems.value.map((it) => it.id);
-  const a = ids.indexOf(dragAnchor.value!);
-  const b = ids.indexOf(id);
-  if (a < 0 || b < 0) return;
-  selectedIds.value = new Set([...ids.slice(Math.min(a, b), Math.max(a, b) + 1), ...selectedIds.value]);
+  const clamped = Math.max(-SWIPE_MAX, Math.min(SWIPE_MAX, dx));
+  swipeEl.value.style.transform = `translateX(${clamped}px)`;
 }
-/* 抬起结算：拖选手势吞掉落点 click 并连片；原地点击放行给 click toggle。
-   列表内抬起由列表监听走这里，列表外/视口外释放由 window 兜底走同一条 */
-function settleDrag(event: PointerEvent): void {
-  if (dragAnchor.value === null) return;
-  const anchor = dragAnchor.value;
-  if (dragGesture.value) {
+/* 抬起结算：横滑吞掉落点 click 并触发选择；原地/纵向轻动放行给 click toggle。
+   列表内抬起由列表监听走这里，列表外释放由 window 兜底走同一条 */
+function settleSwipe(): void {
+  if (swipeAnchor.value === null) return;
+  const id = swipeAnchor.value;
+  const el = swipeEl.value;
+  const engaged = swipeEngaged.value;
+  if (engaged) {
     suppressClick.value = true;
-    const releaseId = cardIdAt(event.clientX, event.clientY);
-    applyDragFill(anchor, Number.isFinite(releaseId) ? releaseId : anchor);
-  } else {
-    suppressClick.value = false;
+    if (selectedIds.value.has(id)) {
+      const next = new Set(selectedIds.value);
+      next.delete(id); /* 已选：横滑移除 */
+      selectedIds.value = next;
+    } else {
+      fillRangeTo(id);
+    }
   }
-  dragAnchor.value = null;
-  dragGesture.value = false;
+  snapBack(el);
+  swipeAnchor.value = null;
+  swipeEl.value = null;
+  swipeEngaged.value = false;
 }
-function onListPointerUp(event: PointerEvent): void {
-  settleDrag(event);
+function onListPointerUp(): void {
+  settleSwipe();
 }
-function onWindowPointerUp(event: PointerEvent): void {
-  settleDrag(event);
+function onWindowPointerUp(): void {
+  settleSwipe();
 }
-/* 拖离列表 / pointercancel：放弃本手势的连片结算（沿途实时并入的结果保留） */
-function cancelDrag(): void {
-  dragAnchor.value = null;
-  dragGesture.value = false;
+/* 回弹：摘掉随手势位移，挂过渡类让卡片滑回原位 */
+function snapBack(el: HTMLElement | null): void {
+  if (!el) return;
+  el.classList.remove('is-swiping');
+  el.classList.add('is-snapping');
+  el.style.transform = '';
+  window.setTimeout(() => el.classList.remove('is-snapping'), 240);
+}
+/* pointercancel：回弹并放弃本手势（不触发选择） */
+function cancelSwipe(): void {
+  snapBack(swipeEl.value);
+  swipeAnchor.value = null;
+  swipeEl.value = null;
+  swipeEngaged.value = false;
   suppressClick.value = false;
 }
 
@@ -618,7 +631,7 @@ function backToListTop(): void {
 }
 onMounted(() => {
   window.addEventListener('pointerup', onWindowPointerUp, { passive: true });
-  window.addEventListener('pointercancel', cancelDrag, { passive: true });
+  window.addEventListener('pointercancel', cancelSwipe, { passive: true });
 });
 /* 多选期间整页禁原生文本选择：拖拽起落点在禁选区不会清旧选区，
    仍可选的侧栏等文字会被原生选择连进来，因此提到 body 级 */
@@ -627,7 +640,7 @@ watchEffect(() => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener('pointerup', onWindowPointerUp);
-  window.removeEventListener('pointercancel', cancelDrag);
+  window.removeEventListener('pointercancel', cancelSwipe);
   document.body.classList.remove('cs-multi-selecting');
 });
 
@@ -1119,7 +1132,6 @@ onBeforeUnmount(() => {
                 @pointerdown="onListPointerDown"
                 @pointermove="onListPointerMove"
                 @pointerup="onListPointerUp"
-                @pointerleave="cancelDrag"
               >
                 <CHistoryCard
                   v-for="item in visibleItems"
@@ -1853,6 +1865,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--sp-2);
   overflow-y: auto;
+  overflow-x: hidden; /* 横滑平移的卡片不撑出横向滚动条 */
   overscroll-behavior: contain;
   padding-right: 2px;
 }
