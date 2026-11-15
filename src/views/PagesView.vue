@@ -479,23 +479,29 @@ function onCardSelect(id: number): void {
   toggleSelected(id);
 }
 /* 滑动区间多选：按住起点卡拖过列表，区间整段入选；
-   按下只记锚点不入选——否则 click 的 toggle 会把按下瞬间勾上的卡再抹掉（点击永远选不中） */
+   按下只记锚点不入选——否则 click 的 toggle 会把按下瞬间勾上的卡再抹掉（点击永远选不中）。
+   区间用 pointermove + 坐标命中结算：真实拖拽会并发原生文本选择等行为，
+   事件 target 可能被重定向，坐标命中不受影响；上次按压未收到抬起前忽略重按 */
 const dragAnchor = ref<number | null>(null);
 const dragMoved = ref(false);
 const suppressClick = ref(false);
 function cardIdOf(event: PointerEvent): number {
   return Number((event.target as Element).closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
 }
+function cardIdAt(x: number, y: number): number {
+  return Number(document.elementFromPoint(x, y)?.closest?.('[data-id]')?.getAttribute('data-id') ?? NaN);
+}
 function onListPointerDown(event: PointerEvent): void {
   if (!selecting.value) return;
+  if (dragAnchor.value !== null) return;
   suppressClick.value = false;
   dragMoved.value = false;
   const id = cardIdOf(event);
   dragAnchor.value = Number.isFinite(id) ? id : null;
 }
-function onListPointerOver(event: PointerEvent): void {
+function onListPointerMove(event: PointerEvent): void {
   if (dragAnchor.value === null) return;
-  const id = cardIdOf(event);
+  const id = cardIdAt(event.clientX, event.clientY);
   if (!Number.isFinite(id) || id === dragAnchor.value) return;
   dragMoved.value = true; /* 本手势已滑到别卡：按拖选结算，落点 click 不再 toggle */
   const ids = visibleItems.value.map((it) => it.id);
@@ -571,8 +577,14 @@ function onListScroll(): void {
 function backToListTop(): void {
   listEl.value?.scrollTo({ top: 0, behavior: 'smooth' });
 }
-onMounted(() => window.addEventListener('pointerup', clearDragAnchor, { passive: true }));
-onBeforeUnmount(() => window.removeEventListener('pointerup', clearDragAnchor));
+onMounted(() => {
+  window.addEventListener('pointerup', clearDragAnchor, { passive: true });
+  window.addEventListener('pointercancel', clearDragAnchor, { passive: true });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerup', clearDragAnchor);
+  window.removeEventListener('pointercancel', clearDragAnchor);
+});
 
 /** 导出：把条目列表落成 txt 下载（缺省 = 当前筛选结果；多选扇形传选中集） */
 function exportHistory(list?: ReadonlyArray<HistoryCardItem>): void {
@@ -1060,7 +1072,7 @@ onBeforeUnmount(() => {
                 role="list"
                 @scroll.passive="onListScroll"
                 @pointerdown="onListPointerDown"
-                @pointerover="onListPointerOver"
+                @pointermove="onListPointerMove"
                 @pointerup="onListPointerUp"
                 @pointerleave="clearDragAnchor"
               >

@@ -277,6 +277,10 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 拖选期间禁原生文本选择，否则按住滑动会把拖拽变成选中文本 */
+.history-card.is-selecting {
+  user-select: none;
+}
 /* 多选：右上勾标占操作钮位（不遮来源图标），未选淡圆、选中实心 brand-fill + on-brand 勾；
    选中卡片另铺 brand-soft 淡底 */
 .hc-mark {
