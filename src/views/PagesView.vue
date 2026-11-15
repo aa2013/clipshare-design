@@ -24,6 +24,7 @@ import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
 import SendPendingDialog from './pages/SendPendingDialog.vue';
 import XferQueueDialog from './pages/XferQueueDialog.vue';
+import DataCleanDialog from './pages/DataCleanDialog.vue';
 import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
@@ -1251,7 +1252,7 @@ const SET_ROWS: ReadonlyArray<SetRow> = [
   { id: 'skipEmpty', icon: 'i-block', cat: 'sync', fold: true },
   { id: 'retention', icon: 'i-history', cat: 'privacy' },
   { id: 'sensitive', icon: 'i-lock', cat: 'privacy' },
-  { id: 'wipe', icon: 'i-delete', cat: 'privacy' },
+  { id: 'clean', icon: 'i-delete', cat: 'privacy' },
   { id: 'hkPanel', icon: 'i-open_in_new', cat: 'hotkey' },
   { id: 'hkPlain', icon: 'i-content_paste', cat: 'hotkey' },
   { id: 'theme', icon: 'i-dark_mode', cat: 'appearance' },
@@ -1399,12 +1400,17 @@ function commitFace(keys: string[]): void {
 function checkUpdate(): void {
   toast(t('pages.settings.toast.upToDate'), 'ok');
 }
-function wipeHistory(): void {
-  toast(t('pages.settings.toast.cleared'), 'ok');
-}
-
 /** 设置入口：侧栏「设置」不切页、不驻留高亮（动作而非目的地），浮出整体弹窗 */
 const settingsOpen = ref(false);
+
+/* 数据清理：隐私行打开独立弹窗（叠在设置之上），清理结果真实回写历史列表 */
+const cleanOpen = ref(false);
+const removedIds = computed(() => states.value.filter((st) => st.removed).map((st) => st.id));
+function onCleanData(ids: ReadonlyArray<number>): void {
+  for (const st of states.value) {
+    if (ids.includes(st.id)) st.removed = true;
+  }
+}
 
 /* ---------- 文件传输：拖拽进窗 → 待发送弹窗（设备多选 + 文件清单）→ 加入发送队列 ---------- */
 
@@ -1965,7 +1971,6 @@ function onPage(key: SidebarPage): void {
                 </div>
               </div>
             </Transition>
-            <CConfirmDialog />
             <!-- 待发送弹窗：拖拽落盘 / 传输队列弹窗「发送文件」打开；取消即清空，提交按「文件 × 已选设备」入队 -->
             <SendPendingDialog
               :open="sendOpen"
@@ -2398,44 +2403,6 @@ function onPage(key: SidebarPage): void {
             @commit="commitRuleTags"
             @update:open="ruleTagOpen = false"
           />
-          <!-- 设置：语言（真实切换 locale，选项为各语言的本地名，不译） -->
-          <CPickerDialog
-            :open="langOpen"
-            :title="t('pages.settings.item.lang.title')"
-            :options="langOptions"
-            :selected="[locale]"
-            :multiple="false"
-            @commit="commitLang"
-            @update:open="langOpen = false"
-          />
-          <!-- 设置：同步频率 / 冲突策略 / 窗口外观（演示值，单选） -->
-          <CPickerDialog
-            :open="rateOpen"
-            :title="t('pages.settings.item.syncRate.title')"
-            :options="rateOptions"
-            :selected="[setRate]"
-            :multiple="false"
-            @commit="commitRate"
-            @update:open="rateOpen = false"
-          />
-          <CPickerDialog
-            :open="conflictOpen"
-            :title="t('pages.settings.item.conflict.title')"
-            :options="conflictOptions"
-            :selected="[setConflict]"
-            :multiple="false"
-            @commit="commitConflict"
-            @update:open="conflictOpen = false"
-          />
-          <CPickerDialog
-            :open="faceOpen"
-            :title="t('pages.settings.item.winFace.title')"
-            :options="winFaceOptions"
-            :selected="[setWinFace]"
-            :multiple="false"
-            @commit="commitFace"
-            @update:open="faceOpen = false"
-          />
           <!-- 设置（design.md §五）：整体为大尺寸居中弹窗——侧栏保持软件级导航，避免双导航层割裂 -->
           <COverlay :open="settingsOpen" variant="dialog" @update:open="settingsOpen = false">
             <div class="dialog dialog--set" role="dialog" aria-modal="true" :aria-label="t('pages.settings.title')">
@@ -2599,7 +2566,9 @@ function onPage(key: SidebarPage): void {
                             </button>
                             <CSeg v-else-if="row.id === 'theme'" :model-value="themeSeg" :options="themeOpts" @update:model-value="setThemeSeg" />
                             <button v-else-if="row.id === 'update'" class="btn btn--sm" type="button" @click="checkUpdate">{{ t('pages.settings.act.check') }}</button>
-                            <button v-else-if="row.id === 'wipe'" class="btn btn--sm tone-danger" type="button" @click="wipeHistory">{{ t('pages.settings.act.wipe') }}</button>
+                            <button v-else-if="row.id === 'clean'" class="pg-set-val" type="button" :title="t('pages.clean.title')" :aria-label="t('pages.clean.title')" @click="cleanOpen = true">
+                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                            </button>
                             <span v-else-if="row.id === 'version'" class="pg-set-static">v2.4.1</span>
                             <span v-else-if="row.id.startsWith('hk')" class="pg-set-kbd">{{ t(`pages.settings.item.${row.id}.value`) }}</span>
                           </div>
@@ -2610,6 +2579,52 @@ function onPage(key: SidebarPage): void {
                 </div>              </div>
             </div>
           </COverlay>
+          <!-- 设置值行选择器：置于设置弹窗之后，靠 DOM 顺序叠在设置面板上层（同 --z-modal） -->
+          <CPickerDialog
+            :open="langOpen"
+            :title="t('pages.settings.item.lang.title')"
+            :options="langOptions"
+            :selected="[locale]"
+            :multiple="false"
+            @commit="commitLang"
+            @update:open="langOpen = false"
+          />
+          <CPickerDialog
+            :open="rateOpen"
+            :title="t('pages.settings.item.syncRate.title')"
+            :options="rateOptions"
+            :selected="[setRate]"
+            :multiple="false"
+            @commit="commitRate"
+            @update:open="rateOpen = false"
+          />
+          <CPickerDialog
+            :open="conflictOpen"
+            :title="t('pages.settings.item.conflict.title')"
+            :options="conflictOptions"
+            :selected="[setConflict]"
+            :multiple="false"
+            @commit="commitConflict"
+            @update:open="conflictOpen = false"
+          />
+          <CPickerDialog
+            :open="faceOpen"
+            :title="t('pages.settings.item.winFace.title')"
+            :options="winFaceOptions"
+            :selected="[setWinFace]"
+            :multiple="false"
+            @commit="commitFace"
+            @update:open="faceOpen = false"
+          />
+          <!-- 数据清理弹窗（design.md §5）：设置 → 隐私与安全 → 数据清理，叠在设置之上 -->
+          <DataCleanDialog
+            :open="cleanOpen"
+            :removed-ids="removedIds"
+            @update:open="cleanOpen = false"
+            @clean="onCleanData"
+          />
+          <!-- 确认弹窗宿主：置于一切弹窗之后，嵌套弹窗（数据清理等）内的确认永远可见 -->
+          <CConfirmDialog />
           </template>
         </DesktopSidebar>
       </section>

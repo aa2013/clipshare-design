@@ -841,6 +841,63 @@
         "hint": "可一次拖入多个文件"
       }
     },
+    "clean": {
+      "title": "数据清理",
+      "desc": "按条件批量清理本地历史与设备数据",
+      "manual": "手动清理",
+      "filterTip": "任一维度不选 = 不限",
+      "dateDays": "最近 N 天",
+      "day": "天",
+      "daysHint": "清理 {n} 天前的数据",
+      "kind": "内容类型",
+      "kind_text": "文本",
+      "kind_image": "图片",
+      "kind_file": "文件",
+      "kind_sms": "短信",
+      "saveTop": "保留置顶数据",
+      "saveTopDesc": "置顶条目不参与本次清理",
+      "removeFiles": "同时移除本地文件",
+      "removeFilesDesc": "删除图片/文件对应的本地文件",
+      "saveFilter": "保存过滤器配置",
+      "saved": "过滤器配置已保存",
+      "cleanData": "数据清理",
+      "noData": "过滤器未查询到数据",
+      "confirm": "查询到 {n} 条数据，此操作不可恢复，是否继续？",
+      "cleaned": "已清理 {n} 条数据",
+      "records": "设备记录清理",
+      "syncRecords": "清理同步记录",
+      "syncRecordsDesc": "所选设备的同步记录将被清空，下次连接将重新同步全部数据",
+      "opRecords": "清理操作记录",
+      "opRecordsDesc": "所选设备的操作记录将被清空，未同步的数据不再自动同步",
+      "cleanBtn": "清理",
+      "recordsCleaned": "设备记录已清理",
+      "pickDevicesFirst": "请先在过滤器中选择设备",
+      "cascade": "清空某设备全部数据后，未配对的设备将自动移除",
+      "auto": "自动清理",
+      "autoOn": "启用自动清理",
+      "autoDesc": "按计划定时批量清理本地历史",
+      "freq": "清理频率",
+      "freqDay": "每天",
+      "freqWeek": "每周",
+      "freqCron": "Cron",
+      "execTime": "执行时间",
+      "weekday": "星期",
+      "cron": "Cron 表达式",
+      "cronPh": "0 3 * * 1",
+      "cronError": "Cron 表达式无效",
+      "nextExec": "预计下次清理：{time}",
+      "saveAuto": "保存自动清理配置",
+      "autoSaved": "自动清理配置已保存",
+      "week": {
+        "1": "周一",
+        "2": "周二",
+        "3": "周三",
+        "4": "周四",
+        "5": "周五",
+        "6": "周六",
+        "7": "周日"
+      }
+    },
     "settings": {
       "title": "设置",
       "desc": "同步、外观、快捷键与账号",
@@ -869,7 +926,7 @@
         "skipEmpty": { "title": "忽略空文本", "desc": "剪贴板无文本内容时不触发同步" },
         "retention": { "title": "剪贴板历史保留", "desc": "超过保留期自动清除本地历史" },
         "sensitive": { "title": "敏感内容保护", "desc": "识别含密码的剪贴板并跳过同步" },
-        "wipe": { "title": "清除全部历史", "desc": "立即删除本机剪贴板历史" },
+        "clean": { "title": "数据清理", "desc": "按条件批量清理历史记录与设备数据" },
         "hkPanel": { "title": "打开主面板", "desc": "全局呼出主窗口", "value": "Ctrl+Shift+V" },
         "hkPlain": { "title": "粘贴为纯文本", "desc": "去除格式后粘贴", "value": "Ctrl+Shift+T" },
         "theme": { "title": "主题", "desc": "界面明暗外观" },
@@ -879,8 +936,7 @@
         "license": { "title": "开源许可", "desc": "第三方组件许可信息" }
       },
       "act": {
-        "check": "检查",
-        "wipe": "清除"
+        "check": "检查"
       },
       "opt": {
         "rate": { "realtime": "实时", "r10": "10 秒", "r30": "30 秒", "manual": "手动" },
@@ -897,8 +953,7 @@
         "title": "开源许可"
       },
       "toast": {
-        "upToDate": "已是最新版本",
-        "cleared": "剪贴板历史已清除"
+        "upToDate": "已是最新版本"
       }
     },
     "time": {

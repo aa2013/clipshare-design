@@ -841,6 +841,63 @@
         "hint": "You can drop multiple files at once"
       }
     },
+    "clean": {
+      "title": "Data cleanup",
+      "desc": "Batch-clean local history and device data by filter",
+      "manual": "Manual cleanup",
+      "filterTip": "Leave a dimension empty = no limit",
+      "dateDays": "Last N days",
+      "day": "days",
+      "daysHint": "Clean data older than {n} days",
+      "kind": "Content type",
+      "kind_text": "Text",
+      "kind_image": "Image",
+      "kind_file": "File",
+      "kind_sms": "SMS",
+      "saveTop": "Keep pinned items",
+      "saveTopDesc": "Pinned entries are not cleaned",
+      "removeFiles": "Also remove local files",
+      "removeFilesDesc": "Delete the local files behind images/files",
+      "saveFilter": "Save filter config",
+      "saved": "Filter config saved",
+      "cleanData": "Clean data",
+      "noData": "No data matches the filter",
+      "confirm": "Found {n} items. This cannot be undone. Continue?",
+      "cleaned": "Cleaned {n} items",
+      "records": "Device record cleanup",
+      "syncRecords": "Clean sync records",
+      "syncRecordsDesc": "Sync records of the selected devices will be cleared; everything re-syncs on next connection",
+      "opRecords": "Clean operation records",
+      "opRecordsDesc": "Operation records of the selected devices will be cleared; unsynced data stops auto-syncing",
+      "cleanBtn": "Clean",
+      "recordsCleaned": "Device records cleaned",
+      "pickDevicesFirst": "Select devices in the filter first",
+      "cascade": "A device whose data was fully cleaned is removed automatically unless paired",
+      "auto": "Auto cleanup",
+      "autoOn": "Enable auto cleanup",
+      "autoDesc": "Batch-clean local history on a schedule",
+      "freq": "Frequency",
+      "freqDay": "Daily",
+      "freqWeek": "Weekly",
+      "freqCron": "Cron",
+      "execTime": "Execution time",
+      "weekday": "Weekday",
+      "cron": "Cron expression",
+      "cronPh": "0 3 * * 1",
+      "cronError": "Invalid cron expression",
+      "nextExec": "Next cleanup: {time}",
+      "saveAuto": "Save auto cleanup config",
+      "autoSaved": "Auto cleanup config saved",
+      "week": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      }
+    },
     "settings": {
       "title": "Settings",
       "desc": "Sync, appearance, shortcuts and account",
@@ -869,7 +926,7 @@
         "skipEmpty": { "title": "Skip empty text", "desc": "Don't trigger sync for non-text clipboard" },
         "retention": { "title": "Clipboard history retention", "desc": "Auto-clear local history after the period" },
         "sensitive": { "title": "Sensitive content guard", "desc": "Detect password-like clipboard and skip sync" },
-        "wipe": { "title": "Clear all history", "desc": "Delete local clipboard history now" },
+        "clean": { "title": "Data cleanup", "desc": "Batch-clean history and device data by filter" },
         "hkPanel": { "title": "Open main panel", "desc": "Summon the main window globally", "value": "Ctrl+Shift+V" },
         "hkPlain": { "title": "Paste as plain text", "desc": "Paste without formatting", "value": "Ctrl+Shift+T" },
         "theme": { "title": "Theme", "desc": "Light or dark appearance" },
@@ -879,8 +936,7 @@
         "license": { "title": "Open-source licenses", "desc": "Third-party component licenses" }
       },
       "act": {
-        "check": "Check",
-        "wipe": "Clear"
+        "check": "Check"
       },
       "opt": {
         "rate": { "realtime": "Realtime", "r10": "10s", "r30": "30s", "manual": "Manual" },
@@ -897,8 +953,7 @@
         "title": "Open-source licenses"
       },
       "toast": {
-        "upToDate": "You're up to date",
-        "cleared": "Clipboard history cleared"
+        "upToDate": "You're up to date"
       }
     },
     "time": {
