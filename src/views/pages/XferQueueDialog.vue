@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import COverlay from '../../components/cs/COverlay.vue';
 import CSeg from '../../components/cs/CSeg.vue';
 import CXferBar from '../../components/cs/CXferBar.vue';
-import { stopXfer, xferItems, type XferItem } from './xferStore';
+import { formatSize, stopXfer, xferItems, type XferItem } from './xferStore';
 import { useToast } from '../../composables/useToast';
 
 /* 传输队列弹窗（design.md §3 定案，形态对齐设置弹窗）：大尺寸居中弹窗承载传输进度，
@@ -39,10 +39,15 @@ function stopItem(item: XferItem): void {
   toast(t('sidebar.side.status.stopped'), 'warn');
 }
 
-/** 剩余时间演示值：按剩余进度粗算秒数，只求节奏可信 */
-function remaining(item: XferItem): string {
+/** 进度条左值：已传输 / 总大小（按进度换算已传字节） */
+function barLeft(item: XferItem): string {
+  return `${formatSize((item.bytes * item.progress) / 100)} / ${item.size}`;
+}
+/** 进度条右值：速度 · 剩余时间（停止/完成行尾状态自明，留空） */
+function barRight(item: XferItem): string {
   if (item.status !== 'running') return '';
-  return t('pages.files.queue.remaining', { n: Math.max(1, Math.ceil((100 - item.progress) * 0.12)) });
+  const remain = t('pages.files.queue.remaining', { n: Math.max(1, Math.ceil((100 - item.progress) * 0.12)) });
+  return `${item.mbps.toFixed(1)} MB/s · ${remain}`;
 }
 </script>
 
@@ -102,7 +107,7 @@ function remaining(item: XferItem): string {
                 <use href="#i-check_circle" />
               </svg>
             </div>
-            <CXferBar class="pg-xq-bar" :value="Math.round(item.progress)" :left="item.size" :right="remaining(item)" />
+            <CXferBar class="pg-xq-bar" :value="Math.round(item.progress)" :left="barLeft(item)" :right="barRight(item)" />
           </div>
         </div>
       </div>

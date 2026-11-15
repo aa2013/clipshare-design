@@ -22,7 +22,7 @@ import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
-import SendDialog from './pages/SendDialog.vue';
+import SendPendingDialog from './pages/SendPendingDialog.vue';
 import XferQueueDialog from './pages/XferQueueDialog.vue';
 import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
@@ -1406,12 +1406,12 @@ function wipeHistory(): void {
 /** 设置入口：侧栏「设置」不切页、不驻留高亮（动作而非目的地），浮出整体弹窗 */
 const settingsOpen = ref(false);
 
-/* ---------- 文件传输：拖拽进窗 → 待发送弹窗（文件 + 设备多选）→ 加入发送队列 ---------- */
+/* ---------- 文件传输：拖拽进窗 → 待发送弹窗（设备多选 + 文件清单）→ 加入发送队列 ---------- */
 
-/** 拖入的待发送文件（父级持有：弹窗取消/关闭即清空） */
+/** 拖入的待发送文件（父级持有：弹窗取消/关闭即清空；尺寸存字节，展示层自行格式化） */
 interface PendingFile {
   name: string;
-  size: string;
+  bytes: number;
 }
 
 const pendingFiles = ref<PendingFile[]>([]);
@@ -1419,19 +1419,6 @@ const pendingFiles = ref<PendingFile[]>([]);
 const sendOpen = ref(false);
 /** 传输队列弹窗开关：popover 入口行 / 提交发送后自动弹出 */
 const queueOpen = ref(false);
-
-/** 字节 → 演示尺寸文案（B/KB/MB/GB，一位小数足够判读） */
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes;
-  let unit = -1;
-  do {
-    value /= 1024;
-    unit += 1;
-  } while (value >= 1024 && unit < units.length - 1);
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
-}
 
 /* 窗口级拖放：拖入文件点亮罩层，松手进待发送视图。
    深度计数过滤 dragenter/leave 在子元素间的抖动；只认携带文件的拖拽，页内元素拖拽不受影响 */
@@ -1463,7 +1450,7 @@ function onDrop(event: DragEvent): void {
   dragActive.value = false;
   const dropped = Array.from(event.dataTransfer?.files ?? []).map((file) => ({
     name: file.name,
-    size: formatSize(file.size),
+    bytes: file.size,
   }));
   if (!dropped.length) return;
   pendingFiles.value = [...pendingFiles.value, ...dropped];
@@ -1491,9 +1478,9 @@ function closeSend(): void {
   sendOpen.value = false;
   pendingFiles.value = [];
 }
-/** 从本地选择（弹窗 file input）：FileList 格式化后并入待发清单 */
+/** 从本地选择（弹窗 file input）：并入待发清单（尺寸存字节） */
 function appendPick(files: ReadonlyArray<File>): void {
-  pendingFiles.value = [...pendingFiles.value, ...files.map((file) => ({ name: file.name, size: formatSize(file.size) }))];
+  pendingFiles.value = [...pendingFiles.value, ...files.map((file) => ({ name: file.name, bytes: file.size }))];
 }
 /** 提交发送：按「文件 × 已选设备」入队（底栏 popover 与队列弹窗同源出现）→ 自动弹传输队列 */
 function submitFiles(deviceKeys: string[]): void {
@@ -1980,7 +1967,7 @@ function onPage(key: SidebarPage): void {
             </Transition>
             <CConfirmDialog />
             <!-- 待发送弹窗：拖拽落盘 / 传输队列弹窗「发送文件」打开；取消即清空，提交按「文件 × 已选设备」入队 -->
-            <SendDialog
+            <SendPendingDialog
               :open="sendOpen"
               :files="pendingFiles"
               @update:open="closeSend"

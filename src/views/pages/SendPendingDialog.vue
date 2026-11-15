@@ -4,15 +4,16 @@ import { useI18n } from 'vue-i18n';
 import CCheckbox from '../../components/cs/CCheckbox.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import { PAIRED_DEVICES, osIcon } from './devicesData';
+import { formatSize } from './xferStore';
 
-/* 待发送弹窗（design.md §3 定案）：拖拽进窗 / 队列页「新建发送」统一入口。
-   大屏左右分栏——左：拖入的文件清单（可逐个移除）；右：设备多选（checkbox 行，
-   默认全选在线设备，离线行禁用）。提交按「文件 × 已选设备」各生成一条队列项。
+/* 待发送弹窗（design.md §3 定案）：拖拽进窗 / 传输队列弹窗「发送文件」统一入口。
+   大屏左右分栏——左：设备多选（checkbox 行，只列在线设备，默认全选）；
+   右：待发文件清单（可逐个移除）。提交按「文件 × 已选设备」各生成一条队列项。
    待发文件由父级持有：取消/遮罩关闭一律清空，避免下次打开带着旧清单。 */
 
 const props = defineProps<{
   open: boolean;
-  files: ReadonlyArray<{ name: string; size: string }>;
+  files: ReadonlyArray<{ name: string; bytes: number }>;
 }>();
 
 const emit = defineEmits<{
@@ -25,8 +26,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-/** 可作为接收方的已配对设备（本机不出现，与设备页/底栏口径一致） */
-const targets = PAIRED_DEVICES.filter((device) => !device.current);
+/** 可作为接收方的在线设备（本机不出现、离线设备收不到，直接不列） */
+const targets = PAIRED_DEVICES.filter((device) => !device.current && device.online);
 
 /** 多选副本：打开时以「全部在线设备」播种，确定才随 submit 交给父级 */
 const selected = ref<string[]>([]);
@@ -35,12 +36,11 @@ const pickEl = ref<HTMLInputElement | null>(null);
 watch(
   () => props.open,
   (open) => {
-    if (open) selected.value = targets.filter((device) => device.online).map((device) => device.key);
+    if (open) selected.value = targets.map((device) => device.key);
   },
 );
 
-function toggle(key: string, online: boolean): void {
-  if (!online) return;
+function toggle(key: string): void {
   selected.value = selected.value.includes(key) ? selected.value.filter((k) => k !== key) : [...selected.value, key];
 }
 
@@ -65,18 +65,17 @@ function onPick(event: Event): void {
               v-for="device in targets"
               :key="device.key"
               class="pg-send-dev"
-              :class="{ 'is-on': selected.includes(device.key), 'is-off': !device.online }"
+              :class="{ 'is-on': selected.includes(device.key) }"
               :aria-checked="selected.includes(device.key)"
               data-ripple
               role="checkbox"
-              :aria-disabled="!device.online"
               tabindex="0"
-              @click="toggle(device.key, device.online)"
-              @keydown.enter.prevent="toggle(device.key, device.online)"
-              @keydown.space.prevent="toggle(device.key, device.online)"
+              @click="toggle(device.key)"
+              @keydown.enter.prevent="toggle(device.key)"
+              @keydown.space.prevent="toggle(device.key)"
             >
               <span class="pg-send-mark" aria-hidden="true">
-                <CCheckbox :model-value="selected.includes(device.key)" :disabled="!device.online" />
+                <CCheckbox :model-value="selected.includes(device.key)" />
               </span>
               <span class="app-ico pg-send-ico" aria-hidden="true">
                 <svg class="icon"><use :href="osIcon(device.os)" /></svg>
@@ -85,7 +84,6 @@ function onPick(event: Event): void {
                 <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                 <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
               </span>
-              <span v-if="!device.online" class="chip chip--static">{{ t('pages.devices.offline') }}</span>
             </div>
           </div>
         </section>
@@ -103,7 +101,7 @@ function onPick(event: Event): void {
               </span>
               <span class="pg-send-main">
                 <b>{{ file.name }}</b>
-                <span class="muted">{{ file.size }}</span>
+                <span class="muted">{{ formatSize(file.bytes) }}</span>
               </span>
               <button
                 class="icon-btn icon-btn--sm"
@@ -238,15 +236,6 @@ function onPick(event: Event): void {
 .pg-send-dev.is-on .pg-send-main b,
 .pg-send-dev.is-on .pg-send-main .muted {
   color: var(--brand-soft-ink);
-}
-.pg-send-dev.is-off {
-  color: var(--faint);
-  cursor: default;
-  background: transparent;
-}
-.pg-send-dev.is-off .pg-send-main b,
-.pg-send-dev.is-off .pg-send-main .muted {
-  color: var(--faint);
 }
 /* checkbox 只作视觉：指针事件让给行，避免 input 与行双触发 */
 .pg-send-mark {

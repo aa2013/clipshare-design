@@ -340,6 +340,10 @@ textarea.input { resize: vertical; min-height: 96px; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 var(--sp-2); font-size: var(--fs-100); color: var(--muted);
 }
+/* 中段百分比绝对居中：左右文案（已传/总大小、速度）再长也不挤占位置 */
+.xfer-bar .m > span:nth-child(2) {
+  position: absolute; left: 50%; transform: translateX(-50%);
+}
 .xfer-bar .m.top {
   color: var(--on-brand);
   clip-path: inset(0 calc(100% - var(--p)) 0 0);
