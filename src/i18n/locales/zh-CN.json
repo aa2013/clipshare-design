@@ -814,7 +814,63 @@
     },
     "settings": {
       "title": "设置",
-      "desc": "同步、外观、快捷键与账号"
+      "desc": "同步、外观、快捷键与账号",
+      "search": "搜索设置",
+      "searchEmpty": "没有匹配的设置项",
+      "back": "返回",
+      "view": "查看",
+      "adv": "高级选项",
+      "nav": {
+        "general": "通用",
+        "sync": "同步",
+        "privacy": "隐私与安全",
+        "hotkey": "快捷键",
+        "appearance": "外观",
+        "about": "关于"
+      },
+      "item": {
+        "autostart": { "title": "开机自启", "desc": "开机后自动运行 ClipShare" },
+        "minimize": { "title": "关闭时最小化", "desc": "关闭窗口后驻留系统托盘" },
+        "lang": { "title": "语言", "desc": "界面显示语言" },
+        "notify": { "title": "通知", "desc": "接收文件与同步提醒" },
+        "syncClip": { "title": "剪贴板同步", "desc": "自动同步复制内容到已配对设备" },
+        "syncRate": { "title": "同步频率", "desc": "内容变更后的同步间隔" },
+        "syncMetered": { "title": "移动网络同步", "desc": "使用流量时继续同步剪贴板" },
+        "conflict": { "title": "冲突策略", "desc": "多端同时修改时的取舍" },
+        "skipEmpty": { "title": "忽略空文本", "desc": "剪贴板无文本内容时不触发同步" },
+        "retention": { "title": "剪贴板历史保留", "desc": "超过保留期自动清除本地历史" },
+        "sensitive": { "title": "敏感内容保护", "desc": "识别含密码的剪贴板并跳过同步" },
+        "wipe": { "title": "清除全部历史", "desc": "立即删除本机剪贴板历史" },
+        "hkPanel": { "title": "打开主面板", "desc": "全局呼出主窗口", "value": "Ctrl+Shift+V" },
+        "hkPlain": { "title": "粘贴为纯文本", "desc": "去除格式后粘贴", "value": "Ctrl+Shift+T" },
+        "theme": { "title": "主题", "desc": "界面明暗外观" },
+        "winFace": { "title": "窗口外观", "desc": "侧栏底材与窗体样式" },
+        "version": { "title": "当前版本", "desc": "ClipShare Desktop" },
+        "update": { "title": "检查更新", "desc": "获取最新版本" },
+        "license": { "title": "开源许可", "desc": "第三方组件许可信息" }
+      },
+      "act": {
+        "check": "检查",
+        "wipe": "清除"
+      },
+      "opt": {
+        "rate": { "realtime": "实时", "r10": "10 秒", "r30": "30 秒", "manual": "手动" },
+        "conflict": { "latest": "最新优先", "merge": "手动合并" },
+        "winface": { "glass": "毛玻璃", "clear": "通透", "solid": "实色" },
+        "retention": { "d7": "7 天", "d30": "30 天", "d90": "90 天", "forever": "永久" },
+        "theme": { "light": "亮色", "dark": "暗色" }
+      },
+      "retention": {
+        "title": "剪贴板历史保留",
+        "desc": "超过保留期的历史将在后台自动清除。"
+      },
+      "licenses": {
+        "title": "开源许可"
+      },
+      "toast": {
+        "upToDate": "已是最新版本",
+        "cleared": "剪贴板历史已清除"
+      }
     },
     "time": {
       "min3": "3 分钟前",

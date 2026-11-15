@@ -814,7 +814,63 @@
     },
     "settings": {
       "title": "Settings",
-      "desc": "Sync, appearance, shortcuts and account"
+      "desc": "Sync, appearance, shortcuts and account",
+      "search": "Search settings",
+      "searchEmpty": "No matching settings",
+      "back": "Back",
+      "view": "View",
+      "adv": "Advanced options",
+      "nav": {
+        "general": "General",
+        "sync": "Sync",
+        "privacy": "Privacy & Security",
+        "hotkey": "Shortcuts",
+        "appearance": "Appearance",
+        "about": "About"
+      },
+      "item": {
+        "autostart": { "title": "Launch at startup", "desc": "Run ClipShare automatically at login" },
+        "minimize": { "title": "Minimize on close", "desc": "Keep running in the system tray after closing" },
+        "lang": { "title": "Language", "desc": "Interface display language" },
+        "notify": { "title": "Notifications", "desc": "File transfer and sync alerts" },
+        "syncClip": { "title": "Clipboard sync", "desc": "Sync copied content to paired devices" },
+        "syncRate": { "title": "Sync interval", "desc": "Delay after clipboard changes" },
+        "syncMetered": { "title": "Sync on metered network", "desc": "Keep syncing on cellular data" },
+        "conflict": { "title": "Conflict policy", "desc": "How to resolve simultaneous edits" },
+        "skipEmpty": { "title": "Skip empty text", "desc": "Don't trigger sync for non-text clipboard" },
+        "retention": { "title": "Clipboard history retention", "desc": "Auto-clear local history after the period" },
+        "sensitive": { "title": "Sensitive content guard", "desc": "Detect password-like clipboard and skip sync" },
+        "wipe": { "title": "Clear all history", "desc": "Delete local clipboard history now" },
+        "hkPanel": { "title": "Open main panel", "desc": "Summon the main window globally", "value": "Ctrl+Shift+V" },
+        "hkPlain": { "title": "Paste as plain text", "desc": "Paste without formatting", "value": "Ctrl+Shift+T" },
+        "theme": { "title": "Theme", "desc": "Light or dark appearance" },
+        "winFace": { "title": "Window appearance", "desc": "Sidebar material and window style" },
+        "version": { "title": "Version", "desc": "ClipShare Desktop" },
+        "update": { "title": "Check for updates", "desc": "Get the latest version" },
+        "license": { "title": "Open-source licenses", "desc": "Third-party component licenses" }
+      },
+      "act": {
+        "check": "Check",
+        "wipe": "Clear"
+      },
+      "opt": {
+        "rate": { "realtime": "Realtime", "r10": "10s", "r30": "30s", "manual": "Manual" },
+        "conflict": { "latest": "Newest first", "merge": "Merge manually" },
+        "winface": { "glass": "Frosted glass", "clear": "Clear", "solid": "Solid" },
+        "retention": { "d7": "7 days", "d30": "30 days", "d90": "90 days", "forever": "Forever" },
+        "theme": { "light": "Light", "dark": "Dark" }
+      },
+      "retention": {
+        "title": "Clipboard history retention",
+        "desc": "History older than the retention period is cleared automatically in the background."
+      },
+      "licenses": {
+        "title": "Open-source licenses"
+      },
+      "toast": {
+        "upToDate": "You're up to date",
+        "cleared": "Clipboard history cleared"
+      }
     },
     "time": {
       "min3": "3 min ago",

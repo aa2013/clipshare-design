@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { LOCALES, setLocale } from '../i18n';
 import CHistoryCard, { type HistoryCardItem } from '../components/cs/CHistoryCard.vue';
 import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
@@ -24,12 +25,13 @@ import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoI
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
+import { useTheme } from '../composables/useTheme';
 import { useContextMenu, type MenuEntry, type MenuContext } from '../composables/useContextMenu';
 
 /* 页面原型入口：以真实 1000×600 客户端窗口承载各业务页面。
    侧栏底部三个入口与快捷栏都能切页，主区按 page 换内容——
-   「历史」先做了一版真实交互（搜索/筛选/卡片/右键菜单），其余页面留占位待填。 */
-const { t } = useI18n();
+   历史 / 设备 / 规则 / 设置 均为真实交互原型。 */
+const { t, locale } = useI18n();
 const { toast } = useToast();
 const { ask } = useConfirmDialog();
 const { copy } = useClipboard();
@@ -1216,6 +1218,197 @@ onBeforeUnmount(() => {
   if (cycleTimer !== null) clearInterval(cycleTimer);
   clearDiscoverTimers();
 });
+
+/* ---------- 设置（design.md §五）：左分类栏 + 右内容；搜索跳转闪烁，二级折叠/钻入 ---------- */
+
+/** 设置分类：导航顺序即展示顺序 */
+type SetCat = 'general' | 'sync' | 'privacy' | 'hotkey' | 'appearance' | 'about';
+
+interface SetRow {
+  id: string;
+  icon: string;
+  cat: SetCat;
+  /** 折叠区内的行：随「高级选项」开合显隐 */
+  fold?: boolean;
+  /** 折叠头本身：非真实设置项，不进搜索结果 */
+  adv?: boolean;
+}
+
+/** 行清单（顺序即展示顺序）；标题/描述/动作文案走 i18n，动作形态在模板按 id 分派 */
+const SET_ROWS: ReadonlyArray<SetRow> = [
+  { id: 'autostart', icon: 'i-bolt', cat: 'general' },
+  { id: 'minimize', icon: 'i-desktop_windows', cat: 'general' },
+  { id: 'lang', icon: 'i-public', cat: 'general' },
+  { id: 'notify', icon: 'i-notifications', cat: 'general' },
+  { id: 'syncClip', icon: 'i-cloud_sync', cat: 'sync' },
+  { id: 'syncRate', icon: 'i-schedule', cat: 'sync' },
+  { id: 'syncMetered', icon: 'i-wifi', cat: 'sync' },
+  { id: 'adv', icon: 'i-tune', cat: 'sync', adv: true },
+  { id: 'conflict', icon: 'i-swap_vert', cat: 'sync', fold: true },
+  { id: 'skipEmpty', icon: 'i-block', cat: 'sync', fold: true },
+  { id: 'retention', icon: 'i-history', cat: 'privacy' },
+  { id: 'sensitive', icon: 'i-lock', cat: 'privacy' },
+  { id: 'wipe', icon: 'i-delete', cat: 'privacy' },
+  { id: 'hkPanel', icon: 'i-open_in_new', cat: 'hotkey' },
+  { id: 'hkPlain', icon: 'i-content_paste', cat: 'hotkey' },
+  { id: 'theme', icon: 'i-dark_mode', cat: 'appearance' },
+  { id: 'winFace', icon: 'i-blur_on', cat: 'appearance' },
+  { id: 'version', icon: 'i-info', cat: 'about' },
+  { id: 'update', icon: 'i-download', cat: 'about' },
+  { id: 'license', icon: 'i-code', cat: 'about' },
+];
+
+const SET_CATS: ReadonlyArray<{ key: SetCat; icon: string }> = [
+  { key: 'general', icon: 'i-tune' },
+  { key: 'sync', icon: 'i-sync' },
+  { key: 'privacy', icon: 'i-shield' },
+  { key: 'hotkey', icon: 'i-key' },
+  { key: 'appearance', icon: 'i-palette' },
+  { key: 'about', icon: 'i-info' },
+];
+
+const rowTitle = (id: string): string => t(`pages.settings.item.${id}.title`);
+const rowDesc = (id: string): string => t(`pages.settings.item.${id}.desc`);
+const catLabel = (cat: SetCat): string => t(`pages.settings.nav.${cat}`);
+
+/** 分类下全部行（折叠行也在列，靠 v-show 显隐，保证同一套行模板复用） */
+function rowsOfCat(cat: SetCat): ReadonlyArray<SetRow> {
+  return SET_ROWS.filter((row) => row.cat === cat);
+}
+
+/** 演示开关：视觉真实、状态不接后端（原型固定演示数据） */
+const setFlags = reactive<Record<string, boolean>>({
+  autostart: true,
+  minimize: false,
+  notify: true,
+  syncClip: true,
+  syncMetered: false,
+  skipEmpty: false,
+  sensitive: true,
+});
+const SWITCH_IDS: ReadonlyArray<string> = ['autostart', 'minimize', 'notify', 'syncClip', 'syncMetered', 'skipEmpty', 'sensitive'];
+/** 值 + chevron 行：点击弹单选选择器 */
+const VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'winFace'];
+
+const setRate = ref('realtime');
+const setConflict = ref('latest');
+const setWinFace = ref('glass');
+const setRetention = ref('d30');
+
+/** 主题：分段控件直接接全局主题单例（真实可用） */
+const { dark, toggle: toggleTheme } = useTheme();
+const themeOpts = computed(() => [t('pages.settings.opt.theme.light'), t('pages.settings.opt.theme.dark')]);
+const themeSeg = computed(() => (dark.value ? 1 : 0));
+function setThemeSeg(idx: number): void {
+  if ((idx === 1) !== dark.value) toggleTheme();
+}
+
+/** 二级面板：历史保留（单选列表）/ 开源许可（静态列表） */
+type SetSubPage = 'retention' | 'licenses' | null;
+const subPage = ref<SetSubPage>(null);
+const RETENTION_KEYS: ReadonlyArray<string> = ['d7', 'd30', 'd90', 'forever'];
+const LICENSES: ReadonlyArray<{ name: string; lic: string }> = [
+  { name: 'Inter', lic: 'OFL' },
+  { name: 'Material Symbols', lic: 'Apache-2.0' },
+  { name: 'simple-icons', lic: 'CC0-1.0' },
+  { name: 'Vue.js', lic: 'MIT' },
+];
+
+/** 切分类 / 进二级：清搜索保证三态互斥 */
+const activeCat = ref<SetCat>('general');
+function pickCat(cat: SetCat): void {
+  activeCat.value = cat;
+  subPage.value = null;
+  setKeyword.value = '';
+}
+
+/** 搜索：匹配标题+描述；右内容切换为结果列表 */
+const setKeyword = ref('');
+const setResults = computed(() => {
+  const kw = setKeyword.value.trim().toLowerCase();
+  if (!kw) return [];
+  return SET_ROWS.filter((row) => !row.adv && `${rowTitle(row.id)} ${rowDesc(row.id)}`.toLowerCase().includes(kw));
+});
+
+/** 跳转定位：切分类 → 滚动居中 → 底色脉冲闪烁两次 */
+const flashId = ref<string | null>(null);
+let flashTimer: number | null = null;
+/** 折叠头开合；跳转到折叠行先展开再闪烁 */
+const advOpen = ref(false);
+function jumpTo(row: SetRow): void {
+  setKeyword.value = '';
+  subPage.value = null;
+  if (row.fold) advOpen.value = true;
+  activeCat.value = row.cat;
+  void nextTick(() => {
+    document.querySelector(`[data-set-row="${row.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    flashId.value = row.id;
+    if (flashTimer !== null) clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(() => {
+      flashId.value = null;
+    }, 1300);
+  });
+}
+onBeforeUnmount(() => {
+  if (flashTimer !== null) clearTimeout(flashTimer);
+});
+
+/** 行值文案：语言用真实 locale，其余为演示值 */
+const langLabel = computed(() => LOCALES.find((l) => l.value === locale.value)?.label ?? '');
+function rowValue(id: string): string {
+  if (id === 'lang') return langLabel.value;
+  if (id === 'syncRate') return t(`pages.settings.opt.rate.${setRate.value}`);
+  if (id === 'conflict') return t(`pages.settings.opt.conflict.${setConflict.value}`);
+  if (id === 'winFace') return t(`pages.settings.opt.winface.${setWinFace.value}`);
+  return '';
+}
+
+/** 值行弹单选选择器：本地副本语义，确定才提交 */
+const langOpen = ref(false);
+const rateOpen = ref(false);
+const conflictOpen = ref(false);
+const faceOpen = ref(false);
+function openPicker(id: string): void {
+  if (id === 'lang') langOpen.value = true;
+  else if (id === 'syncRate') rateOpen.value = true;
+  else if (id === 'conflict') conflictOpen.value = true;
+  else if (id === 'winFace') faceOpen.value = true;
+}
+const langOptions: ReadonlyArray<PickerOption> = LOCALES.map((l) => ({ key: l.value, label: l.label }));
+const rateOptions = computed<PickerOption[]>(() => ['realtime', 'r10', 'r30', 'manual'].map((key) => ({ key, label: t(`pages.settings.opt.rate.${key}`) })));
+const conflictOptions = computed<PickerOption[]>(() => ['latest', 'merge'].map((key) => ({ key, label: t(`pages.settings.opt.conflict.${key}`) })));
+const winFaceOptions = computed<PickerOption[]>(() => ['glass', 'clear', 'solid'].map((key) => ({ key, label: t(`pages.settings.opt.winface.${key}`) })));
+function commitLang(keys: string[]): void {
+  const key = keys[0];
+  if (key === 'zh-CN' || key === 'en-US') setLocale(key);
+}
+function commitRate(keys: string[]): void {
+  if (keys[0]) setRate.value = keys[0];
+}
+function commitConflict(keys: string[]): void {
+  if (keys[0]) setConflict.value = keys[0];
+}
+function commitFace(keys: string[]): void {
+  if (keys[0]) setWinFace.value = keys[0];
+}
+
+/** 演示动作反馈：toast 即真实交互终点 */
+function checkUpdate(): void {
+  toast(t('pages.settings.toast.upToDate'), 'ok');
+}
+function wipeHistory(): void {
+  toast(t('pages.settings.toast.cleared'), 'ok');
+}
+
+/** 设置入口：侧栏「设置」不切页、不驻留高亮（动作而非目的地），浮出整体弹窗 */
+const settingsOpen = ref(false);
+function onPage(key: SidebarPage): void {
+  if (key === 'settings') {
+    settingsOpen.value = true;
+    return;
+  }
+  page.value = key;
+}
 </script>
 
 <template>
@@ -1228,7 +1421,7 @@ onBeforeUnmount(() => {
 
       <!-- 窗口按原生 1000×600 呈现，不缩放，文字与间距可直接判读 -->
       <section class="sb-stage">
-        <DesktopSidebar v-model:page="page" @filter="quickFilter = $event as 'all' | 'work' | 'link' | 'fav'">
+        <DesktopSidebar :page="page" @update:page="onPage" @filter="quickFilter = $event as 'all' | 'work' | 'link' | 'fav'">
           <template #page="{ page: current }">
             <!-- 历史：第一张真实页面（搜索 + 类别筛选 + 数据卡片 + 右键菜单） -->
             <template v-if="current === 'history'">
@@ -1661,17 +1854,6 @@ onBeforeUnmount(() => {
               </div>
             </template>
 
-            <!-- 其余页面：占位，后续逐个填充 -->
-            <template v-else>
-              <div class="pg-head">
-                <h4>{{ t(PAGE_META[current].titleKey) }}</h4>
-                <p class="muted">{{ t(PAGE_META[current].descKey) }}</p>
-              </div>
-              <div class="pg-placeholder">
-                <svg class="icon" aria-hidden="true"><use href="#i-description" /></svg>
-                <span>{{ t('pages.placeholder') }}</span>
-              </div>
-            </template>
           </template>
 
           <!-- 确认弹窗与高级筛选：经 #overlays 转发进窗体，.overlay 以 .window 为定位容器，遮罩只罩住客户端窗口 -->
@@ -2098,6 +2280,218 @@ onBeforeUnmount(() => {
             @commit="commitRuleTags"
             @update:open="ruleTagOpen = false"
           />
+          <!-- 设置：语言（真实切换 locale，选项为各语言的本地名，不译） -->
+          <CPickerDialog
+            :open="langOpen"
+            :title="t('pages.settings.item.lang.title')"
+            :options="langOptions"
+            :selected="[locale]"
+            :multiple="false"
+            @commit="commitLang"
+            @update:open="langOpen = false"
+          />
+          <!-- 设置：同步频率 / 冲突策略 / 窗口外观（演示值，单选） -->
+          <CPickerDialog
+            :open="rateOpen"
+            :title="t('pages.settings.item.syncRate.title')"
+            :options="rateOptions"
+            :selected="[setRate]"
+            :multiple="false"
+            @commit="commitRate"
+            @update:open="rateOpen = false"
+          />
+          <CPickerDialog
+            :open="conflictOpen"
+            :title="t('pages.settings.item.conflict.title')"
+            :options="conflictOptions"
+            :selected="[setConflict]"
+            :multiple="false"
+            @commit="commitConflict"
+            @update:open="conflictOpen = false"
+          />
+          <CPickerDialog
+            :open="faceOpen"
+            :title="t('pages.settings.item.winFace.title')"
+            :options="winFaceOptions"
+            :selected="[setWinFace]"
+            :multiple="false"
+            @commit="commitFace"
+            @update:open="faceOpen = false"
+          />
+          <!-- 设置（design.md §五）：整体为大尺寸居中弹窗——侧栏保持软件级导航，避免双导航层割裂 -->
+          <COverlay :open="settingsOpen" variant="dialog" @update:open="settingsOpen = false">
+            <div class="dialog dialog--set" role="dialog" aria-modal="true" :aria-label="t('pages.settings.title')">
+              <div class="pg-set-head">
+                <div class="pg-set-headtext">
+                  <h3>{{ t('pages.settings.title') }}</h3>
+                  <p class="muted">{{ t('pages.settings.desc') }}</p>
+                </div>
+                <button
+                  class="pg-set-close"
+                  type="button"
+                  :title="t('common.close')"
+                  :aria-label="t('common.close')"
+                  @click="settingsOpen = false"
+                >
+                  <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                </button>
+              </div>
+              <div class="pg-set-body">
+                <div class="pg-set-nav">
+                  <label class="pg-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                    <input v-model="setKeyword" type="text" :placeholder="t('pages.settings.search')" autocomplete="off" />
+                    <button
+                      v-if="setKeyword"
+                      class="pg-search-clear"
+                      type="button"
+                      :title="t('pages.history.clearSearch')"
+                      :aria-label="t('pages.history.clearSearch')"
+                      @click.prevent.stop="setKeyword = ''"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+                    </button>
+                  </label>
+                  <button
+                    v-for="cat in SET_CATS"
+                    :key="cat.key"
+                    class="pg-set-navitem"
+                    :class="{ 'is-on': activeCat === cat.key && !setKeyword.trim() }"
+                    type="button"
+                    @click="pickCat(cat.key)"
+                  >
+                    <svg class="icon" aria-hidden="true"><use :href="`#${cat.icon}`" /></svg>
+                    <span>{{ catLabel(cat.key) }}</span>
+                  </button>
+                  <span class="pg-set-ver muted">v2.4.1</span>
+                </div>
+
+                <div class="pg-set-content">
+                  <!-- 二级：剪贴板历史保留（单选列表） -->
+                  <template v-if="subPage === 'retention'">
+                    <div class="pg-set-subhead">
+                      <button
+                        class="pg-set-back"
+                        type="button"
+                        :title="t('pages.settings.back')"
+                        :aria-label="t('pages.settings.back')"
+                        @click="subPage = null"
+                      >
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron_left" /></svg>
+                      </button>
+                      <b>{{ t('pages.settings.retention.title') }}</b>
+                    </div>
+                    <div class="pg-set-card pg-set-card--opt">
+                      <button
+                        v-for="key in RETENTION_KEYS"
+                        :key="key"
+                        class="pg-set-opt"
+                        :class="{ 'is-on': setRetention === key }"
+                        type="button"
+                        @click="setRetention = key"
+                      >
+                        <span>{{ t(`pages.settings.opt.retention.${key}`) }}</span>
+                        <svg v-if="setRetention === key" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+                      </button>
+                    </div>
+                    <p class="muted pg-set-subdesc">{{ t('pages.settings.retention.desc') }}</p>
+                  </template>
+
+                  <!-- 二级：开源许可（静态列表） -->
+                  <template v-else-if="subPage === 'licenses'">
+                    <div class="pg-set-subhead">
+                      <button
+                        class="pg-set-back"
+                        type="button"
+                        :title="t('pages.settings.back')"
+                        :aria-label="t('pages.settings.back')"
+                        @click="subPage = null"
+                      >
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron_left" /></svg>
+                      </button>
+                      <b>{{ t('pages.settings.licenses.title') }}</b>
+                    </div>
+                    <div class="pg-set-card pg-set-card--pad">
+                      <div v-for="lic in LICENSES" :key="lic.name" class="pg-set-lic">
+                        <span>{{ lic.name }}</span>
+                        <span class="pg-set-lic-kind muted">{{ lic.lic }}</span>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- 搜索结果：点击跳转并闪烁定位 -->
+                  <template v-else-if="setKeyword.trim()">
+                    <div v-if="setResults.length" class="pg-set-card">
+                      <button v-for="row in setResults" :key="row.id" class="pg-set-row pg-set-row--link" type="button" @click="jumpTo(row)">
+                        <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                        <span class="pg-set-main">
+                          <span class="pg-set-title">{{ rowTitle(row.id) }}</span>
+                          <span class="pg-set-desc muted">{{ rowDesc(row.id) }}</span>
+                        </span>
+                        <span class="pg-set-cat muted">{{ catLabel(row.cat) }}</span>
+                      </button>
+                    </div>
+                    <div v-else class="pg-set-empty">
+                      <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
+                      <span class="muted">{{ t('pages.settings.searchEmpty') }}</span>
+                    </div>
+                  </template>
+
+                  <!-- 分类内容：组标题 + 行卡片；同步组含「高级选项」折叠 -->
+                  <template v-else>
+                    <div class="pg-set-group">
+                      <span class="pg-set-grouplabel muted">{{ catLabel(activeCat) }}</span>
+                      <div class="pg-set-card">
+                        <template v-for="row in rowsOfCat(activeCat)" :key="row.id">
+                          <button
+                            v-if="row.adv"
+                            class="pg-set-row pg-set-row--fold"
+                            :class="{ 'is-open': advOpen }"
+                            type="button"
+                            :aria-expanded="advOpen"
+                            @click="advOpen = !advOpen"
+                          >
+                            <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                            <span class="pg-set-main"><span class="pg-set-title">{{ t('pages.settings.adv') }}</span></span>
+                            <svg class="pg-set-caret icon" aria-hidden="true"><use href="#i-keyboard_arrow_down" /></svg>
+                          </button>
+                          <div
+                            v-else
+                            v-show="!row.fold || advOpen"
+                            class="pg-set-row"
+                            :class="{ 'is-flash': flashId === row.id, 'is-fold': row.fold }"
+                            :data-set-row="row.id"
+                          >
+                            <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                            <span class="pg-set-main">
+                              <span class="pg-set-title">{{ rowTitle(row.id) }}</span>
+                              <span class="pg-set-desc muted">{{ rowDesc(row.id) }}</span>
+                            </span>
+                            <CSwitch v-if="SWITCH_IDS.includes(row.id)" v-model="setFlags[row.id]" />
+                            <button v-else-if="row.id === 'retention'" class="pg-set-val" type="button" @click="subPage = 'retention'">
+                              <span>{{ t(`pages.settings.opt.retention.${setRetention}`) }}</span>
+                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                            </button>
+                            <button v-else-if="row.id === 'license'" class="pg-set-val" type="button" :title="t('pages.settings.view')" @click="subPage = 'licenses'">
+                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                            </button>
+                            <button v-else-if="VALUE_IDS.includes(row.id)" class="pg-set-val" type="button" @click="openPicker(row.id)">
+                              <span>{{ rowValue(row.id) }}</span>
+                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                            </button>
+                            <CSeg v-else-if="row.id === 'theme'" :model-value="themeSeg" :options="themeOpts" @update:model-value="setThemeSeg" />
+                            <button v-else-if="row.id === 'update'" class="btn btn--sm" type="button" @click="checkUpdate">{{ t('pages.settings.act.check') }}</button>
+                            <button v-else-if="row.id === 'wipe'" class="btn btn--sm tone-danger" type="button" @click="wipeHistory">{{ t('pages.settings.act.wipe') }}</button>
+                            <span v-else-if="row.id === 'version'" class="pg-set-static">v2.4.1</span>
+                            <span v-else-if="row.id.startsWith('hk')" class="pg-set-kbd">{{ t(`pages.settings.item.${row.id}.value`) }}</span>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>              </div>
+            </div>
+          </COverlay>
           </template>
         </DesktopSidebar>
       </section>
@@ -3162,6 +3556,324 @@ onBeforeUnmount(() => {
 .pg-fan-btn.pg-fan-close {
   right: calc(var(--sp-5) + var(--sp-5));
   bottom: calc(var(--sp-4) + var(--sp-5) + 32px);
+}
+
+/* ---------- 设置：大尺寸居中弹窗，内部左分类栏 + 右内容 ---------- */
+/* 双类选择器压过全局 .dialog 的 480px 宽；宽高占窗体大部但不出界 */
+.dialog.dialog--set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: min(880px, calc(100% - var(--sp-6) * 2));
+  height: min(520px, calc(100% - var(--sp-6) * 2));
+}
+.pg-set-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.pg-set-headtext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* 弹窗基座给 h3/p 的默认间距在此收拢 */
+.pg-set-head h3 {
+  margin: 0;
+}
+.pg-set-head p {
+  margin: 0;
+  font-size: var(--fs-100);
+}
+.pg-set-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--r);
+  color: var(--ink-2);
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-set-close:hover {
+  background: var(--state-hover);
+}
+.pg-set-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--sp-4);
+}
+/* 左分类栏：搜索 + 导航 + 底部版本号；整列禁选（与规则列表同理由） */
+.pg-set-nav {
+  flex: none;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  user-select: none;
+}
+/* 搜索框不吃全局 .pg-search 的 flex:1（那会在纵向列表里撑满整列），保持自然高度置顶 */
+.pg-set-nav .pg-search {
+  flex: none;
+  margin-bottom: var(--sp-2);
+}
+.pg-set-navitem {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: none;
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.pg-set-navitem:hover {
+  background: var(--state-hover);
+}
+/* 页面底材不透明：分类选中用实色 brand-soft（同规则卡选中，非侧栏玻璃的 70% 混合） */
+.pg-set-navitem.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+.pg-set-navitem .icon {
+  flex: none;
+}
+.pg-set-ver {
+  margin-top: auto;
+  padding: var(--sp-2) var(--sp-3) 0;
+  font-size: var(--fs-100);
+}
+.pg-set-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.pg-set-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pg-set-grouplabel {
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-100);
+}
+.pg-set-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  padding: var(--sp-2);
+}
+.pg-set-card--opt {
+  gap: var(--sp-1);
+}
+.pg-set-card--pad {
+  padding: var(--sp-2) var(--sp-3);
+}
+/* 设置行：图标 + 标题/描述 + 最右动作；hover 用 state-hover（surface 卡上的行级反馈）；
+   text-align:left 压掉 button 行（折叠头/搜索结果）的 UA 居中 */
+.pg-set-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: var(--sp-2);
+  border-radius: var(--r);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-set-row:hover {
+  background: var(--state-hover);
+}
+/* 折叠区内的行：整体右缩进表达层级 */
+.pg-set-row.is-fold {
+  padding-left: calc(var(--sp-2) + var(--sp-5));
+}
+.pg-set-row--fold:hover,
+.pg-set-row--link:hover {
+  background: var(--state-hover);
+}
+.pg-set-row--link {
+  width: 100%;
+  text-align: left;
+}
+.pg-set-ico {
+  flex: none;
+  color: var(--ink-2);
+}
+.pg-set-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: var(--lh-snug);
+}
+.pg-set-title {
+  font-size: var(--fs-200);
+  color: var(--ink);
+}
+.pg-set-desc {
+  font-size: var(--fs-100);
+}
+.pg-set-cat {
+  flex: none;
+  font-size: var(--fs-100);
+}
+/* 折叠头箭头：合拢朝右、展开朝下（同 CFold 语言） */
+.pg-set-caret {
+  flex: none;
+  color: var(--muted);
+  transform: rotate(-90deg);
+  transition: transform var(--dur-micro-lg) var(--ease);
+}
+.pg-set-row--fold.is-open .pg-set-caret {
+  transform: rotate(0deg);
+}
+/* 值 + chevron 动作 */
+.pg-set-val {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: none;
+  min-height: 30px;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  border-radius: var(--r);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-set-val:hover {
+  background: var(--state-hover);
+}
+.pg-set-val .icon {
+  color: var(--muted);
+}
+/* 静态值与快捷键值（mono 小底块） */
+.pg-set-static {
+  flex: none;
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+}
+.pg-set-kbd {
+  flex: none;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-100);
+  color: var(--ink-2);
+}
+/* 搜索空态 */
+.pg-set-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  color: var(--faint);
+}
+.pg-set-empty .icon {
+  width: 28px;
+  height: 28px;
+}
+/* 二级面板：返回行 + 内容 */
+.pg-set-subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-bottom: var(--sp-3);
+  font-size: var(--fs-300);
+  font-weight: var(--fw-semibold);
+}
+.pg-set-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--r);
+  color: var(--ink-2);
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-set-back:hover {
+  background: var(--state-hover);
+}
+.pg-set-subdesc {
+  margin: 0;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-100);
+}
+/* 二级单选行（历史保留） */
+.pg-set-opt {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r);
+  font-size: var(--fs-200);
+  color: var(--ink);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.pg-set-opt:hover {
+  background: var(--state-hover);
+}
+.pg-set-opt.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+/* 静态许可行（开源许可） */
+.pg-set-lic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-200);
+}
+.pg-set-lic-kind {
+  font-family: var(--font-mono);
+  font-size: var(--fs-100);
+}
+/* 搜索跳转定位：底色脉冲两次（无边框约束下用背景色强调） */
+@keyframes pg-set-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  25%,
+  75% {
+    background-color: color-mix(in srgb, var(--brand-soft) 55%, transparent);
+  }
+  50% {
+    background-color: transparent;
+  }
+}
+.pg-set-row.is-flash {
+  animation: pg-set-flash 600ms var(--ease) 2;
 }
 </style>
 
