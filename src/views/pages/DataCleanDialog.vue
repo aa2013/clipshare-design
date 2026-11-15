@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import COverlay from '../../components/cs/COverlay.vue';
 import CPickerDialog, { type PickerGroup } from '../../components/cs/CPickerDialog.vue';
@@ -14,8 +14,8 @@ import { HISTORY_ITEMS, TAG_OPTIONS, type HistoryKind } from './historyData';
 import { SOURCE_GROUPS } from './sourceData';
 
 /* 数据清理弹窗（design.md §5 定案）：设置 → 隐私与安全 → 数据清理，独立弹窗叠在设置之上。
-   双栏：左 = 手动清理过滤器（任一维度不选 = 不限，计数真实对 HISTORY_ITEMS，
-   确认后 emit clean 由父级移除历史卡片）；右 = 设备记录清理（危险动作）+ 自动清理配置。
+   布局对齐设置弹窗：左侧分类导航（手动清理 / 设备记录清理 / 自动清理）+ 右侧内容区。
+   手动清理过滤器任一维度不选 = 不限，计数真实对 HISTORY_ITEMS，确认后 emit clean 由父级移除历史卡片。
    日期双模式互斥：范围（Web 契约两端齐全才生效）/ 保留最近 N 天（清理 N 天前）。 */
 
 const props = withDefaults(defineProps<{ open: boolean; removedIds?: ReadonlyArray<number> }>(), {
@@ -26,6 +26,19 @@ const emit = defineEmits<{ clean: [ids: number[]]; 'update:open': [value: boolea
 const { t } = useI18n();
 const { ask } = useConfirmDialog();
 const { toast } = useToast();
+
+/* 分类导航（设置弹窗同构）：三块内容独立成页；切分类复位内容区滚动 */
+type CleanCat = 'manual' | 'records' | 'auto';
+const CLEAN_CATS: ReadonlyArray<{ key: CleanCat; icon: string; labelKey: string }> = [
+  { key: 'manual', icon: 'i-filter_alt', labelKey: 'pages.clean.manual' },
+  { key: 'records', icon: 'i-devices', labelKey: 'pages.clean.records' },
+  { key: 'auto', icon: 'i-timer', labelKey: 'pages.clean.auto' },
+];
+const activeCat = ref<CleanCat>('manual');
+const contentEl = ref<HTMLElement | null>(null);
+watch(activeCat, () => {
+  if (contentEl.value) contentEl.value.scrollTop = 0;
+});
 
 /* ---------- 过滤器草稿：打开保留上次状态（对应真实端「保存过滤器配置可复用」） ---------- */
 
@@ -320,11 +333,26 @@ function commitSrcs(keys: string[]): void {
         </button>
       </div>
 
-      <div class="pg-clean-body">
-        <!-- 左栏：手动清理过滤器 -->
-        <section class="pg-clean-col">
-          <span class="pg-clean-label muted">{{ t('pages.clean.manual') }}</span>
-          <div class="pg-clean-card">
+      <div class="pg-clean-layout">
+        <nav class="pg-clean-nav">
+          <button
+            v-for="cat in CLEAN_CATS"
+            :key="cat.key"
+            class="pg-clean-navitem"
+            :class="{ 'is-on': activeCat === cat.key }"
+            type="button"
+            @click="activeCat = cat.key"
+          >
+            <svg class="icon" aria-hidden="true"><use :href="`#${cat.icon}`" /></svg>
+            <span>{{ t(cat.labelKey) }}</span>
+          </button>
+        </nav>
+
+        <div ref="contentEl" class="pg-clean-content">
+          <span class="pg-clean-label muted">{{ t(`pages.clean.${activeCat}`) }}</span>
+
+          <!-- 手动清理：过滤器 -->
+          <div v-if="activeCat === 'manual'" class="pg-clean-card">
             <p class="pg-clean-tip muted">{{ t('pages.clean.filterTip') }}</p>
             <div class="pg-clean-row">
               <span class="pg-clean-rowlabel muted">{{ t('pages.f.tags') }}</span>
@@ -427,12 +455,9 @@ function commitSrcs(keys: string[]): void {
               <button class="btn tone-danger" type="button" @click="runClean">{{ t('pages.clean.cleanData') }}</button>
             </div>
           </div>
-        </section>
 
-        <!-- 右栏：设备记录清理（危险）+ 自动清理 -->
-        <section class="pg-clean-col">
-          <span class="pg-clean-label muted">{{ t('pages.clean.records') }}</span>
-          <div class="pg-clean-card">
+          <!-- 设备记录清理：危险动作（针对过滤器选中的设备） -->
+          <div v-else-if="activeCat === 'records'" class="pg-clean-card">
             <div class="pg-clean-optrow">
               <span class="pg-clean-main">
                 <b>{{ t('pages.clean.syncRecords') }}</b>
@@ -450,8 +475,8 @@ function commitSrcs(keys: string[]): void {
             <p class="pg-clean-cascade muted">{{ t('pages.clean.cascade') }}</p>
           </div>
 
-          <span class="pg-clean-label muted">{{ t('pages.clean.auto') }}</span>
-          <div class="pg-clean-card">
+          <!-- 自动清理：定时批量清理 -->
+          <div v-else class="pg-clean-card">
             <div class="pg-clean-optrow">
               <span class="pg-clean-main">
                 <b>{{ t('pages.clean.autoOn') }}</b>
@@ -494,12 +519,12 @@ function commitSrcs(keys: string[]): void {
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-schedule" /></svg>
                 {{ t('pages.clean.nextExec', { time: fmtTime(nextExec) }) }}
               </p>
-              <div class="pg-clean-actions">
+              <div class="pg-clean-actions pg-clean-actions--end">
                 <button class="btn" type="button" @click="saveAuto">{{ t('pages.clean.saveAuto') }}</button>
               </div>
             </template>
           </div>
-        </section>
+        </div>
       </div>
     </div>
   </COverlay>
@@ -531,12 +556,12 @@ function commitSrcs(keys: string[]): void {
 </template>
 
 <style scoped>
-/* 面板尺寸对齐设置弹窗（880×520），不出窗体 */
+/* 面板 720×520：导航+内容布局下 880 偏空；高度对齐设置弹窗家族 */
 .dialog--clean {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  width: min(880px, calc(100% - var(--sp-6) * 2));
+  width: min(720px, calc(100% - var(--sp-6) * 2));
   height: min(520px, calc(100% - var(--sp-6) * 2));
 }
 
@@ -573,23 +598,53 @@ function commitSrcs(keys: string[]): void {
   background: var(--state-hover);
 }
 
-/* 双栏主体：左过滤器，右危险动作 + 自动清理；溢出时各栏独立滚动，不滚整个 body
-   （面板固定 880×520 随原生窗口呈现，与设置/传输队列弹窗同族，不做视口断点） */
-.pg-clean-body {
+/* 左导航 + 右内容（设置弹窗同构）：导航固定，内容区独立滚动 */
+.pg-clean-layout {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-5);
-  overflow: hidden;
+  display: flex;
+  gap: var(--sp-4);
 }
-.pg-clean-col {
+.pg-clean-nav {
+  flex: none;
+  width: 200px;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+  user-select: none;
+}
+.pg-clean-navitem {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: none;
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+.pg-clean-navitem:hover {
+  background: var(--state-hover);
+}
+/* 弹窗面板非玻璃实底：分类选中用实色 brand-soft（同设置弹窗取值） */
+.pg-clean-navitem.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+.pg-clean-navitem .icon {
+  flex: none;
+}
+.pg-clean-content {
+  flex: 1;
   min-width: 0;
-  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
 }
 .pg-clean-label {
   flex: none;
@@ -613,7 +668,7 @@ function commitSrcs(keys: string[]): void {
 }
 .pg-clean-rowlabel {
   flex: none;
-  width: 64px;
+  width: 80px;
   padding-top: 7px;
   font-size: var(--fs-100);
 }
@@ -707,6 +762,9 @@ function commitSrcs(keys: string[]): void {
   justify-content: space-between;
   gap: var(--sp-2);
   padding: var(--sp-1) var(--sp-1) 0;
+}
+.pg-clean-actions--end {
+  justify-content: flex-end;
 }
 
 /* 自动清理附加行 */
