@@ -48,13 +48,7 @@ const POP_MAX_HEIGHT = 280;
 const POP_MIN_WIDTH = 120;
 /** 内衬兜底值：元素尚未渲染时按 .menu / .menu-item 的样式声明取值，渲染后一律实测 */
 const POP_CHROME_X = 12;
-const OPT_ITEM_PADDING_X = 16;
-/** 选项图标与文字之间的间距：.menu-item 的 12px 列间距 */
-const OPT_GAP = 12;
-/** 选中勾选标占用：12px 列间距 + 16px 图标，二者都在文字之外，需整列计入面板宽 */
-const OPT_CHECK_SLOT = OPT_GAP + 16;
-/** 勾选标距面板右缘的呼吸留白，避免图标贴边 */
-const OPT_CHECK_INSET = 4;
+const OPT_ITEM_PADDING_X = 24;
 
 const { t } = useI18n();
 const { push, remove } = useOverlayStack();
@@ -118,12 +112,11 @@ function initialActive(): number {
 }
 
 /**
- * 面板宽度 = max(最小宽 120px, 触发器宽度, 最长选项文字宽度 + 面板内衬 + 勾选标占用)。
+ * 面板宽度 = max(最小宽 120px, 触发器宽度, 最长选项文字宽度 + 面板内衬)。
  *
  * 内衬从真实元素量取，不靠常量估算：外层 .menu 的左右内边距 + 选项行 .menu-item 的左右内边距。
- * 两层内边距都要算进去，少算任一层勾选标就会压到面板边缘，看起来「宽度不够」。
- * 文字宽度只量文字节点本身（不含任何图标）；勾选标是文字之外的额外占用，
- * 按当前是否有选中项补一列。
+ * 左侧内边距同时容纳选中竖条，选中与否不改变行宽，面板不会随选项切换跳动。
+ * 文字宽度只量文字节点本身（不含任何图标）。
  * clamp 为 true 时再夹取到右缘（window 内绝对定位的面板只能向右伸展）；
  * teleport 面板传 false 取期望宽度，由调用方平移 left 让面板整体留在视口内，
  * 否则窄屏下面板会被压到几十像素宽，选项挤压变形。
@@ -135,8 +128,7 @@ function popWidth(triggerRect: DOMRect, right: number, left: number, clamp = tru
   const labelWidth = pop
     ? Math.max(0, ...Array.from(pop.querySelectorAll<HTMLElement>('.cselect-opt-label')).map((el) => el.scrollWidth))
     : 0;
-  const hasCheck = props.modelValue != null && props.options.some((option) => option.value === props.modelValue);
-  const contentWidth = labelWidth + paddingX + (hasCheck ? OPT_CHECK_SLOT + OPT_CHECK_INSET : 0);
+  const contentWidth = labelWidth + paddingX;
   const width = Math.max(contentWidth, triggerRect.width, POP_MIN_WIDTH);
   if (!clamp) return width;
   const availableRight = right - EDGE - Math.max(triggerRect.left, left + EDGE);
@@ -432,7 +424,7 @@ onBeforeUnmount(() => {
             <div
               v-for="(option, index) in options"
               :key="option.value"
-              class="menu-item cselect-opt"
+              class="menu-item menu-item--selectable cselect-opt"
               :class="{ 'is-active': index === active, 'is-on': option.value === modelValue, 'is-disabled': option.disabled }"
               role="option"
               :aria-selected="option.value === modelValue"
@@ -442,9 +434,6 @@ onBeforeUnmount(() => {
             >
               <svg v-if="option.icon" class="icon" aria-hidden="true"><use :href="`#i-${option.icon}`" /></svg>
               <span class="cselect-opt-label">{{ option.label }}</span>
-              <svg v-if="option.value === modelValue" class="icon icon-sm cselect-check" aria-hidden="true">
-                <use href="#i-check" />
-              </svg>
             </div>
           </template>
         </div>

@@ -99,8 +99,8 @@ function pickKind(close: () => void, value: KindValue): void {
             <div
               v-for="option in KIND_OPTIONS"
               :key="option.value"
-              class="menu-item"
-              :class="{ 'is-checked': kind === option.value }"
+              class="menu-item menu-item--selectable"
+              :class="{ 'is-on': kind === option.value }"
               role="menuitemradio"
               :aria-checked="kind === option.value"
               tabindex="0"
@@ -109,7 +109,6 @@ function pickKind(close: () => void, value: KindValue): void {
             >
               <svg class="icon" aria-hidden="true"><use :href="`#i-${option.icon}`" /></svg>
               <span>{{ t(option.labelKey) }}</span>
-              <svg v-if="kind === option.value" class="icon popover-check" aria-hidden="true"><use href="#i-check" /></svg>
             </div>
           </template>
         </CPopover>
@@ -135,10 +134,5 @@ function pickKind(close: () => void, value: KindValue): void {
   font-size: var(--fs-100);
   color: var(--muted);
   min-width: 56px;
-}
-/* 选中项只加勾选标记，不叠选中底色，避免与 hover 灰底打架 */
-.popover-check {
-  margin-left: auto;
-  color: var(--brand);
 }
 </style>

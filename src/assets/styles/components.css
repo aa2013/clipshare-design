@@ -371,6 +371,17 @@ textarea.input { resize: vertical; min-height: 96px; }
 .menu-item:hover { background: var(--state-hover); }
 .menu-item.danger, .menu-item.danger .icon { color: var(--danger); }
 .menu-item.danger:hover { background: var(--danger-soft); }
+/* 可选菜单行（下拉选项 / Popover 单选列表共用）：左侧统一预留 16px 竖条槽，
+   选中时槽内出现 3×16 圆角品牌竖条（WinUI 选择指示器）；不描边、不挂右端勾选标，
+   切换选中时正文不位移 */
+.menu-item--selectable { padding-left: var(--sp-4); }
+.menu-item--selectable.is-on { color: var(--brand); font-weight: var(--fw-medium); }
+.menu-item--selectable.is-on .icon { color: var(--brand); }
+.menu-item--selectable.is-on::before {
+  content: ''; position: absolute; left: var(--sp-1); top: 50%;
+  width: 3px; height: 16px; border-radius: var(--r-full);
+  background: var(--brand-fill); transform: translateY(-50%);
+}
 .menu-sep { height: 1px; margin: 4px var(--sp-2); background: var(--line); }
 
 /* ============ 滑块（单值 · CSlider.vue） ============
@@ -489,8 +500,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cselect-arrow.is-open { transform: rotate(180deg); }
 
 /* 面板：绝对定位于触发器下方（翻转与夹取由 JS 量测后给 top/bottom/width）。
-   宽度口径由 JS 决定：max(120px, 触发器宽度, 最长文案 + 面板内衬 + 勾选标占用)，
-   再夹取到窗口右缘；选项行始终铺满面板宽度，超长文案才在内部省略。 */
+   宽度口径由 JS 决定：max(120px, 触发器宽度, 最长文案 + 面板内衬)，再夹取到窗口右缘；
+   选中竖条落在选项行的左侧内边距里，不额外占宽。 */
 .cselect-pop {
   position: absolute; min-width: 0;
   display: flex; flex-direction: column; gap: 2px;
@@ -502,16 +513,13 @@ textarea.input { resize: vertical; min-height: 96px; }
   /* design.md 第 8 条：组件默认无边框——浮层靠底色、模糊与阴影分层，不描边 */
   border: none;
 }
-/* 行内：图标 / 文字 / 勾选标三段，文字不压缩，勾选标贴右端 */
+/* 行内：图标 / 文字；竖条槽与选中态由 .menu-item--selectable 统一提供 */
 .cselect-opt { width: 100%; flex: none; }
 .cselect-opt-label { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 键盘高亮与鼠标 hover 同一视觉；已选项用品牌字色 + 末尾勾选标 */
+/* 键盘高亮与鼠标 hover 同一视觉 */
 .cselect-opt.is-active { background: var(--state-hover); }
-.cselect-opt.is-on { color: var(--brand); font-weight: var(--fw-medium); }
-.cselect-opt.is-on .icon { color: var(--brand); }
 .cselect-opt.is-disabled { color: var(--faint); cursor: default; }
 .cselect-opt.is-disabled:hover { background: transparent; }
-.cselect-opt .cselect-check { margin-left: auto; flex: none; }
 /* 空态：没有选项时面板宽度只跟随提示文案，不撑到触发器或窗口宽度 */
 .cselect-pop.is-empty { width: fit-content; }
 .cselect-empty { padding: var(--sp-2) var(--sp-2); font-size: var(--fs-200); color: var(--muted); white-space: nowrap; }
