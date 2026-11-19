@@ -39,7 +39,7 @@ const { t } = useI18n();
         </CListRow>
       </div>
       <!-- 色块行：与列表行并排，对比「图标槽 + 双行内容」与「色样 + 单行标签」两种密度 -->
-      <div class="panel">
+      <div class="panel swatch-panel">
         <CSwatchRow
           :label="t('component.rows.swatchAll')"
           color="var(--brand-fill)"
@@ -96,6 +96,13 @@ const { t } = useI18n();
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+}
+/* 色块行比列表行矮：上下加一档内边距、行间留 2px，避免选中底贴住面板边缘 */
+.swatch-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--sp-3);
 }
 /* 色块行尾部锁标：随选中态换色，颜色语义留在调用方 */
 .swatch-lock {
