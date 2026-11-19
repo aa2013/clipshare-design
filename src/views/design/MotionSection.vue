@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 05 动效与交互：微交互/转场可操作演示 + 动效令牌总表 */
@@ -27,7 +28,7 @@ const TABLE: Array<{ token: string; value: string; use: string }> = [
 <template>
   <DsSection id="motion" no="05" :title="t('ds.sec.motion')" :note="t('ds.note.motion')">
     <div class="motion-grid">
-      <div class="card motion-card">
+      <CCard class="motion-card">
         <div class="motion-head"><b>{{ t('ds.motion.micro') }}</b><code>150ms / 200ms</code></div>
         <div class="demo-row">
           <button class="btn" type="button">{{ t('component.buttons.primary') }}</button>
@@ -44,16 +45,16 @@ const TABLE: Array<{ token: string; value: string; use: string }> = [
           <span class="pair-item">chip <b>200ms + pop</b></span>
           <span class="pair-item">toast <b>200ms</b></span>
         </div>
-      </div>
-      <div class="card motion-card">
+      </CCard>
+      <CCard class="motion-card">
         <div class="motion-head"><b>{{ t('ds.motion.transition') }}</b><code>250–350ms</code></div>
         <button class="btn" type="button" @click="paneOpen = !paneOpen">{{ t('ds.motion.trigger') }}</button>
         <div class="demo-track" :class="{ 'is-open': paneOpen }">
           <div class="demo-pane">{{ t('ds.motion.pane') }}</div>
         </div>
-      </div>
+      </CCard>
     </div>
-    <div class="card card--mt">
+    <CCard class="card-gap">
       <div class="table-scroll">
         <table class="motion-table">
         <thead>
@@ -68,7 +69,7 @@ const TABLE: Array<{ token: string; value: string; use: string }> = [
         </tbody>
         </table>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>
 

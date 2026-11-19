@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import COverlay from '../../components/cs/COverlay.vue';
+import CCard from '../../components/cs/CCard.vue';
 import CPickerDialog, { type PickerGroup } from '../../components/cs/CPickerDialog.vue';
 import CSeg from '../../components/cs/CSeg.vue';
 import CSwitch from '../../components/cs/CSwitch.vue';
@@ -352,7 +353,7 @@ function commitSrcs(keys: string[]): void {
           <span class="pg-clean-label muted">{{ t(`pages.clean.${activeCat}`) }}</span>
 
           <!-- 手动清理：过滤器 -->
-          <div v-if="activeCat === 'manual'" class="pg-clean-card">
+          <CCard v-if="activeCat === 'manual'" class="pg-clean-card">
             <p class="pg-clean-tip muted">{{ t('pages.clean.filterTip') }}</p>
             <div class="pg-clean-row">
               <span class="pg-clean-rowlabel muted">{{ t('pages.f.tags') }}</span>
@@ -454,10 +455,10 @@ function commitSrcs(keys: string[]): void {
               <button class="btn tone-plain" type="button" @click="saveFilter">{{ t('pages.clean.saveFilter') }}</button>
               <button class="btn tone-danger" type="button" @click="runClean">{{ t('pages.clean.cleanData') }}</button>
             </div>
-          </div>
+          </CCard>
 
           <!-- 设备记录清理：危险动作（针对过滤器选中的设备） -->
-          <div v-else-if="activeCat === 'records'" class="pg-clean-card">
+          <CCard v-else-if="activeCat === 'records'" class="pg-clean-card">
             <div class="pg-clean-optrow">
               <span class="pg-clean-main">
                 <b>{{ t('pages.clean.syncRecords') }}</b>
@@ -473,10 +474,10 @@ function commitSrcs(keys: string[]): void {
               <button class="btn btn--sm tone-danger" type="button" @click="cleanRecords('op')">{{ t('pages.clean.cleanBtn') }}</button>
             </div>
             <p class="pg-clean-cascade muted">{{ t('pages.clean.cascade') }}</p>
-          </div>
+          </CCard>
 
           <!-- 自动清理：定时批量清理 -->
-          <div v-else class="pg-clean-card">
+          <CCard v-else class="pg-clean-card">
             <div class="pg-clean-optrow">
               <span class="pg-clean-main">
                 <b>{{ t('pages.clean.autoOn') }}</b>
@@ -523,7 +524,7 @@ function commitSrcs(keys: string[]): void {
                 <button class="btn" type="button" @click="saveAuto">{{ t('pages.clean.saveAuto') }}</button>
               </div>
             </template>
-          </div>
+          </CCard>
         </div>
       </div>
     </div>
@@ -655,9 +656,6 @@ function commitSrcs(keys: string[]): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  padding: var(--sp-3);
 }
 
 /* 维度行：左侧定宽标签 + 右侧值；chips 可换行 */

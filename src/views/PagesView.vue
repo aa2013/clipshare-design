@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { LOCALES, setLocale } from '../i18n';
+import CCard from '../components/cs/CCard.vue';
 import CHistoryCard, { type HistoryCardItem } from '../components/cs/CHistoryCard.vue';
 import CConfirmDialog from '../components/cs/CConfirmDialog.vue';
 import CContextMenu from '../components/cs/CContextMenu.vue';
@@ -1670,14 +1671,15 @@ function onPage(key: SidebarPage): void {
                     </div>
                   </div>
                   <div class="pg-dev-grid" role="list">
-                    <article
+                    <CCard
                       v-for="device in visibleDevices"
                       :key="device.key"
+                      as="article"
                       class="pg-dev-card"
                       :class="{ 'is-off': !device.online }"
                       role="listitem"
                       tabindex="0"
-                      data-ripple
+                      ripple
                       :data-context="deviceMenuKey(device)"
                       :data-key="device.key"
                       @click="detailKey = device.key"
@@ -1701,8 +1703,8 @@ function onPage(key: SidebarPage): void {
                         <svg class="icon" aria-hidden="true"><use :href="protoMeta(device).icon" /></svg>
                         <span class="pg-dev-proto-txt">{{ protoMeta(device).label }}</span>
                       </span>
-                    </article>
-                    <p v-if="!visibleDevices.length" class="pg-dev-none">{{ t('pages.devices.filterEmpty') }}</p>
+                    </CCard>
+                    <CCard as="p" v-if="!visibleDevices.length" class="pg-dev-none">{{ t('pages.devices.filterEmpty') }}</CCard>
                   </div>
                 </section>
 
@@ -1746,7 +1748,7 @@ function onPage(key: SidebarPage): void {
                   </div>
                   <!-- 空态：平台图标五系统轮换 + 名称/平台骨架占位；与卡片同网格，列宽对齐 -->
                   <div v-if="discover !== 'found'" class="pg-dev-grid">
-                    <div class="pg-dev-scan" aria-hidden="true">
+                    <CCard class="pg-dev-scan" aria-hidden="true">
                       <span class="app-ico pg-dev-ico pg-dev-cycle">
                         <svg :key="cycleIndex" class="icon"><use :href="osIcon(OS_CYCLE[cycleIndex])" /></svg>
                       </span>
@@ -1754,18 +1756,19 @@ function onPage(key: SidebarPage): void {
                         <CSkeleton width="128px" height="14px" />
                         <CSkeleton width="72px" height="12px" />
                       </span>
-                    </div>
+                    </CCard>
                   </div>
                   <div v-else class="pg-dev-grid" role="list">
                     <!-- 发现卡整体点击即配对，无独立按钮；配对中置灰并切副行文案 -->
-                    <article
+                    <CCard
                       v-for="device in found"
                       :key="device.key"
+                      as="article"
                       class="pg-dev-card pg-dev-card--found"
                       :class="{ 'is-pairing': pairingKeys.includes(device.key) }"
                       role="listitem"
                       tabindex="0"
-                      data-ripple
+                      ripple
                       @click="pairDevice(device)"
                       @keydown.enter.prevent="pairDevice(device)"
                     >
@@ -1776,7 +1779,7 @@ function onPage(key: SidebarPage): void {
                         <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                         <span class="muted">{{ pairingKeys.includes(device.key) ? t('pages.devices.pairing') : t(`pages.devices.os.${device.os}`) }}</span>
                       </span>
-                    </article>
+                    </CCard>
                   </div>
                 </section>
               </div>
@@ -1807,9 +1810,10 @@ function onPage(key: SidebarPage): void {
                       </button>
                     </label>
                     <div class="pg-rules-cards">
-                      <article
+                      <CCard
                         v-for="rule in visibleRules"
                         :key="rule.id"
+                        as="article"
                         class="pg-rule-card"
                         :class="{ 'is-on': rule.id === detailRuleId, 'is-dragging': rule.id === dragId }"
                         :data-rule="rule.id"
@@ -1833,7 +1837,7 @@ function onPage(key: SidebarPage): void {
                         <span class="pg-rule-grip" :title="t('pages.rules.dragSort')" @pointerdown="onRuleDragStart($event, rule.id)">
                           <svg class="icon" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
                         </span>
-                      </article>
+                      </CCard>
                       <div v-if="!visibleRules.length" class="pg-rules-empty">
                         <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
                         <span>{{ t('pages.rules.empty') }}</span>
@@ -1919,7 +1923,7 @@ function onPage(key: SidebarPage): void {
                       <div class="pg-r-field">
                         <label>{{ t('pages.rules.runParams') }}</label>
                         <input v-model="runParams" class="input input--mono" type="text" :placeholder="t('pages.rules.runParamsPh')" autocomplete="off" />
-                        <div class="pg-r-result">
+                        <CCard class="pg-r-result">
                           <template v-if="runResult">
                             <div class="pg-r-line">
                               <span class="pg-r-line-label">{{ t('pages.rules.resStatus') }}:</span>
@@ -1943,7 +1947,7 @@ function onPage(key: SidebarPage): void {
                             </div>
                           </template>
                           <p v-else class="pg-r-result-empty muted">{{ t('pages.rules.runEmpty') }}</p>
-                        </div>
+                        </CCard>
                       </div>
                     </div>
                     <button class="fab" type="button" :title="t('pages.rules.run')" :aria-label="t('pages.rules.run')" @click="runRule">
@@ -2466,7 +2470,7 @@ function onPage(key: SidebarPage): void {
                       </button>
                       <b>{{ t('pages.settings.retention.title') }}</b>
                     </div>
-                    <div class="pg-set-card pg-set-card--opt">
+                    <CCard class="pg-set-card" padding="none">
                       <button
                         v-for="key in RETENTION_KEYS"
                         :key="key"
@@ -2478,7 +2482,7 @@ function onPage(key: SidebarPage): void {
                         <span>{{ t(`pages.settings.opt.retention.${key}`) }}</span>
                         <svg v-if="setRetention === key" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
                       </button>
-                    </div>
+                    </CCard>
                     <p class="muted pg-set-subdesc">{{ t('pages.settings.retention.desc') }}</p>
                   </template>
 
@@ -2496,17 +2500,17 @@ function onPage(key: SidebarPage): void {
                       </button>
                       <b>{{ t('pages.settings.licenses.title') }}</b>
                     </div>
-                    <div class="pg-set-card pg-set-card--pad">
+                    <CCard class="pg-set-card" padding="sm">
                       <div v-for="lic in LICENSES" :key="lic.name" class="pg-set-lic">
                         <span>{{ lic.name }}</span>
                         <span class="pg-set-lic-kind muted">{{ lic.lic }}</span>
                       </div>
-                    </div>
+                    </CCard>
                   </template>
 
                   <!-- 搜索结果：点击跳转并闪烁定位 -->
                   <template v-else-if="setKeyword.trim()">
-                    <div v-if="setResults.length" class="pg-set-card">
+                    <CCard v-if="setResults.length" class="pg-set-card" padding="none">
                       <button v-for="row in setResults" :key="row.id" class="pg-set-row pg-set-row--link" type="button" @click="jumpTo(row)">
                         <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
                         <span class="pg-set-main">
@@ -2515,7 +2519,7 @@ function onPage(key: SidebarPage): void {
                         </span>
                         <span class="pg-set-cat muted">{{ catLabel(row.cat) }}</span>
                       </button>
-                    </div>
+                    </CCard>
                     <div v-else class="pg-set-empty">
                       <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
                       <span class="muted">{{ t('pages.settings.searchEmpty') }}</span>
@@ -2526,7 +2530,7 @@ function onPage(key: SidebarPage): void {
                   <template v-else>
                     <div class="pg-set-group">
                       <span class="pg-set-grouplabel muted">{{ catLabel(activeCat) }}</span>
-                      <div class="pg-set-card">
+                      <CCard class="pg-set-card" padding="none">
                         <template v-for="row in rowsOfCat(activeCat)" :key="row.id">
                           <button
                             v-if="row.adv"
@@ -2573,7 +2577,7 @@ function onPage(key: SidebarPage): void {
                             <span v-else-if="row.id.startsWith('hk')" class="pg-set-kbd">{{ t(`pages.settings.item.${row.id}.value`) }}</span>
                           </div>
                         </template>
-                      </div>
+                      </CCard>
                     </div>
                   </template>
                 </div>              </div>
@@ -2766,7 +2770,7 @@ function onPage(key: SidebarPage): void {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   overflow-y: auto;
   overflow-x: hidden; /* 横滑平移的卡片不撑出横向滚动条 */
   overscroll-behavior: contain;
@@ -2777,7 +2781,7 @@ function onPage(key: SidebarPage): void {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   align-content: start;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 /* 排布切换钮：放在筛选 chips 之后、推到行尾 */
 .pg-layout-btn {
@@ -2912,7 +2916,7 @@ function onPage(key: SidebarPage): void {
 .pg-dev-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 /* 设备卡片：relative + overflow hidden 是水波纹宿主前提；点击开详情抽屉 */
 .pg-dev-card {
@@ -2921,9 +2925,6 @@ function onPage(key: SidebarPage): void {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-3);
-  background: var(--surface);
-  border-radius: var(--r);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease);
 }
@@ -3121,21 +3122,15 @@ function onPage(key: SidebarPage): void {
 .pg-dev-none {
   grid-column: 1 / -1;
   margin: 0;
-  padding: var(--sp-5);
   text-align: center;
   font-size: var(--fs-200);
   color: var(--faint);
-  background: var(--surface);
-  border-radius: var(--r);
 }
 /* 发现空态卡：轮换图标 + 骨架占位（2.3.2） */
 .pg-dev-scan {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-3);
-  background: var(--surface);
-  border-radius: var(--r);
 }
 /* 发现轮换卡：图标无底色、保持离线灰（2026-11-14 用户定案） */
 .pg-dev-cycle {
@@ -3265,7 +3260,7 @@ function onPage(key: SidebarPage): void {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 2px;
@@ -3276,9 +3271,6 @@ function onPage(key: SidebarPage): void {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r);
-  background: var(--surface);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease);
 }
@@ -3440,9 +3432,6 @@ function onPage(key: SidebarPage): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  border-radius: var(--r);
-  background: var(--surface);
-  padding: var(--sp-2) var(--sp-3);
 }
 .pg-r-line {
   display: flex;
@@ -3796,7 +3785,7 @@ function onPage(key: SidebarPage): void {
 .pg-set-group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 .pg-set-grouplabel {
   padding: 0 var(--sp-2);
@@ -3806,15 +3795,6 @@ function onPage(key: SidebarPage): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  padding: var(--sp-2);
-}
-.pg-set-card--opt {
-  gap: var(--sp-1);
-}
-.pg-set-card--pad {
-  padding: var(--sp-2) var(--sp-3);
 }
 /* 设置行：图标 + 标题/描述 + 最右动作；hover 用 state-hover（surface 卡上的行级反馈）；
    text-align:left 压掉 button 行（折叠头/搜索结果）的 UA 居中 */

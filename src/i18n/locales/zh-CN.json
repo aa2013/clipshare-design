@@ -39,6 +39,23 @@
     "toLight": "亮色"
   },
   "component": {
+    "card": {
+      "title": "Card",
+      "desc": "统一 8px 圆角与 12px 内容内边距；同一组件提供实色与毛玻璃两种材质，内建水波纹与单击 / 长按 / 右键事件",
+      "plain": "实色",
+      "glass": "毛玻璃",
+      "sampleDesc": "卡片负责表面、圆角、内边距与水波纹；hover / 选中仍由页面按需组合。",
+      "specRadius": "--r · 8px 圆角",
+      "specPad": "内容卡 12px",
+      "specCompact": "紧凑卡 8px",
+      "specFlush": "分组列表卡 0",
+      "specGap": "卡间距 12px",
+      "interactive": "交互卡",
+      "interactiveHint": "单击、长按 0.5s、右键分别触发事件；水波纹随 pointerdown 扩散",
+      "clicked": "单击",
+      "longPressed": "长按",
+      "rightClicked": "右键"
+    },
     "buttons": {
       "title": "按钮",
       "desc": "三档尺寸（L36 / M32 默认 / S28）· 语义色 tone：brand / plain / danger · 全员文本式圆角，按下有水波纹",
@@ -385,7 +402,7 @@
       "radius": "design.md 规定卡片、菜单、按钮一律 8px；浮层容器（弹窗/抽屉/底部面板）升到 12px，由 --r-overlay 独立承担，窗口外框同档。间距为 4 的倍数——无描边后，内边距就是卡片的呼吸感来源。",
       "shadow": "卡片一律扁平：无阴影、无描边，靠底色差与内边距分隔。阴影只出现在真正悬浮于内容之上的层——右键菜单、toast、弹窗、抽屉，以及窗口容器本身。",
       "motion": "所有交互都有反馈：按钮全站为文本按钮（透明底+语义色文字，圆角 8px），按下统一触发水波纹；微交互 150–200ms、转场 250–350ms，缓动统一 cubic-bezier(.2,.8,.2,1)，回弹只用于选中/勾选。下方演示可直接操作（鼠标/键盘按下都有水波纹），系统开启「减少动态效果」时全部退化为瞬时。",
-      "glass": "毛玻璃用于菜单、toast、导航、悬浮操作条与弹窗面板（面板 85% 半透明渐变 + blur 5px）；抽屉/底部面板是「毛玻璃遮罩 + 实色微渐变面板」，面板本身不再叠加模糊。",
+      "glass": "毛玻璃用于菜单、toast、导航、悬浮操作条与弹窗面板（面板 85% 半透明渐变 + blur 5px）；抽屉/底部面板是「毛玻璃遮罩 + 实色微渐变面板」，面板本身不再叠加模糊。卡片可选用同款毛玻璃材质（40% surface + blur 20px），用于需要透出 mesh 的内容卡。",
       "icons": "Material Symbols（Outlined，本地化 SVG 雪碧图，前缀 i-）承担功能图标；simple_icons 承担来源 App 与平台品牌标（前缀 b-，按品牌色着色，纯黑标在暗色下自动换浅）。",
       "states": "状态是界面语言的一部分：hover / pressed / selected / disabled / focus 各有固定取值。半透明品牌 hover 会随底材自动加深——白卡片与蓝紫弹窗上都不用换色。",
       "themes": "同一组语义 token 的亮暗对照。两列都从 tokens.css 实时读取，不写死色值；页面本身只显示当前主题，这里固定并排展示两套值。",
@@ -506,6 +523,10 @@
     "glass": {
       "title": "重新同步这条记录？",
       "body": "将向 3 台在线设备重新推送此剪贴板内容，已有内容不会被覆盖。",
+      "cardTitle": "卡片也有两档材质",
+      "cardDesc": "卡片默认实色；需要透出 mesh 的内容卡用毛玻璃——与浮层共用模糊和饱和度，但底色更实（40% surface），保证正文可读。",
+      "cardPlain": "实色卡",
+      "cardGlass": "毛玻璃卡",
       "scrimTitle": "遮罩与面板是两层",
       "scrimDesc": "弹窗：遮罩 blur 5px，面板 85% 半透明渐变 + blur 5px；抽屉/底部面板：遮罩 blur 10px，面板实色微渐变。",
       "panelSample": "面板微渐变",

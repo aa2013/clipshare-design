@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CCard from '../components/cs/CCard.vue';
 
 const { t } = useI18n();
 
@@ -18,10 +19,12 @@ const cards = [
       <p>{{ t('home.desc') }}</p>
     </section>
     <section class="home-grid">
-      <RouterLink v-for="c in cards" :key="c.to" class="home-card" :to="c.to">
-        <h2>{{ t(c.titleKey) }}</h2>
-        <p>{{ t(c.descKey) }}</p>
-      </RouterLink>
+      <CCard v-for="c in cards" :key="c.to" class="home-card">
+        <RouterLink class="home-link" :to="c.to">
+          <h2>{{ t(c.titleKey) }}</h2>
+          <p>{{ t(c.descKey) }}</p>
+        </RouterLink>
+      </CCard>
     </section>
   </main>
 </template>
@@ -48,18 +51,20 @@ const cards = [
   margin-top: var(--sp-8);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
 .home-card {
-  display: block;
-  background: var(--surface);
-  border-radius: var(--r);
-  padding: var(--sp-6);
-  text-decoration: none;
   transition: background-color var(--dur-micro) var(--ease);
 }
 .home-card:hover {
   background: var(--brand-softer);
+}
+.home-link {
+  display: block;
+  /* 链接铺满卡片内边距，整卡可点 */
+  margin: calc(var(--sp-3) * -1);
+  padding: var(--sp-3);
+  border-radius: var(--r);
 }
 .home-card h2 {
   font-size: var(--fs-400);

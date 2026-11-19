@@ -27,7 +27,8 @@
 .pv-sec > h3 { font-size: var(--fs-500); font-weight: var(--fw-semibold); margin-bottom: var(--sp-2); }
 .pv-sec > h3 .no { color: var(--brand); margin-right: var(--sp-2); font-variant-numeric: tabular-nums; }
 .pv-note { color: var(--muted); font-size: var(--fs-200); margin-bottom: var(--sp-5); max-width: 70ch; }
-.pv-sec .card + .card, .pv-sec .card--mt { margin-top: var(--sp-4); }
+/* 卡片统一 CCard：同节多卡之间固定 12px，与 App 卡片间距一致 */
+.pv-sec .c-card + .c-card, .pv-sec .card-gap { margin-top: var(--sp-3); }
 
 /* ---- 01 色彩（色样=灰轨道上的填充块，天然区分深浅色） ---- */
 .sw-group { margin-bottom: var(--sp-6); }
@@ -130,7 +131,7 @@ html.theme-dark .sw-chip { background: var(--line-2); }
 .shadow-demo.s-window { box-shadow: var(--shadow-window); }
 
 /* ---- 05 动效 ---- */
-.motion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.motion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 @media (max-width: 720px) { .motion-grid { grid-template-columns: 1fr; } }
 .motion-card { display: flex; flex-direction: column; gap: var(--sp-4); }
 .motion-head { display: flex; align-items: baseline; gap: var(--sp-3); }
@@ -201,6 +202,19 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   font-family: var(--font-mono); font-size: var(--fs-100); color: var(--brand);
   background: var(--brand-softer); border-radius: var(--r-sm); padding: 2px var(--sp-2);
 }
+/* 卡片两档材质：实色 / 毛玻璃；放在同一块 mesh 底上对比透光差异 */
+.glass-card-stage {
+  position: relative; margin-top: var(--sp-4);
+  padding: var(--sp-6);
+  border-radius: var(--r); overflow: hidden;
+  background:
+    radial-gradient(300px 160px at 15% 20%, var(--stage-cyan), transparent 70%),
+    radial-gradient(280px 180px at 70% 80%, var(--stage-violet), transparent 70%),
+    var(--surface-2);
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3);
+}
+@media (max-width: 720px) { .glass-card-stage { grid-template-columns: 1fr; } }
+.glass-card-sample h5 { font-size: var(--fs-300); font-weight: var(--fw-semibold); }
 /* 遮罩 + 面板两层：遮罩负责第一层模糊，弹窗面板半透明渐变自带第二层轻模糊；
    抽屉/底部面板才是实色微渐变（overlay-panel），不叠加 backdrop-filter */
 .scrim-stage {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 10 布局与层级：窗口/导航尺寸、断点与 z-index 都是定值，不随页面缩放 */
@@ -22,7 +23,7 @@ const Z_INDEX = [
 
 <template>
   <DsSection id="layout" no="10" :title="t('ds.sec.layout')" :note="t('ds.note.layout')">
-    <div class="card">
+    <CCard>
       <h4 class="state-title">{{ t('ds.layout.title') }}</h4>
       <p class="state-desc">{{ t('ds.layout.desc') }}</p>
       <div class="layout-windows">
@@ -35,9 +36,9 @@ const Z_INDEX = [
           <small>{{ t('ds.layout.mobile') }}</small>
         </div>
       </div>
-    </div>
+    </CCard>
 
-    <div class="card card--mt">
+    <CCard class="card-gap">
       <div class="layout-cols">
         <div>
           <h4 class="state-title">{{ t('ds.layout.navTitle') }}</h4>
@@ -63,6 +64,6 @@ const Z_INDEX = [
           </div>
         </div>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>

@@ -148,12 +148,13 @@
   --shadow-overlay: 0 8px 20px rgba(16, 24, 36, 0.14), 0 24px 56px rgba(16, 24, 36, 0.18);
   --shadow-window: 0 16px 48px rgba(13, 32, 64, 0.16), 0 2px 8px rgba(13, 32, 64, 0.08);
 
-  /* ---------- 毛玻璃 Glass（仅浮层：弹窗/抽屉/菜单/导航/悬浮操作；
-       三要素=模糊+透明度+细边框，design.md 硬性要求，边框不在此限） ---------- */
+  /* ---------- 毛玻璃 Glass（浮层 + 卡片；均不描边） ---------- */
   --glass-bg: rgba(247, 250, 253, 0.22);
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-blur: 20px;
   --glass-saturate: 1.5;
+  /* 卡片毛玻璃：40% 表面色，比浮层更实，保证正文可读；透出 mesh 光晕但不糊字 */
+  --card-glass-bg: rgba(255, 255, 255, 0.40);
 
   /* ---------- 动效 Motion ---------- */
   /* 微交互 150–200ms */
@@ -265,6 +266,7 @@ html.theme-dark,
   --shadow-window: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
   --glass-bg: rgba(22, 30, 38, 0.22);
   --glass-border: rgba(255, 255, 255, 0.22);
+  --card-glass-bg: rgba(36, 41, 47, 0.40);
   --stage-base: #0B0F16;
   --stage-cyan: rgba(79, 168, 232, 0.16);
   --stage-violet: rgba(139, 127, 240, 0.14);

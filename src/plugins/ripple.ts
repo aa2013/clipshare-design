@@ -1,14 +1,15 @@
 import type { App } from 'vue';
 
-/* 全站水波纹：document 级委托，与静态版 app.js 逐行同义。
-   宿主清单与 app.js RIPPLE_HOSTS 保持一致——新增可点击组件时补进这里即可。
+/* 全站水波纹：document 级委托（与静态版 app.js 同源）。
+   宿主清单在此维护——新增可点击组件时补进这里即可。
    下拉选择（CSelect）的触发器用 .btn、选项行用 .menu-item，两者已在本清单内。
-   侧栏快捷栏条目、折叠标题（CFold）、管理入口、底部入口、改色按钮都是可点击项，一并纳入。 */
+   侧栏快捷栏条目、折叠标题（CFold）、管理入口、底部入口、改色按钮都是可点击项，一并纳入。
+   卡片的水波纹已收进 CCard，由 ripple prop 控制，不再走这里。 */
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .choice, .nav-item, .chip:not(.chip--static), ' +
   '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, ' +
   '.c-fold-head, .sb-d-item, .sb-d-manage, .sb-d-foot-item, .sb-d-swatch-btn, ' +
-  '.history-card, [data-ripple]';
+  '[data-ripple]';
 
 /** 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
 function spawnRipple(host: Element, x: number, y: number): void {

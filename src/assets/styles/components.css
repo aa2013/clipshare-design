@@ -78,10 +78,20 @@
 .chip--static { cursor: default; }          /* 展示态（卡片上的标签） */
 .chip--static:hover { background: var(--surface-2); }
 
-/* ============ 卡片（扁平） ============ */
-.card { background: var(--surface); border-radius: var(--r); padding: var(--sp-5); }
-.card--lg { padding: var(--sp-6); }
-.card--flush { padding: 0; overflow: hidden; }
+/* ============ 卡片（CCard：统一圆角/内边距/材质） ============
+   内容卡 = md（12px，默认）；紧凑行卡 = sm（8px）；分组列表卡 = none（行自管留白）。
+   圆角一律 --r；glass 材质透出 mesh 背景，plain 保持实色。 */
+.c-card { border-radius: var(--r); background: var(--surface); }
+/* 水波纹宿主：相对定位 + 裁剪圆角；只有开启 ripple 的卡片才有指针光标 */
+.c-card--ripple { position: relative; overflow: hidden; cursor: pointer; }
+.c-card--glass {
+  background: var(--card-glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+.c-card--pad-none { padding: 0; }
+.c-card--pad-sm { padding: var(--sp-2); }
+.c-card--pad-md { padding: var(--sp-3); }
 
 /* ============ 输入 ============ */
 .field { display: flex; flex-direction: column; gap: var(--sp-1); }

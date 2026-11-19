@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 08 状态：把 hover / pressed / selected / disabled / focus 的取值摆在一起，
@@ -19,7 +20,7 @@ const ROWS: Array<{ key: string; label: string; use: string; style: Record<strin
 
 <template>
   <DsSection id="states" no="08" :title="t('ds.sec.states')" :note="t('ds.note.states')">
-    <div class="card">
+    <CCard>
       <h4 class="state-title">{{ t('ds.states.title') }}</h4>
       <div class="state-grid">
         <div v-for="row in ROWS" :key="row.key" class="state-cell">
@@ -28,9 +29,9 @@ const ROWS: Array<{ key: string; label: string; use: string; style: Record<strin
           <span class="state-use">{{ t(row.use) }}</span>
         </div>
       </div>
-    </div>
+    </CCard>
 
-    <div class="card card--mt">
+    <CCard class="card-gap">
       <h4 class="state-title">{{ t('ds.states.hoverTitle') }}</h4>
       <p class="state-desc">{{ t('ds.states.hoverDesc') }}</p>
       <div class="state-duo">
@@ -43,9 +44,9 @@ const ROWS: Array<{ key: string; label: string; use: string; style: Record<strin
           <span class="state-btn">{{ t('ds.color.hoverSample') }}</span>
         </div>
       </div>
-    </div>
+    </CCard>
 
-    <div class="card card--mt">
+    <CCard class="card-gap">
       <h4 class="state-title">{{ t('ds.states.btnTitle') }}</h4>
       <p class="state-desc">{{ t('ds.states.btnDesc') }}</p>
       <div class="demo-row">
@@ -53,6 +54,6 @@ const ROWS: Array<{ key: string; label: string; use: string; style: Record<strin
         <button class="btn tone-danger" type="button">{{ t('common.delete') }}</button>
         <button class="btn" type="button" disabled>{{ t('ds.states.disabled') }}</button>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>

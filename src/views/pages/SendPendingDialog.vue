@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CCheckbox from '../../components/cs/CCheckbox.vue';
+import CCard from '../../components/cs/CCard.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import { PAIRED_DEVICES, osIcon } from './devicesData';
 import { formatSize } from './xferStore';
@@ -58,7 +59,7 @@ function onPick(event: Event): void {
     <div class="dialog dialog--send" role="dialog" aria-modal="true" :aria-label="t('pages.files.compose.title')">
       <h3>{{ t('pages.files.compose.title') }}</h3>
       <div class="pg-send">
-        <section class="pg-send-col">
+        <CCard as="section" class="pg-send-col">
           <h5>{{ t('pages.files.compose.device') }}</h5>
           <div class="pg-send-devs">
             <div
@@ -86,9 +87,9 @@ function onPick(event: Event): void {
               </span>
             </div>
           </div>
-        </section>
+        </CCard>
 
-        <section class="pg-send-col">
+        <CCard as="section" class="pg-send-col">
           <h5>{{ t('pages.files.compose.pending', { n: files.length }) }}</h5>
           <p v-if="!files.length" class="pg-send-empty">
             <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>
@@ -114,7 +115,7 @@ function onPick(event: Event): void {
               </button>
             </div>
           </div>
-        </section>
+        </CCard>
       </div>
       <div class="dialog-actions">
         <!-- 从本地选择：辅助动作放动作行中性位（左端），主操作仍在右侧 -->
@@ -163,9 +164,6 @@ function onPick(event: Event): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-2);
-  border-radius: var(--r-lg);
-  background: var(--surface);
 }
 .pg-send-col h5 {
   font-size: var(--fs-300);

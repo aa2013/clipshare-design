@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 03 圆角与间距：五档圆角（含浮层容器别名 --r-overlay）+ 4 的倍数间距标尺 */
@@ -20,7 +21,7 @@ const SPACINGS = [
 
 <template>
   <DsSection id="radius" no="03" :title="t('ds.sec.radius')" :note="t('ds.note.radius')">
-    <div class="card">
+    <CCard>
       <div class="radius-row">
         <div v-for="r in RADII" :key="r.label">
           <div class="radius-demo" :style="{ borderRadius: r.css, width: r.narrow ? '72px' : undefined }">{{ r.label }}</div>
@@ -33,6 +34,6 @@ const SPACINGS = [
           <span>{{ px }}</span>
         </div>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>

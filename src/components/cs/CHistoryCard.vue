@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CCard from './CCard.vue';
 
 /* 历史数据卡片：design.md 1.2 十要素，垂直三段布局——
    顶行「来源 + 标签 ｜ 提取切换 + 复制」；中段内容；底行「未同步 ｜ 设备 · 时间 · 大小」。
@@ -67,8 +68,12 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
 </script>
 
 <template>
-  <article
+  <CCard
+    as="article"
     class="history-card"
+    padding="sm"
+    tone="glass"
+    ripple
     :class="{ 'is-on': active, 'is-selecting': selectable, 'is-selected': selectable && selected }"
     role="button"
     tabindex="0"
@@ -135,7 +140,7 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
       </span>
       <span class="hc-meta-text">{{ item.device }} · {{ item.time }} · {{ item.size }}</span>
     </div>
-  </article>
+  </CCard>
 </template>
 
 <style scoped>
@@ -151,12 +156,6 @@ const toggleTitle = computed(() => (props.raw ? t('pages.card.toExtracted') : t(
   gap: 2px;
   height: 92px;
   box-sizing: border-box;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r);
-  /* 试验：卡片改毛玻璃，透出主区 mesh 底色（与浮层同一份玻璃语言） */
-  background: color-mix(in srgb, var(--surface) 40%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease);
 }

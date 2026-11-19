@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CardSection from './components/CardSection.vue';
 import ButtonsSection from './components/ButtonsSection.vue';
 import ChipsSection from './components/ChipsSection.vue';
 import InputsSection from './components/InputsSection.vue';
@@ -57,6 +58,7 @@ useContextMenu({
       <p class="cp-note">{{ t('componentsPage.note') }}</p>
     </header>
     <div class="cp-stack">
+      <CardSection />
       <ButtonsSection />
       <ChipsSection />
       <InputsSection />
@@ -108,6 +110,6 @@ useContextMenu({
   margin-top: var(--sp-6);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
 </style>

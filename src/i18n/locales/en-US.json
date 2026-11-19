@@ -39,6 +39,23 @@
     "toLight": "Light"
   },
   "component": {
+    "card": {
+      "title": "Card",
+      "desc": "One 8px radius and 12px content inset; solid and frosted-glass materials, plus built-in ripple and click / long-press / right-click events",
+      "plain": "Solid",
+      "glass": "Glass",
+      "sampleDesc": "Cards own the surface, radius, padding and ripple; hover and selection stay composable in the page.",
+      "specRadius": "--r · 8px radius",
+      "specPad": "Content 12px",
+      "specCompact": "Compact 8px",
+      "specFlush": "Group list 0",
+      "specGap": "Card gap 12px",
+      "interactive": "Interactive card",
+      "interactiveHint": "Click, hold for 0.5s, or right-click to fire separate events; the ripple spreads from pointerdown",
+      "clicked": "Clicked",
+      "longPressed": "Long press",
+      "rightClicked": "Right click"
+    },
     "buttons": {
       "title": "Buttons",
       "desc": "Three sizes (L36 / M32 default / S28) · tones: brand / plain / danger · text-style rounded with ripple",
@@ -385,7 +402,7 @@
       "radius": "design.md mandates 8px for cards, menus and buttons; floating containers (dialogs/drawers/bottom sheets) step up to 12px via --r-overlay, matching the window frame. Spacing is multiples of 4 — with no borders, padding is what lets cards breathe.",
       "shadow": "Cards stay flat: no shadow, no border, separated by bg differences and padding. Shadows only appear on layers that truly float above content — context menus, toasts, dialogs, drawers, and the window container itself.",
       "motion": "Every interaction answers back: buttons are text-style site-wide (transparent bg + semantic text color, radius 8) with a unified ripple on press; micro 150–200ms, transitions 250–350ms, easing unified to cubic-bezier(.2,.8,.2,1), spring only for selection. Demos below are live (mouse and keyboard both ripple); with reduced motion everything becomes instant.",
-      "glass": "Frosted glass applies to menus, toasts, navigation, floating action bars and the dialog panel itself (85% translucent gradient + blur 5px). Drawers and sheets use a blurred scrim plus a solid tinted panel; those panels have no backdrop blur.",
+      "glass": "Frosted glass applies to menus, toasts, navigation, floating action bars and the dialog panel itself (85% translucent gradient + blur 5px). Drawers and sheets use a blurred scrim plus a solid tinted panel; those panels have no backdrop blur. Cards can opt into the same glass material (40% surface + blur 20px) when they should reveal the mesh.",
       "icons": "Material Symbols (Outlined, localized SVG sprite, prefix i-) carry functional icons; simple_icons carry source-app and platform brand marks (prefix b-, tinted in brand colors, black marks auto-lighten in dark mode).",
       "states": "States are part of the interface language: hover / pressed / selected / disabled / focus each have fixed values. The translucent brand hover deepens automatically with the surface — no per-surface override needed.",
       "themes": "The same semantic tokens in both themes. Both columns read live from tokens.css; nothing is hard-coded. The page itself follows the current theme, this section pins both side by side.",
@@ -506,6 +523,10 @@
     "glass": {
       "title": "Re-sync this entry?",
       "body": "Pushes this clipboard content to 3 online devices again; existing content will not be overwritten.",
+      "cardTitle": "Cards also come in two materials",
+      "cardDesc": "Cards are solid by default; content cards that should reveal the mesh use frosted glass — the same blur and saturation as overlays, but with a denser 40% surface so body text stays readable.",
+      "cardPlain": "Solid card",
+      "cardGlass": "Glass card",
       "scrimTitle": "Scrim and panel are two layers",
       "scrimDesc": "Dialog: scrim blur 5px plus an 85% translucent gradient panel with blur 5px. Drawer/sheet: scrim blur 10px with a solid tinted gradient panel.",
       "panelSample": "Panel gradient",

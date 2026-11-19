@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 07 图标：从注入的雪碧图读取全量；Material Symbols 可检索，品牌标按品牌色着色 */
@@ -46,7 +47,7 @@ const SIZES = [
 
 <template>
   <DsSection id="icons" no="07" :title="t('ds.sec.icons')" :note="t('ds.note.icons')">
-    <div class="card">
+    <CCard>
       <div class="icon-size-row">
         <div v-for="s in SIZES" :key="s.label" class="icon-size-item">
           <svg class="icon" :style="{ width: `${s.size}px`, height: `${s.size}px` }" aria-hidden="true"><use href="#i-content_copy" /></svg>
@@ -70,6 +71,6 @@ const SIZES = [
           <span class="name">{{ brand.name }}</span>
         </div>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>

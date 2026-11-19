@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CCard from '../../components/cs/CCard.vue';
 import DsSection from './DsSection.vue';
 
 /* 02 字体：七档阶梯样张（中英双行示例为设计夹具，跨语言保持） */
@@ -54,7 +55,7 @@ const LINE_HEIGHTS = [
 
 <template>
   <DsSection id="type" no="02" :title="t('ds.sec.type')" :note="t('ds.note.type')">
-    <div class="card">
+    <CCard>
       <div v-for="row in ROWS" :key="row.token" class="type-row">
         <div class="type-token"><b>{{ row.token }}</b>{{ row.varName }}</div>
         <div>
@@ -88,6 +89,6 @@ const LINE_HEIGHTS = [
           </div>
         </div>
       </div>
-    </div>
+    </CCard>
   </DsSection>
 </template>
