@@ -617,6 +617,19 @@ textarea.input { resize: vertical; min-height: 96px; }
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+/* 选择器弹窗（CPickerDialog）：收窄面板，标题/搜索/按钮固定，仅选项区滚动——与快捷栏标签弹窗同构 */
+.dialog.picker-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100% - var(--sp-10)));
+  max-height: min(460px, calc(100% - var(--sp-10)));
+  padding: var(--sp-5);
+}
+.picker-dialog h3,
+.picker-dialog .dialog-actions {
+  flex: none;
+}
+
 /* 抽屉：右侧 400px 毛玻璃面板，四周 8px 内缩，从右滑入；可展开至 80%（.drawer.is-wide） */
 .overlay--drawer { z-index: var(--z-drawer); }
 .drawer {

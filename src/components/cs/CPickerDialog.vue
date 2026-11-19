@@ -114,7 +114,7 @@ function close(): void {
 </script>
 
 <template>
-  <CDialog :open="open" :title="title" @update:open="close">
+  <CDialog :open="open" :title="title" panel-class="picker-dialog" @update:open="close">
     <template #body>
       <div class="picker-sheet">
         <input v-if="searchable" v-model="search" class="input picker-search" type="text" :placeholder="t('common.search')" />
@@ -177,16 +177,22 @@ function close(): void {
 </template>
 
 <style scoped>
-/* 面板底与粘性组头同色，避免滚动时透视 */
+/* 内容区占满标题与按钮之间的剩余高度，只有选项列表内部滚动 */
 .picker-sheet {
-  background: var(--surface);
-  border-radius: var(--r);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: var(--sp-2);
 }
 .picker-scroll {
-  max-height: 320px;
+  flex: 1;
+  min-height: 0;
+  padding-right: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* 分组头吸顶：实色取面板 surface，滚动时内容不会从标题下透出 */
 .picker-scroll :deep(.c-fold-head) {
   position: sticky;
   top: 0;
@@ -201,14 +207,15 @@ function close(): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: 0 var(--sp-2) var(--sp-2);
+  padding: 0 0 var(--sp-2);
 }
 .picker-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-1);
-  max-height: 320px;
-  padding: 0 var(--sp-2);
+  gap: 2px;
+  min-height: 0;
+  padding-right: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -220,8 +227,8 @@ function close(): void {
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  min-height: 36px;
-  padding: var(--sp-1) var(--sp-2);
+  min-height: 32px;
+  padding: 0 var(--sp-2);
   border: none;
   border-radius: var(--r);
   background: transparent;
