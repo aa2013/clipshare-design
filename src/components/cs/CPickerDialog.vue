@@ -192,16 +192,15 @@ function close(): void {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* 分组头吸顶：实色取面板 surface，滚动时内容不会从标题下透出 */
+/* 分组头吸顶：底色取弹窗面板材质并模糊滚动内容，避免亮色下出现突兀的白条 */
 .picker-scroll :deep(.c-fold-head) {
   position: sticky;
   top: 0;
   z-index: 1;
   border-radius: 0;
-  background: var(--surface);
-}
-.picker-scroll :deep(.c-fold-head:hover) {
-  background: var(--surface-2);
+  background: var(--dialog-panel-from);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
 }
 .picker-scroll :deep(.c-fold-inner) {
   display: flex;
