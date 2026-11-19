@@ -32,7 +32,7 @@ const Z_INDEX = [
           <small>{{ t('ds.layout.desktop') }}</small>
         </div>
         <div class="layout-win layout-win--mobile">
-          <b>470 × 800</b>
+          <b>384 × 679</b>
           <small>{{ t('ds.layout.mobile') }}</small>
         </div>
       </div>

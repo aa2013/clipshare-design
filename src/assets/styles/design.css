@@ -302,7 +302,7 @@ html.theme-dark .sw-chip { background: var(--line-2); }
   font-family: var(--font-mono); font-size: var(--fs-100);
 }
 .layout-win--desktop { width: 200px; height: 120px; }
-.layout-win--mobile { width: 94px; height: 160px; }
+.layout-win--mobile { width: 90px; height: 159px; }
 .layout-win b { font-size: var(--fs-200); color: var(--ink); }
 .layout-win small { color: var(--muted); font-family: var(--font-ui); font-size: var(--fs-100); }
 .layout-list { display: flex; flex-direction: column; gap: var(--sp-2); }

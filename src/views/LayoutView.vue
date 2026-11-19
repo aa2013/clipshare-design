@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CSeg from '../components/cs/CSeg.vue';
+import { useScreenMode } from '../composables/useScreenMode';
 import DesktopSidebar from './layout/DesktopSidebar.vue';
+import MobileShell from './layout/MobileShell.vue';
 
 /* 桌面端侧栏原型页：以真实 1000×600 客户端窗口呈现侧栏结构，
-   导航、弹窗、toast 都在窗内真实可交互。 */
+   导航、弹窗、toast 都在窗内真实可交互。
+   大屏/小屏页签：进入页面按视口宽度初始化（<720 视为小屏）；现有内容均为大屏形态。 */
 const { t } = useI18n();
+const screen = useScreenMode();
 </script>
 
 <template>
@@ -15,9 +20,20 @@ const { t } = useI18n();
       <p class="sb-note">{{ t('sidebar.page.note') }}</p>
     </header>
 
-    <!-- 窗口按原生 1000×600 呈现，不缩放，文字与间距可直接判读 -->
+    <!-- 大屏/小屏页签：小屏壳为 470×800 空态，待后续独立布局填充 -->
+    <nav class="sb-mode" :aria-label="t('screenMode.label')">
+      <CSeg
+        tabs
+        :options="[t('screenMode.large'), t('screenMode.small')]"
+        :model-value="screen === 'small' ? 1 : 0"
+        @update:model-value="screen = $event ? 'small' : 'large'"
+      />
+    </nav>
+
+    <!-- 窗口按原生尺寸呈现，不缩放，文字与间距可直接判读 -->
     <section class="sb-stage">
-      <DesktopSidebar />
+      <DesktopSidebar v-if="screen === 'large'" />
+      <MobileShell v-else />
     </section>
   </main>
 </template>

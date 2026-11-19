@@ -6,19 +6,21 @@ import { useWindowBackdrop } from '../../composables/useWindowBackdrop';
 import { useGlass } from '../../composables/useGlass';
 import type { SidebarSync } from './sidebarData';
 
-/* 桌面端窗口壳：标题栏（窗口点 / 应用标识 / 同步状态 / 背景切换 / 尾部动作）+ 空主体 + 浮层槽 + toast 宿主。
-   内容区已整体移除，主体只留结构占位，等待后续按页面填充。
+/* 客户端窗口壳：标题栏（窗口点 / 应用标识 / 同步状态 / 外观动作组）+ 主体 + 浮层槽 + toast 宿主。
+   容器规格二选一：desktop 1000×600（默认）或 mobile 470×800（design.md 定案，小屏壳用）。
    背景切换只作用于本窗口内容区，网页舞台背景不受影响。 */
 const props = withDefaults(
   defineProps<{
     /** toast 宿主槽位标识，同页唯一 */
     hostId: string;
-    /** 标题栏同步状态汇总 */
-    sync: SidebarSync;
+    /** 标题栏同步状态汇总；小屏壳等无同步语义的用法可省略 */
+    sync?: SidebarSync;
     /** 窗口根节点附加类：用于调整标题栏或窗口级样式 */
     winClass?: string;
+    /** true = 小屏容器 470×800 */
+    mobile?: boolean;
   }>(),
-  { winClass: '' },
+  { sync: () => ({ done: 0, pending: 0, percent: 0 }), winClass: '', mobile: false },
 );
 
 const { t } = useI18n();
@@ -37,7 +39,7 @@ const syncText = computed(() =>
 <template>
   <!-- 整个窗口共用一张 mesh 底：标题栏、侧栏、主区都在同一层光晕之上，
        半透明的侧栏与标题栏才能透出同一份渐变 -->
-  <div class="window window--desktop sb-window mesh-bg" :class="winClass">
+  <div class="window sb-window mesh-bg" :class="[mobile ? 'window--mobile' : 'window--desktop', winClass]">
     <header class="win-bar">
       <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="win-brand"><span class="win-logo"></span><b>ClipShare</b></div>

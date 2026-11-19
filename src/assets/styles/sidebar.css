@@ -33,6 +33,16 @@
   color: var(--muted);
   font-size: var(--fs-200);
 }
+/* 大屏/小屏页签：页面级容器形态切换，置于标题区与舞台之间；
+   放在舞台外避免随 1000px 宽的舞台横向滚出视口；
+   flex 收缩让 .tabs 页签组按内容宽呈现，不拉通整行 */
+.sb-mode {
+  display: flex;
+  margin-top: var(--sp-6);
+}
+.sb-mode + .sb-stage {
+  margin-top: var(--sp-4);
+}
 
 /* 舞台：窗口按 1000×600 原生尺寸呈现（不缩放，保证文字与间距可判读） */
 .sb-stage {

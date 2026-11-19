@@ -22,6 +22,7 @@ import CRingProgress from '../components/cs/CRingProgress.vue';
 import CPickerDialog, { type PickerGroup, type PickerOption } from '../components/cs/CPickerDialog.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
+import MobileShell from './layout/MobileShell.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
@@ -33,6 +34,7 @@ import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
 import { useToast } from '../composables/useToast';
 import { useTheme } from '../composables/useTheme';
+import { useScreenMode } from '../composables/useScreenMode';
 import { useContextMenu, type MenuEntry, type MenuContext } from '../composables/useContextMenu';
 
 /* 页面原型入口：以真实 1000×600 客户端窗口承载各业务页面。
@@ -44,6 +46,9 @@ const { ask } = useConfirmDialog();
 const { copy } = useClipboard();
 
 const page = ref<SidebarPage>('history');
+
+/* 大屏/小屏页签：进入页面按视口宽度初始化（<720 视为小屏）；现有页面均为大屏形态 */
+const screen = useScreenMode();
 
 /** 快捷栏选中的标签键：作为主过滤器（全部 = 不过滤），由侧栏 filter 事件抛出 */
 const quickFilter = ref<string>('all');
@@ -1512,9 +1517,20 @@ function onPage(key: SidebarPage): void {
       <p class="sb-note">{{ t('pagesPage.note') }}</p>
     </header>
 
-      <!-- 窗口按原生 1000×600 呈现，不缩放，文字与间距可直接判读 -->
+      <!-- 大屏/小屏页签：小屏壳为 470×800 空态，待后续独立布局填充 -->
+      <nav class="sb-mode" :aria-label="t('screenMode.label')">
+        <CSeg
+          tabs
+          :options="[t('screenMode.large'), t('screenMode.small')]"
+          :model-value="screen === 'small' ? 1 : 0"
+          @update:model-value="screen = $event ? 'small' : 'large'"
+        />
+      </nav>
+
+      <!-- 窗口按原生尺寸呈现，不缩放，文字与间距可直接判读 -->
       <section class="sb-stage">
         <DesktopSidebar
+          v-if="screen === 'large'"
           :page="page"
           @update:page="onPage"
           @filter="quickFilter = $event"
@@ -2575,6 +2591,7 @@ function onPage(key: SidebarPage): void {
           <CConfirmDialog />
           </template>
         </DesktopSidebar>
+        <MobileShell v-else />
       </section>
 
       <!-- 右键菜单宿主 + 页级 toast：菜单为 fixed 定位（已按窗体夹取避让），toast 为页级槽 -->
