@@ -208,7 +208,7 @@ function close(): void {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: 0 0 var(--sp-2);
+  padding: var(--sp-1) 0 2px;
 }
 .picker-list {
   display: flex;
