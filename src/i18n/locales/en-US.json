@@ -203,6 +203,22 @@
       "end": "Align end",
       "pick": "Current category: {label}"
     },
+    "colorPicker": {
+      "title": "Color swatch picker",
+      "desc": "A swatch trigger opens preset colors plus a custom picker; selection emits immediately and closes on outside click, Esc or scroll; the panel aligns to the trigger start or end",
+      "inline": "Inline trigger",
+      "alignEnd": "Near right edge",
+      "tagName": "Work",
+      "trigger": "Tag color",
+      "custom": "Custom",
+      "current": "Current: {name}",
+      "toneBrand": "Brand",
+      "toneInfo": "Blue",
+      "toneSuccess": "Green",
+      "toneWarning": "Yellow",
+      "toneDanger": "Red",
+      "note": "Both triggers share one selected value: changing either updates the other immediately; a custom color takes precedence over presets."
+    },
     "toast": {
       "title": "Toast",
       "desc": "Frosted pill floating above content, auto-dismisses in 2.6s; success / error / warning / info share one form, and the host's position prop sets the anchor (bottom by default / top)",

@@ -1094,10 +1094,13 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 
 /* ============ 色块选择（CColorPicker）：触发器 + 高过弹窗的浮层 ============ */
-/* 触发器：24×24 图标键，色片 12px；裁切水波纹 */
+/* 触发器：24×24 图标键，色片 12px 居中；裁切水波纹 */
 .c-color-trigger {
   position: relative;
   overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   border-radius: var(--r-sm);

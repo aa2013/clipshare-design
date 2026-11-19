@@ -203,6 +203,22 @@
       "end": "终点对齐",
       "pick": "当前类别：{label}"
     },
+    "colorPicker": {
+      "title": "色块选择",
+      "desc": "色块触发，点开为预置色 + 自定义取色；选色即时回传，点击外部、Esc 或滚动收起，面板可对齐触发器起点或终点",
+      "inline": "行内触发",
+      "alignEnd": "贴右边界",
+      "tagName": "工作",
+      "trigger": "标签颜色",
+      "custom": "自定义",
+      "current": "当前：{name}",
+      "toneBrand": "品牌色",
+      "toneInfo": "蓝色",
+      "toneSuccess": "绿色",
+      "toneWarning": "黄色",
+      "toneDanger": "红色",
+      "note": "两个触发器共享同一选中值：任一处改色另一处立即同步；自定义色非空时优先于预置色。"
+    },
     "toast": {
       "title": "Toast",
       "desc": "浮于内容之上的毛玻璃胶囊，2.6s 自动消失；成功 / 失败 / 警告 / 信息四种语义同构，落点由宿主 position 决定（底部默认 / 顶部）",
