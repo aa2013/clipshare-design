@@ -23,9 +23,6 @@ function close(): void {
     <aside class="drawer" :class="{ 'is-wide': wide }" role="dialog" aria-modal="true">
       <header class="drawer-head">
         <h3>{{ title }}</h3>
-        <button class="icon-btn icon-btn--sm" type="button" aria-label="close" @click="close">
-          <svg class="icon"><use href="#i-close" /></svg>
-        </button>
       </header>
       <div class="drawer-body">
         <slot />
