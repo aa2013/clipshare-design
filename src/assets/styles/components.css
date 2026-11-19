@@ -620,6 +620,13 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 /* 页级反馈贴视口；窗口宿主继续绝对定位，受窗口边界裁剪。 */
 .toast-wrap--page { position: fixed; }
+/* 顶部落点：让开页面顶栏（60px）与窗口标题栏（36px），不压导航；
+   column-reverse 让后入队的消息贴顶，与底部落点的「新消息贴底」对称 */
+.toast-wrap--top {
+  top: calc(60px + var(--sp-2)); bottom: auto;
+  flex-direction: column-reverse;
+}
+.window .toast-wrap--top { top: calc(36px + var(--sp-3)); }
 .toast {
   display: flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-4);
@@ -631,12 +638,16 @@ textarea.input { resize: vertical; min-height: 96px; }
   font-size: var(--fs-200); color: var(--ink);
   animation: cs-toast-in var(--dur-micro-lg) var(--ease-pop);
 }
-.toast .icon { width: var(--icon-sm); height: var(--icon-sm); }
+.toast .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--info); }
 .toast.ok .icon { color: var(--success); }
 .toast.err .icon { color: var(--danger); }
 .toast.warn .icon { color: var(--warning); }
 .toast.is-out { opacity: 0; transform: translateY(8px); transition: all var(--dur-micro-lg) var(--ease); }
 @keyframes cs-toast-in { from { opacity: 0; transform: translateY(10px); } }
+/* 顶部落点反向入场/退场：从上方落下、向上淡出 */
+.toast-wrap--top .toast { animation-name: cs-toast-in-top; }
+.toast-wrap--top .toast.is-out { transform: translateY(-8px); }
+@keyframes cs-toast-in-top { from { opacity: 0; transform: translateY(-10px); } }
 
 /* ============ 瀑布流（图片类别） ============ */
 .masonry { column-count: 2; column-gap: var(--sp-3); }

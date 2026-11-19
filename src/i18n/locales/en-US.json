@@ -186,6 +186,21 @@
       "end": "Align end",
       "pick": "Current category: {label}"
     },
+    "toast": {
+      "title": "Toast",
+      "desc": "Frosted pill floating above content, auto-dismisses in 2.6s; success / error / warning / info share one form, and the host's position prop sets the anchor (bottom by default / top)",
+      "position": "Placement",
+      "bottom": "Bottom",
+      "top": "Top",
+      "ok": "Success",
+      "err": "Error",
+      "warn": "Warning",
+      "info": "Info",
+      "msgOk": "Synced to 3 devices",
+      "msgErr": "Sync failed, check your network",
+      "msgWarn": "Only 8% storage left",
+      "msgInfo": "Copied to clipboard"
+    },
     "contextMenu": {
       "title": "Context menu",
       "desc": "Right-click a row to open the menu: icon items, a separator and a danger action; click outside or press Esc to close",

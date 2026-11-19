@@ -15,8 +15,10 @@ const props = withDefaults(
   defineProps<{
     /** 宿主槽位标识，同页唯一 */
     hostId?: string;
+    /** 消息落点：底部默认；底部被底栏/操作条占用时切顶部 */
+    position?: 'bottom' | 'top';
   }>(),
-  { hostId: PAGE_TOAST_HOST },
+  { hostId: PAGE_TOAST_HOST, position: 'bottom' },
 );
 
 const TOAST_ICONS: Record<ToastType | '', string> = {
@@ -46,7 +48,11 @@ const items = getToastQueue(props.hostId);
 </script>
 
 <template>
-  <div ref="rootEl" class="toast-wrap" :class="{ 'toast-wrap--page': !inWindow }">
+  <div
+    ref="rootEl"
+    class="toast-wrap"
+    :class="{ 'toast-wrap--page': !inWindow, 'toast-wrap--top': position === 'top' }"
+  >
     <div
       v-for="item in items"
       :key="item.id"
