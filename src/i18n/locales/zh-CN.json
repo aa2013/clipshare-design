@@ -651,6 +651,7 @@
         "add": "添加标签",
         "addConfirm": "添加",
         "tagPickerEmpty": "暂无更多标签",
+        "tagPickerNoMatch": "没有匹配的标签",
         "customColor": "自定义",
         "toneBrand": "品牌色",
         "toneInfo": "蓝色",

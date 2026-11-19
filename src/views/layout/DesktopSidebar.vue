@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CCheckbox from '../../components/cs/CCheckbox.vue';
+import CColorPicker from '../../components/cs/CColorPicker.vue';
 import CDialog from '../../components/cs/CDialog.vue';
 import CDeviceTag from '../../components/cs/CDeviceTag.vue';
 import CFold from '../../components/cs/CFold.vue';
@@ -11,6 +12,7 @@ import CRingProgress from '../../components/cs/CRingProgress.vue';
 import CSidebar from '../../components/cs/CSidebar.vue';
 import CSidebarItem from '../../components/cs/CSidebarItem.vue';
 import CSwatchRow from '../../components/cs/CSwatchRow.vue';
+import CTooltip from '../../components/cs/CTooltip.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
@@ -270,6 +272,14 @@ const colorPops = ref<Array<{ close: () => void } | null>>([]);
 /** 添加标签子弹窗：草稿确认后才写入快捷栏 */
 const tagPickerOpen = ref(false);
 const tagDraft = ref<QuickKey[]>([]);
+const tagSearch = ref('');
+
+/** 标签选择弹窗的搜索结果：按当前语言标签匹配 */
+const filteredAddable = computed(() => {
+  const keyword = tagSearch.value.trim().toLowerCase();
+  if (!keyword) return addable.value;
+  return addable.value.filter((key) => quickLabel(key).toLowerCase().includes(keyword));
+});
 
 /* 管理弹窗关闭时一并收起子弹窗，避免浮层栈里留下不可见的顶层 */
 watch(manageOpen, (open) => {
@@ -290,31 +300,38 @@ function toneVar(tone: QuickTone): string {
   return tone === 'brand' ? 'var(--brand-fill)' : `var(--sb-d-${tone})`;
 }
 
+/** 调色面板的预置色选项：颜色与文案都留在调用方，组件只负责展示 */
+const colorOptions = computed(() =>
+  TONE_ORDER.map((tone) => ({
+    value: tone,
+    color: toneVar(tone),
+    label: t(TONE_LABEL_KEY[tone]),
+  })),
+);
+
 /** 条目实际色值：自定义色优先于预置色档 */
 function itemColor(item: QuickItem): string {
   return item.custom ?? toneVar(item.tone);
 }
 
-/** 预置色：选中后清掉自定义色 */
-function pickTone(item: QuickItem, tone: QuickTone): void {
+/** 预置色：从组件回传的字符串收回 QuickTone，并清掉自定义色 */
+function setItemTone(item: QuickItem, value: string): void {
+  const tone = TONE_ORDER.find((candidate) => candidate === value);
+  if (!tone) return;
   item.tone = tone;
   item.custom = undefined;
 }
 
-/** 自定义取色：input[type=color] 只给 hex，写入条目即生效 */
-function pickCustom(item: QuickItem, event: Event): void {
-  item.custom = (event.target as HTMLInputElement).value;
-}
-
-/** color input 的当前值：无自定义色时回落到品牌填充档初值 */
-function customInputValue(item: QuickItem): string {
-  return item.custom ?? CUSTOM_COLOR_FALLBACK;
+/** 自定义取色：空串表示回到预置色 */
+function setItemCustom(item: QuickItem, value: string): void {
+  item.custom = value || undefined;
 }
 
 /** 打开标签选择子弹窗：先收起可能开着的调色浮层，避免悬在新弹窗上方 */
 function openTagPicker(): void {
   colorPops.value.forEach((pop) => pop?.close());
   tagDraft.value = [];
+  tagSearch.value = '';
   tagPickerOpen.value = true;
 }
 
@@ -420,15 +437,16 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
         <template v-if="!folded">
           <CFold v-model:open="quickOpen" :title="t('sidebar.side.quick.title')" icon="bolt" class="sb-d-quick-fold">
             <template #action>
-              <button
-                class="icon-btn icon-btn--sm sb-d-quick-manage"
-                type="button"
-                :aria-label="t('sidebar.side.quick.manage')"
-                :title="t('sidebar.side.quick.manage')"
-                @click="manageOpen = true"
-              >
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
-              </button>
+              <CTooltip :content="t('sidebar.side.quick.manage')">
+                <button
+                  class="icon-btn icon-btn--sm sb-d-quick-manage"
+                  type="button"
+                  :aria-label="t('sidebar.side.quick.manage')"
+                  @click="manageOpen = true"
+                >
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
+                </button>
+              </CTooltip>
             </template>
 
             <div class="sb-d-quick-list">
@@ -763,43 +781,18 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
             >
               <svg class="icon icon-sm sb-d-grip" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
 
-              <!-- 改色：点击色块开调色 Popover，选色即时写回侧栏 -->
-              <CPopover
+              <!-- 改色：色块选择器负责预置色与自定义取色；选色即时写回侧栏 -->
+              <CColorPicker
                 ref="colorPops"
-                trigger-class="sb-d-swatch-btn"
-                panel-class="sb-color-pop"
+                :model-value="item.tone"
+                :custom-value="item.custom ?? ''"
+                :options="colorOptions"
+                :custom-label="t('sidebar.side.manage.customColor')"
+                :custom-fallback="CUSTOM_COLOR_FALLBACK"
                 :trigger-label="t('sidebar.side.manage.color')"
-              >
-                <template #trigger>
-                  <i class="sb-d-swatch" :style="{ background: itemColor(item) }" aria-hidden="true"></i>
-                </template>
-                <template #default="{ close }">
-                  <div class="sb-color-presets">
-                    <button
-                      v-for="tone in TONE_ORDER"
-                      :key="tone"
-                      class="sb-color-preset"
-                      type="button"
-                      :style="{ background: toneVar(tone) }"
-                      :aria-label="t(TONE_LABEL_KEY[tone])"
-                      :title="t(TONE_LABEL_KEY[tone])"
-                      @click="pickTone(item, tone); close()"
-                    >
-                      <svg v-if="!item.custom && item.tone === tone" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-                    </button>
-                  </div>
-                  <label class="sb-color-custom">
-                    <span>{{ t('sidebar.side.manage.customColor') }}</span>
-                    <input
-                      type="color"
-                      :value="customInputValue(item)"
-                      :aria-label="t('sidebar.side.manage.customColor')"
-                      @input="pickCustom(item, $event)"
-                      @change="close()"
-                    />
-                  </label>
-                </template>
-              </CPopover>
+                @update:model-value="(value) => setItemTone(item, value)"
+                @update:custom-value="(value) => setItemCustom(item, value)"
+              />
 
               <span class="sb-d-manage-name">{{ quickLabel(item.key) }}</span>
               <button
@@ -825,9 +818,17 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
     <!-- 添加标签：独立子弹窗多选，确认后回写管理列表；无候选时给出置灰空态 -->
     <CDialog v-model:open="tagPickerOpen" :title="t('sidebar.side.manage.add')" panel-class="sb-tag-picker-dialog">
       <template #body>
-        <div v-if="addable.length" class="sb-tag-picker-list">
+        <input
+          v-if="addable.length"
+          v-model="tagSearch"
+          class="input sb-tag-search"
+          type="text"
+          :placeholder="t('common.search')"
+          :aria-label="t('common.search')"
+        />
+        <div v-if="filteredAddable.length" class="sb-tag-picker-list">
           <CCheckbox
-            v-for="key in addable"
+            v-for="key in filteredAddable"
             :key="key"
             class="sb-tag-pick"
             :model-value="tagDraft.includes(key)"
@@ -836,7 +837,9 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
             {{ quickLabel(key) }}
           </CCheckbox>
         </div>
-        <p v-else class="sb-tag-picker-empty">{{ t('sidebar.side.manage.tagPickerEmpty') }}</p>
+        <p v-else class="sb-tag-picker-empty">
+          {{ addable.length ? t('sidebar.side.manage.tagPickerNoMatch') : t('sidebar.side.manage.tagPickerEmpty') }}
+        </p>
       </template>
       <template #default="{ close }">
         <button class="btn tone-plain" type="button" @click="close">{{ t('common.cancel') }}</button>

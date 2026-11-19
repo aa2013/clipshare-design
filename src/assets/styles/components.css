@@ -1092,3 +1092,22 @@ textarea.input { resize: vertical; min-height: 96px; }
 @media (max-width: 480px) {
   .cdate-trigger > .icon { display: none; }
 }
+
+/* ============ 色块选择（CColorPicker）：触发器 + 高过弹窗的浮层 ============ */
+/* 触发器：24×24 图标键，色片 12px；裁切水波纹 */
+.c-color-trigger {
+  position: relative;
+  overflow: hidden;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+}
+.c-color-trigger:hover {
+  background: var(--surface-3);
+}
+/* 面板：Teleport 出弹窗层级，需高过 --z-modal */
+.c-color-pop {
+  z-index: calc(var(--z-modal) + 1);
+  width: 208px;
+  padding: var(--sp-3);
+}

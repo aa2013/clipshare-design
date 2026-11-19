@@ -651,6 +651,7 @@
         "add": "Add tag",
         "addConfirm": "Add",
         "tagPickerEmpty": "No more tags",
+        "tagPickerNoMatch": "No matching tags",
         "customColor": "Custom",
         "toneBrand": "Brand",
         "toneInfo": "Blue",

@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CFold from '../../components/cs/CFold.vue';
 import CSwatchRow from '../../components/cs/CSwatchRow.vue';
+import CTooltip from '../../components/cs/CTooltip.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
 /* 折叠面板演示：左侧展开态（快捷栏同构）、右侧折叠态（筛选摘要）。
@@ -30,9 +31,11 @@ const QUICK_TONE: Record<(typeof QUICK_ITEMS)[number], string> = {
       <div class="fold-demo">
         <CFold v-model:open="quickOpen" :title="t('component.fold.quick')" icon="bolt">
           <template #action>
-            <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.fold.manage')" :title="t('component.fold.manage')">
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
-            </button>
+            <CTooltip :content="t('component.fold.manage')">
+              <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.fold.manage')">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
+              </button>
+            </CTooltip>
           </template>
           <div class="fold-list">
             <CSwatchRow

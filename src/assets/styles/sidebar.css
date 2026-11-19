@@ -224,14 +224,6 @@ html.win-chrome-clear .sb-d {
 .sb-d-quick-manage:hover {
   color: var(--brand);
 }
-/* 色块：10px 圆角方块，纯装饰不随文字变色。
-   快捷栏条目已抽成 CSwatchRow，这里的基类留给管理弹窗的改色按钮 */
-.sb-d-swatch {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
 /* 「全部」的锁标：颜色随 CSwatchRow 的选中态同步 */
 .sb-d-lock {
   flex: none;
@@ -602,29 +594,6 @@ html.win-chrome-clear .sb-d-status {
   flex: none;
   color: var(--faint);
 }
-.sb-d-swatch-btn {
-  position: relative;
-  overflow: hidden;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
-}
-.sb-d-swatch-btn:hover {
-  background: var(--surface-3);
-}
-.sb-d-swatch-btn .sb-d-swatch {
-  width: 12px;
-  height: 12px;
-}
 .sb-d-manage-name {
   flex: 1;
   min-width: 0;
@@ -645,64 +614,6 @@ html.win-chrome-clear .sb-d-status {
   flex: none;
 }
 
-/* 调色浮层：Teleport 到 .window，z-index 需高过弹窗遮罩 */
-.sb-color-pop {
-  z-index: calc(var(--z-modal) + 1);
-  width: 208px;
-  padding: var(--sp-3);
-}
-.sb-color-presets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.sb-color-preset {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  color: var(--on-brand);
-  cursor: pointer;
-}
-.sb-color-preset .icon {
-  width: 14px;
-  height: 14px;
-}
-/* 自定义取色：原生 color input 只留色片，边框与内衬清掉 */
-.sb-color-custom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  margin-top: calc(var(--sp-2) + 2px);
-  font-size: var(--fs-100);
-  color: var(--muted);
-  cursor: pointer;
-}
-.sb-color-custom input[type='color'] {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-}
-.sb-color-custom input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.sb-color-custom input[type='color']::-webkit-color-swatch {
-  border: none;
-  border-radius: 6px;
-}
-
 /* ---------- 添加标签子弹窗：多选，候选多时列表独立滚动 ---------- */
 .dialog.sb-tag-picker-dialog {
   display: flex;
@@ -713,6 +624,10 @@ html.win-chrome-clear .sb-d-status {
 }
 .sb-tag-picker-dialog h3 {
   flex: none;
+}
+.sb-tag-search {
+  flex: none;
+  margin-top: var(--sp-2);
 }
 .sb-tag-picker-list {
   max-height: 300px;
