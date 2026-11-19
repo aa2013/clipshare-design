@@ -2,9 +2,10 @@
 import { useI18n } from 'vue-i18n';
 import CListRow from '../../components/cs/CListRow.vue';
 import CSkeleton from '../../components/cs/CSkeleton.vue';
+import CSwatchRow from '../../components/cs/CSwatchRow.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
-/* 列表行与状态：三槽列表行（图标/主内容/动作）、复制钮、骨架行、品牌图标/头像、空态 */
+/* 列表行与状态：三槽列表行（图标/主内容/动作）、色块行、复制钮、骨架行、品牌图标/头像、空态 */
 const { t } = useI18n();
 </script>
 
@@ -36,6 +37,22 @@ const { t } = useI18n();
           <CSkeleton width="70%" :height="12" />
           <CSkeleton width="45%" :height="10" />
         </CListRow>
+      </div>
+      <!-- 色块行：与列表行并排，对比「图标槽 + 双行内容」与「色样 + 单行标签」两种密度 -->
+      <div class="panel">
+        <CSwatchRow
+          :label="t('component.rows.swatchAll')"
+          color="var(--brand-fill)"
+          active
+          ripple
+        >
+          <template #action="{ active }">
+            <svg class="icon icon-sm swatch-lock" :class="{ 'is-on': active }" aria-hidden="true"><use href="#i-lock" /></svg>
+          </template>
+        </CSwatchRow>
+        <CSwatchRow :label="t('component.rows.swatchWork')" color="var(--info)" ripple />
+        <CSwatchRow :label="t('component.rows.swatchLink')" color="var(--success)" ripple />
+        <CSwatchRow :label="t('component.rows.swatchFav')" color="var(--warning)" ripple />
       </div>
       <div class="col">
         <div class="demo-row">
@@ -79,5 +96,12 @@ const { t } = useI18n();
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+}
+/* 色块行尾部锁标：随选中态换色，颜色语义留在调用方 */
+.swatch-lock {
+  color: var(--faint);
+}
+.swatch-lock.is-on {
+  color: var(--brand);
 }
 </style>

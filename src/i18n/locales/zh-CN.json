@@ -290,11 +290,15 @@
     },
     "rows": {
       "title": "列表行与状态",
-      "desc": "行可右键（菜单见页面级）、行内复制、骨架行、品牌图标与头像、空态",
+      "desc": "行可右键（菜单见页面级）、行内复制、骨架行、色块行、品牌图标与头像、空态",
       "row1Title": "会议纪要：下周三评审…",
       "row1Meta": "微信 · Pixel 9 · 3 分钟前",
       "row2Meta": "Chrome · MacBook · 12 分钟前",
       "spareTile": "备",
+      "swatchAll": "全部",
+      "swatchWork": "工作",
+      "swatchLink": "链接",
+      "swatchFav": "收藏",
       "emptyTitle": "没有匹配的结果",
       "emptyDesc": "试试更换关键字或清除筛选条件"
     },

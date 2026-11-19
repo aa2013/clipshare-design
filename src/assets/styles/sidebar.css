@@ -188,54 +188,20 @@ html.win-chrome-clear .sb-d {
   gap: 2px;
   padding: 2px 0 var(--sp-1);
 }
-/* 快捷栏条目：左色块 + 名称，行高 36（对齐截图里的呼吸感），右侧不挂计数 */
-.sb-d-item {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  min-height: 36px;
-  padding: 0 var(--sp-2);
-  border: none;
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--ink-2);
-  font-size: var(--fs-200);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
-}
-.sb-d-item:hover {
-  background: var(--state-hover);
-  color: var(--ink);
-}
-/* 选中：半透明品牌淡底，透出框架/渐变；靠填充与底材的色差分层，不描边 */
-.sb-d-item.is-on {
-  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
-  color: var(--brand-soft-ink);
-  font-weight: var(--fw-medium);
-}
-.sb-d-item-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 色块：10px 圆角方块，纯装饰不随文字变色 */
+/* 色块：10px 圆角方块，纯装饰不随文字变色。
+   快捷栏条目已抽成 CSwatchRow，这里的基类留给管理弹窗的改色按钮 */
 .sb-d-swatch {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 3px;
 }
+/* 「全部」的锁标：颜色随 CSwatchRow 的选中态同步 */
 .sb-d-lock {
   flex: none;
   color: var(--faint);
 }
-.sb-d-item.is-on .sb-d-lock {
+.sb-d-lock.is-on {
   color: var(--brand);
 }
 

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CFold from '../../components/cs/CFold.vue';
+import CSwatchRow from '../../components/cs/CSwatchRow.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
 /* 折叠面板演示：左侧展开态（快捷栏同构）、右侧折叠态（筛选摘要）。
@@ -13,6 +14,13 @@ const filterOpen = ref(false);
 
 const QUICK_ITEMS = ['all', 'work', 'link'] as const;
 const FILTER_ITEMS = ['date', 'device', 'tag'] as const;
+
+/** 演示色样：与侧栏快捷栏一致，'all' 用品牌填充档，其余用语义色 */
+const QUICK_TONE: Record<(typeof QUICK_ITEMS)[number], string> = {
+  all: 'var(--brand-fill)',
+  work: 'var(--info)',
+  link: 'var(--success)',
+};
 </script>
 
 <template>
@@ -22,10 +30,13 @@ const FILTER_ITEMS = ['date', 'device', 'tag'] as const;
       <div class="fold-demo">
         <CFold v-model:open="quickOpen" :title="t('component.fold.quick')" icon="bolt">
           <div class="fold-list">
-            <button v-for="item in QUICK_ITEMS" :key="item" class="fold-item" type="button">
-              <i class="fold-swatch" :class="`is-${item}`" aria-hidden="true"></i>
-              <span>{{ t(`component.fold.${item}`) }}</span>
-            </button>
+            <CSwatchRow
+              v-for="item in QUICK_ITEMS"
+              :key="item"
+              :label="t(`component.fold.${item}`)"
+              :color="QUICK_TONE[item]"
+              ripple
+            />
           </div>
           <button class="fold-manage" type="button">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
@@ -67,41 +78,6 @@ const FILTER_ITEMS = ['date', 'device', 'tag'] as const;
   flex-direction: column;
   gap: 2px;
   padding: 2px 0 var(--sp-1);
-}
-.fold-item {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  min-height: 36px;
-  padding: 0 var(--sp-2);
-  border: none;
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--ink-2);
-  font-size: var(--fs-200);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
-}
-.fold-item:hover {
-  background: var(--state-hover);
-}
-.fold-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-.fold-swatch.is-all {
-  background: var(--brand-fill);
-}
-.fold-swatch.is-work {
-  background: var(--info);
-}
-.fold-swatch.is-link {
-  background: var(--success);
 }
 .fold-manage {
   display: flex;

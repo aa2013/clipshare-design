@@ -290,11 +290,15 @@
     },
     "rows": {
       "title": "List rows & states",
-      "desc": "Rows support context menu (page-level), inline copy, skeleton row, brand icons & avatar, empty state",
+      "desc": "Rows support context menu (page-level), inline copy, skeleton row, swatch row, brand icons & avatar, empty state",
       "row1Title": "Meeting notes: review next Wed…",
       "row1Meta": "WeChat · Pixel 9 · 3 min ago",
       "row2Meta": "Chrome · MacBook · 12 min ago",
       "spareTile": "B",
+      "swatchAll": "All",
+      "swatchWork": "Work",
+      "swatchLink": "Links",
+      "swatchFav": "Favorites",
       "emptyTitle": "No matches",
       "emptyDesc": "Try other keywords or clear filters"
     },

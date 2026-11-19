@@ -9,6 +9,7 @@ import CPopover from '../../components/cs/CPopover.vue';
 import CRingProgress from '../../components/cs/CRingProgress.vue';
 import CSidebar from '../../components/cs/CSidebar.vue';
 import CSidebarItem from '../../components/cs/CSidebarItem.vue';
+import CSwatchRow from '../../components/cs/CSwatchRow.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
@@ -372,17 +373,18 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                 :label="quickLabel(item.key)"
               >
                 <template #expanded>
-                  <button
-                    class="sb-d-item"
-                    :class="{ 'is-on': props.page === 'history' && quickActive === item.key }"
-                    type="button"
+                  <CSwatchRow
+                    :label="quickLabel(item.key)"
+                    :color="toneVar(item.tone)"
+                    :active="props.page === 'history' && quickActive === item.key"
+                    ripple
                     @click="pickQuick(item.key)"
                   >
-                    <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
-                    <span class="sb-d-item-name">{{ quickLabel(item.key) }}</span>
                     <!-- 「全部」是不可配置的固定项，用锁标示意而非计数 -->
-                    <svg v-if="item.key === 'all'" class="icon icon-sm sb-d-lock" aria-hidden="true"><use href="#i-lock" /></svg>
-                  </button>
+                    <template v-if="item.key === 'all'" #action="{ active }">
+                      <svg class="icon icon-sm sb-d-lock" :class="{ 'is-on': active }" aria-hidden="true"><use href="#i-lock" /></svg>
+                    </template>
+                  </CSwatchRow>
                 </template>
               </CSidebarItem>
             </div>
@@ -414,18 +416,19 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
 
             <template #popover="{ close }">
               <div class="sb-d-quick-list">
-                <button
+                <CSwatchRow
                   v-for="item in quickItems"
                   :key="item.key"
-                  class="sb-d-item"
-                  :class="{ 'is-on': props.page === 'history' && quickActive === item.key }"
-                  type="button"
+                  :label="quickLabel(item.key)"
+                  :color="toneVar(item.tone)"
+                  :active="props.page === 'history' && quickActive === item.key"
+                  ripple
                   @click="pickQuick(item.key); close()"
                 >
-                  <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
-                  <span class="sb-d-item-name">{{ quickLabel(item.key) }}</span>
-                  <svg v-if="item.key === 'all'" class="icon icon-sm sb-d-lock" aria-hidden="true"><use href="#i-lock" /></svg>
-                </button>
+                  <template v-if="item.key === 'all'" #action="{ active }">
+                    <svg class="icon icon-sm sb-d-lock" :class="{ 'is-on': active }" aria-hidden="true"><use href="#i-lock" /></svg>
+                  </template>
+                </CSwatchRow>
               </div>
 
               <button class="sb-d-manage" type="button" @click="manageOpen = true; close()">
