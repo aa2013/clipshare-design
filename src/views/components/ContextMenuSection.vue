@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CListRow from '../../components/cs/CListRow.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
 /* 右键菜单演示：触发区只标 data-context，菜单本体与注册都在页面级，
@@ -10,16 +11,18 @@ const { t } = useI18n();
 <template>
   <DemoSection :title="t('component.contextMenu.title')" :desc="t('component.contextMenu.desc')">
     <div class="ctx-panel">
-      <div class="row row--click ctx-row" data-context="context-demo">
-        <span class="app-ico"><svg class="icon bc-wechat" aria-hidden="true"><use href="#b-wechat" /></svg></span>
-        <div class="grow">
-          <div class="ellipsis ctx-title">{{ t('component.contextMenu.triggerTitle') }}</div>
-          <div class="muted ctx-meta">{{ t('component.contextMenu.triggerMeta') }}</div>
-        </div>
-        <span class="ctx-hint" aria-hidden="true">
-          <svg class="icon icon-sm"><use href="#i-more_horiz" /></svg>
-        </span>
-      </div>
+      <CListRow ripple clickable class="ctx-row" data-context="context-demo">
+        <template #icon>
+          <svg class="icon bc-wechat" aria-hidden="true"><use href="#b-wechat" /></svg>
+        </template>
+        <span class="c-list-row-title ellipsis">{{ t('component.contextMenu.triggerTitle') }}</span>
+        <span class="c-list-row-desc">{{ t('component.contextMenu.triggerMeta') }}</span>
+        <template #action>
+          <span class="ctx-hint" aria-hidden="true">
+            <svg class="icon icon-sm"><use href="#i-more_horiz" /></svg>
+          </span>
+        </template>
+      </CListRow>
     </div>
     <p class="ctx-note">{{ t('component.contextMenu.note') }}</p>
   </DemoSection>
@@ -34,16 +37,6 @@ const { t } = useI18n();
 }
 .ctx-row {
   cursor: context-menu;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-.ctx-title {
-  font-size: var(--fs-200);
-}
-.ctx-meta {
-  font-size: var(--fs-100);
 }
 .ctx-hint {
   display: inline-flex;

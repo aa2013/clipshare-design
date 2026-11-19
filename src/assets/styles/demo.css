@@ -9,7 +9,3 @@
 /* 尺寸标注（Large · 36 等） */
 .size-label { font-size: var(--fs-100); color: var(--muted); margin: var(--sp-3) 0 var(--sp-1); }
 .size-label:first-child { margin-top: 0; }
-
-/* 骨架卡片（列表行同构） */
-.skel-card { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
-.skel-card .col { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); }

@@ -29,13 +29,20 @@ const loading = ref(false);
 const error = ref(false);
 
 function onClick(event: MouseEvent): void {
-  event.preventDefault(); /* 状态由组件接管，等异步完成再提交 */
-  if (props.disabled || loading.value) return;
+  if (props.disabled) return;
+  /* 异步进行中锁住点击，也拦住原生勾选 */
+  if (loading.value) {
+    event.preventDefault();
+    return;
+  }
   const target = !props.modelValue;
+  /* 立即档不拦原生勾选：label 激活会在 Vue patch 之后把 checked 回退，
+     让原生先跟手、再提交同一目标态，视觉与状态保持同拍 */
   if (!props.asyncMs) {
     emit('update:modelValue', target);
     return;
   }
+  event.preventDefault(); /* 异步档：等进度完成再提交，期间保持旧态 */
   loading.value = true;
   window.setTimeout(() => {
     loading.value = false;

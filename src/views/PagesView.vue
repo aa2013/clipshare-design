@@ -12,6 +12,8 @@ import COverlay from '../components/cs/COverlay.vue';
 import CDialog from '../components/cs/CDialog.vue';
 import CSkeleton from '../components/cs/CSkeleton.vue';
 import CCheckbox from '../components/cs/CCheckbox.vue';
+import CListRow from '../components/cs/CListRow.vue';
+import CSelect, { type SelectOption, type SelectValue } from '../components/cs/CSelect.vue';
 import CSeg from '../components/cs/CSeg.vue';
 import CSwitch from '../components/cs/CSwitch.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
@@ -1358,43 +1360,35 @@ onBeforeUnmount(() => {
   if (flashTimer !== null) clearTimeout(flashTimer);
 });
 
-/** 行值文案：语言用真实 locale，其余为演示值 */
-const langLabel = computed(() => LOCALES.find((l) => l.value === locale.value)?.label ?? '');
-function rowValue(id: string): string {
-  if (id === 'lang') return langLabel.value;
-  if (id === 'syncRate') return t(`pages.settings.opt.rate.${setRate.value}`);
-  if (id === 'conflict') return t(`pages.settings.opt.conflict.${setConflict.value}`);
-  if (id === 'winFace') return t(`pages.settings.opt.winface.${setWinFace.value}`);
-  return '';
-}
+/** 设置值行：统一走下拉选择；语言用真实 locale，其余为演示值 */
+const langOptions: ReadonlyArray<SelectOption> = LOCALES.map((l) => ({ value: l.value, label: l.label }));
+const rateOptions = computed<SelectOption[]>(() => ['realtime', 'r10', 'r30', 'manual'].map((key) => ({ value: key, label: t(`pages.settings.opt.rate.${key}`) })));
+const conflictOptions = computed<SelectOption[]>(() => ['latest', 'merge'].map((key) => ({ value: key, label: t(`pages.settings.opt.conflict.${key}`) })));
+const winFaceOptions = computed<SelectOption[]>(() => ['glass', 'clear', 'solid'].map((key) => ({ value: key, label: t(`pages.settings.opt.winface.${key}`) })));
 
-/** 值行弹单选选择器：本地副本语义，确定才提交 */
-const langOpen = ref(false);
-const rateOpen = ref(false);
-const conflictOpen = ref(false);
-const faceOpen = ref(false);
-function openPicker(id: string): void {
-  if (id === 'lang') langOpen.value = true;
-  else if (id === 'syncRate') rateOpen.value = true;
-  else if (id === 'conflict') conflictOpen.value = true;
-  else if (id === 'winFace') faceOpen.value = true;
+function rowSelectValue(id: string): SelectValue | null {
+  if (id === 'lang') return locale.value;
+  if (id === 'syncRate') return setRate.value;
+  if (id === 'conflict') return setConflict.value;
+  if (id === 'winFace') return setWinFace.value;
+  return null;
 }
-const langOptions: ReadonlyArray<PickerOption> = LOCALES.map((l) => ({ key: l.value, label: l.label }));
-const rateOptions = computed<PickerOption[]>(() => ['realtime', 'r10', 'r30', 'manual'].map((key) => ({ key, label: t(`pages.settings.opt.rate.${key}`) })));
-const conflictOptions = computed<PickerOption[]>(() => ['latest', 'merge'].map((key) => ({ key, label: t(`pages.settings.opt.conflict.${key}`) })));
-const winFaceOptions = computed<PickerOption[]>(() => ['glass', 'clear', 'solid'].map((key) => ({ key, label: t(`pages.settings.opt.winface.${key}`) })));
-function commitLang(keys: string[]): void {
-  const key = keys[0];
-  if (key === 'zh-CN' || key === 'en-US') setLocale(key);
+function rowSelectOptions(id: string): ReadonlyArray<SelectOption> {
+  if (id === 'lang') return langOptions;
+  if (id === 'syncRate') return rateOptions.value;
+  if (id === 'conflict') return conflictOptions.value;
+  if (id === 'winFace') return winFaceOptions.value;
+  return [];
 }
-function commitRate(keys: string[]): void {
-  if (keys[0]) setRate.value = keys[0];
-}
-function commitConflict(keys: string[]): void {
-  if (keys[0]) setConflict.value = keys[0];
-}
-function commitFace(keys: string[]): void {
-  if (keys[0]) setWinFace.value = keys[0];
+function commitRowSelect(id: string, value: SelectValue): void {
+  const key = String(value);
+  if (id === 'lang') {
+    if (key === 'zh-CN' || key === 'en-US') setLocale(key);
+    return;
+  }
+  if (id === 'syncRate') setRate.value = key;
+  else if (id === 'conflict') setConflict.value = key;
+  else if (id === 'winFace') setWinFace.value = key;
 }
 
 /** 演示动作反馈：toast 即真实交互终点 */
@@ -2470,7 +2464,7 @@ function onPage(key: SidebarPage): void {
                       </button>
                       <b>{{ t('pages.settings.retention.title') }}</b>
                     </div>
-                    <CCard class="pg-set-card" padding="none">
+                    <CCard class="pg-set-card" padding="sm">
                       <button
                         v-for="key in RETENTION_KEYS"
                         :key="key"
@@ -2511,14 +2505,22 @@ function onPage(key: SidebarPage): void {
                   <!-- 搜索结果：点击跳转并闪烁定位 -->
                   <template v-else-if="setKeyword.trim()">
                     <CCard v-if="setResults.length" class="pg-set-card" padding="none">
-                      <button v-for="row in setResults" :key="row.id" class="pg-set-row pg-set-row--link" type="button" @click="jumpTo(row)">
-                        <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
-                        <span class="pg-set-main">
-                          <span class="pg-set-title">{{ rowTitle(row.id) }}</span>
-                          <span class="pg-set-desc muted">{{ rowDesc(row.id) }}</span>
-                        </span>
-                        <span class="pg-set-cat muted">{{ catLabel(row.cat) }}</span>
-                      </button>
+                      <CListRow
+                        v-for="row in setResults"
+                        :key="row.id"
+                        as="button"
+                        ripple
+                        @click="jumpTo(row)"
+                      >
+                        <template #icon>
+                          <svg class="icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                        </template>
+                        <span class="c-list-row-title">{{ rowTitle(row.id) }}</span>
+                        <span class="c-list-row-desc">{{ rowDesc(row.id) }}</span>
+                        <template #action>
+                          <span class="pg-set-cat muted">{{ catLabel(row.cat) }}</span>
+                        </template>
+                      </CListRow>
                     </CCard>
                     <div v-else class="pg-set-empty">
                       <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
@@ -2530,52 +2532,62 @@ function onPage(key: SidebarPage): void {
                   <template v-else>
                     <div class="pg-set-group">
                       <span class="pg-set-grouplabel muted">{{ catLabel(activeCat) }}</span>
-                      <CCard class="pg-set-card" padding="none">
+                      <CCard class="pg-set-card" padding="sm">
                         <template v-for="row in rowsOfCat(activeCat)" :key="row.id">
-                          <button
+                          <CListRow
                             v-if="row.adv"
-                            class="pg-set-row pg-set-row--fold"
+                            as="button"
+                            ripple
                             :class="{ 'is-open': advOpen }"
-                            type="button"
                             :aria-expanded="advOpen"
                             @click="advOpen = !advOpen"
                           >
-                            <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
-                            <span class="pg-set-main"><span class="pg-set-title">{{ t('pages.settings.adv') }}</span></span>
-                            <svg class="pg-set-caret icon" aria-hidden="true"><use href="#i-keyboard_arrow_down" /></svg>
-                          </button>
-                          <div
+                            <template #icon>
+                              <svg class="icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                            </template>
+                            <span class="c-list-row-title">{{ t('pages.settings.adv') }}</span>
+                            <template #action>
+                              <svg class="pg-set-caret icon" aria-hidden="true"><use href="#i-keyboard_arrow_down" /></svg>
+                            </template>
+                          </CListRow>
+                          <CListRow
                             v-else
                             v-show="!row.fold || advOpen"
-                            class="pg-set-row"
+                            ripple
+                            hoverable
                             :class="{ 'is-flash': flashId === row.id, 'is-fold': row.fold }"
                             :data-set-row="row.id"
                           >
-                            <svg class="pg-set-ico icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
-                            <span class="pg-set-main">
-                              <span class="pg-set-title">{{ rowTitle(row.id) }}</span>
-                              <span class="pg-set-desc muted">{{ rowDesc(row.id) }}</span>
-                            </span>
-                            <CSwitch v-if="SWITCH_IDS.includes(row.id)" v-model="setFlags[row.id]" />
-                            <button v-else-if="row.id === 'retention'" class="pg-set-val" type="button" @click="subPage = 'retention'">
-                              <span>{{ t(`pages.settings.opt.retention.${setRetention}`) }}</span>
-                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                            </button>
-                            <button v-else-if="row.id === 'license'" class="pg-set-val" type="button" :title="t('pages.settings.view')" @click="subPage = 'licenses'">
-                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                            </button>
-                            <button v-else-if="VALUE_IDS.includes(row.id)" class="pg-set-val" type="button" @click="openPicker(row.id)">
-                              <span>{{ rowValue(row.id) }}</span>
-                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                            </button>
-                            <CSeg v-else-if="row.id === 'theme'" :model-value="themeSeg" :options="themeOpts" @update:model-value="setThemeSeg" />
-                            <button v-else-if="row.id === 'update'" class="btn btn--sm" type="button" @click="checkUpdate">{{ t('pages.settings.act.check') }}</button>
-                            <button v-else-if="row.id === 'clean'" class="pg-set-val" type="button" :title="t('pages.clean.title')" :aria-label="t('pages.clean.title')" @click="cleanOpen = true">
-                              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                            </button>
-                            <span v-else-if="row.id === 'version'" class="pg-set-static">v2.4.1</span>
-                            <span v-else-if="row.id.startsWith('hk')" class="pg-set-kbd">{{ t(`pages.settings.item.${row.id}.value`) }}</span>
-                          </div>
+                            <template #icon>
+                              <svg class="icon" aria-hidden="true"><use :href="`#${row.icon}`" /></svg>
+                            </template>
+                            <span class="c-list-row-title">{{ rowTitle(row.id) }}</span>
+                            <span class="c-list-row-desc">{{ rowDesc(row.id) }}</span>
+                            <template #action>
+                              <CSwitch v-if="SWITCH_IDS.includes(row.id)" v-model="setFlags[row.id]" />
+                              <button v-else-if="row.id === 'retention'" class="pg-set-val" type="button" @click="subPage = 'retention'">
+                                <span>{{ t(`pages.settings.opt.retention.${setRetention}`) }}</span>
+                                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                              </button>
+                              <button v-else-if="row.id === 'license'" class="pg-set-val" type="button" :title="t('pages.settings.view')" @click="subPage = 'licenses'">
+                                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                              </button>
+                              <CSelect
+                                v-else-if="VALUE_IDS.includes(row.id)"
+                                teleport
+                                :model-value="rowSelectValue(row.id)"
+                                :options="rowSelectOptions(row.id)"
+                                @update:model-value="(value) => commitRowSelect(row.id, value)"
+                              />
+                              <CSeg v-else-if="row.id === 'theme'" :model-value="themeSeg" :options="themeOpts" @update:model-value="setThemeSeg" />
+                              <button v-else-if="row.id === 'update'" class="btn btn--sm" type="button" @click="checkUpdate">{{ t('pages.settings.act.check') }}</button>
+                              <button v-else-if="row.id === 'clean'" class="pg-set-val" type="button" :title="t('pages.clean.title')" :aria-label="t('pages.clean.title')" @click="cleanOpen = true">
+                                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                              </button>
+                              <span v-else-if="row.id === 'version'" class="pg-set-static">v2.4.1</span>
+                              <span v-else-if="row.id.startsWith('hk')" class="pg-set-kbd">{{ t(`pages.settings.item.${row.id}.value`) }}</span>
+                            </template>
+                          </CListRow>
                         </template>
                       </CCard>
                     </div>
@@ -2583,43 +2595,6 @@ function onPage(key: SidebarPage): void {
                 </div>              </div>
             </div>
           </COverlay>
-          <!-- 设置值行选择器：置于设置弹窗之后，靠 DOM 顺序叠在设置面板上层（同 --z-modal） -->
-          <CPickerDialog
-            :open="langOpen"
-            :title="t('pages.settings.item.lang.title')"
-            :options="langOptions"
-            :selected="[locale]"
-            :multiple="false"
-            @commit="commitLang"
-            @update:open="langOpen = false"
-          />
-          <CPickerDialog
-            :open="rateOpen"
-            :title="t('pages.settings.item.syncRate.title')"
-            :options="rateOptions"
-            :selected="[setRate]"
-            :multiple="false"
-            @commit="commitRate"
-            @update:open="rateOpen = false"
-          />
-          <CPickerDialog
-            :open="conflictOpen"
-            :title="t('pages.settings.item.conflict.title')"
-            :options="conflictOptions"
-            :selected="[setConflict]"
-            :multiple="false"
-            @commit="commitConflict"
-            @update:open="conflictOpen = false"
-          />
-          <CPickerDialog
-            :open="faceOpen"
-            :title="t('pages.settings.item.winFace.title')"
-            :options="winFaceOptions"
-            :selected="[setWinFace]"
-            :multiple="false"
-            @commit="commitFace"
-            @update:open="faceOpen = false"
-          />
           <!-- 数据清理弹窗（design.md §5）：设置 → 隐私与安全 → 数据清理，叠在设置之上 -->
           <DataCleanDialog
             :open="cleanOpen"
@@ -3796,53 +3771,9 @@ function onPage(key: SidebarPage): void {
   flex-direction: column;
   gap: var(--sp-1);
 }
-/* 设置行：图标 + 标题/描述 + 最右动作；hover 用 state-hover（surface 卡上的行级反馈）；
-   text-align:left 压掉 button 行（折叠头/搜索结果）的 UA 居中 */
-.pg-set-row {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 52px;
-  padding: var(--sp-2);
-  border-radius: var(--r);
-  text-align: left;
-  transition: background-color var(--dur-micro) var(--ease);
-}
-.pg-set-row:hover {
-  background: var(--state-hover);
-}
-/* 折叠区内的行：整体右缩进表达层级 */
-.pg-set-row.is-fold {
-  padding-left: calc(var(--sp-2) + var(--sp-5));
-}
-.pg-set-row--fold:hover,
-.pg-set-row--link:hover {
-  background: var(--state-hover);
-}
-.pg-set-row--link {
-  width: 100%;
-  text-align: left;
-}
-.pg-set-ico {
-  flex: none;
-  color: var(--ink-2);
-}
-.pg-set-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: var(--lh-snug);
-}
-.pg-set-title {
-  font-size: var(--fs-200);
-  color: var(--ink);
-}
-.pg-set-desc {
-  font-size: var(--fs-100);
+/* 设置行本体是 CListRow；这里只留折叠缩进（基座左内边距 sp-3 + 一级缩进） */
+.c-list-row.is-fold {
+  padding-left: calc(var(--sp-3) + var(--sp-5));
 }
 .pg-set-cat {
   flex: none;
@@ -3855,7 +3786,7 @@ function onPage(key: SidebarPage): void {
   transform: rotate(-90deg);
   transition: transform var(--dur-micro-lg) var(--ease);
 }
-.pg-set-row--fold.is-open .pg-set-caret {
+.c-list-row.is-open .pg-set-caret {
   transform: rotate(0deg);
 }
 /* 值 + chevron 动作 */
@@ -3985,7 +3916,7 @@ function onPage(key: SidebarPage): void {
     background-color: transparent;
   }
 }
-.pg-set-row.is-flash {
+.c-list-row.is-flash {
   animation: pg-set-flash 600ms var(--ease) 2;
 }
 

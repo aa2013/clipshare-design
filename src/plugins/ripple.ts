@@ -4,10 +4,10 @@ import type { App } from 'vue';
    宿主清单在此维护——新增可点击组件时补进这里即可。
    下拉选择（CSelect）的触发器用 .btn、选项行用 .menu-item，两者已在本清单内。
    侧栏快捷栏条目、折叠标题（CFold）、管理入口、底部入口、改色按钮都是可点击项，一并纳入。
-   卡片的水波纹已收进 CCard，由 ripple prop 控制，不再走这里。 */
+   卡片的水波纹已收进 CCard、列表行收进 CListRow，均由 ripple prop 控制，不再走这里。 */
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .choice, .nav-item, .chip:not(.chip--static), ' +
-  '.menu-item, .row--click, .tab, .seg > button, .bottom-nav a, ' +
+  '.menu-item, .tab, .seg > button, .bottom-nav a, ' +
   '.c-fold-head, .sb-d-item, .sb-d-manage, .sb-d-foot-item, .sb-d-swatch-btn, ' +
   '[data-ripple]';
 

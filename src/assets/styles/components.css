@@ -238,17 +238,44 @@ textarea.input { resize: vertical; min-height: 96px; }
 .choice.is-disabled input:checked + .mark,
 .choice.is-disabled.is-indeterminate .mark { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--faint); }
 
-/* ============ 列表行 ============ */
-.list { display: flex; flex-direction: column; gap: var(--sp-1); }
-.row {
-  position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3); border-radius: var(--r);
+/* ============ 列表行（CListRow：图标 / 主内容 / 动作三槽） ============
+   内容盒最小 32（图标/动作槽高），padding 另计；双行文案自然撑高。
+   overflow 只在水波纹开启时裁切，避免挡住动作区里的下拉浮层。 */
+.c-list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: calc(32px + var(--sp-2) * 2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r);
+  text-align: left;
   transition: background-color var(--dur-micro) var(--ease);
 }
-.row--click { cursor: pointer; }
-.row--click:hover { background: var(--state-hover); }
-.row.is-on { background: var(--brand-soft); }
+.c-list-row[data-ripple] { overflow: hidden; }
+.c-list-row--interactive { cursor: pointer; }
+.c-list-row--interactive:hover,
+.c-list-row--hoverable:hover { background: var(--state-hover); }
+.c-list-row-icon {
+  flex: none;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-2);
+}
+.c-list-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  line-height: var(--lh-snug);
+}
+.c-list-row-action {
+  flex: none;
+  min-width: 32px; min-height: 32px;
+  display: flex; align-items: center; justify-content: flex-end;
+}
+.c-list-row-title { font-size: var(--fs-200); color: var(--ink); }
+.c-list-row-desc { font-size: var(--fs-100); color: var(--muted); }
 
 
 /* ============ 导航项（侧栏 / 列表式导航） ============ */
@@ -513,6 +540,8 @@ textarea.input { resize: vertical; min-height: 96px; }
   /* design.md 第 8 条：组件默认无边框——浮层靠底色、模糊与阴影分层，不描边 */
   border: none;
 }
+/* Teleport 到 body 后已脱离弹窗层叠上下文：抬到 modal 之上，toast 仍最高 */
+.cselect-pop--teleported { z-index: calc(var(--z-modal) + 1); }
 /* 行内：图标 / 文字；竖条槽与选中态由 .menu-item--selectable 统一提供 */
 .cselect-opt { width: 100%; flex: none; }
 .cselect-opt-label { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

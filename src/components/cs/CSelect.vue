@@ -415,7 +415,7 @@ onBeforeUnmount(() => {
           :id="popId"
           ref="popEl"
           class="menu cselect-pop"
-          :class="{ 'is-empty': !options.length }"
+          :class="{ 'is-empty': !options.length, 'cselect-pop--teleported': teleport }"
           role="listbox"
           :style="popStyle"
         >

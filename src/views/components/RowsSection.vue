@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CListRow from '../../components/cs/CListRow.vue';
 import CSkeleton from '../../components/cs/CSkeleton.vue';
 import DemoSection from '../../components/cs/DemoSection.vue';
 
-/* 列表行与状态：右键行（菜单见页面级）、复制钮、骨架卡、品牌图标/头像、空态 */
+/* 列表行与状态：三槽列表行（图标/主内容/动作）、复制钮、骨架行、品牌图标/头像、空态 */
 const { t } = useI18n();
 </script>
 
@@ -11,27 +12,30 @@ const { t } = useI18n();
   <DemoSection :title="t('component.rows.title')" :desc="t('component.rows.desc')">
     <div class="cols">
       <div class="panel">
-        <div class="row row--click" data-context="card">
-          <span class="app-ico"><svg class="icon bc-wechat"><use href="#b-wechat" /></svg></span>
-          <div class="grow">
-            <div class="ellipsis t">{{ t('component.rows.row1Title') }}</div>
-            <div class="muted s">{{ t('component.rows.row1Meta') }}</div>
-          </div>
-          <button class="icon-btn icon-btn--sm" type="button" data-copy="验证码 482913" :aria-label="t('common.copy')">
-            <svg class="icon icon-sm"><use href="#i-content_copy" /></svg>
-          </button>
-        </div>
-        <div class="row row--click" data-context="card">
-          <span class="app-ico"><svg class="icon bc-chrome"><use href="#b-chrome" /></svg></span>
-          <div class="grow">
-            <div class="ellipsis t">clipshare.coclyun.top/zh-CN…</div>
-            <div class="muted s">{{ t('component.rows.row2Meta') }}</div>
-          </div>
-        </div>
-        <div class="skel-card">
-          <CSkeleton :width="32" :height="32" />
-          <div class="col"><CSkeleton width="70%" :height="12" /><CSkeleton width="45%" :height="10" /></div>
-        </div>
+        <CListRow ripple clickable data-context="card">
+          <template #icon>
+            <svg class="icon bc-wechat" aria-hidden="true"><use href="#b-wechat" /></svg>
+          </template>
+          <span class="c-list-row-title ellipsis">{{ t('component.rows.row1Title') }}</span>
+          <span class="c-list-row-desc">{{ t('component.rows.row1Meta') }}</span>
+          <template #action>
+            <button class="icon-btn icon-btn--sm" type="button" data-copy="验证码 482913" :aria-label="t('common.copy')">
+              <svg class="icon icon-sm"><use href="#i-content_copy" /></svg>
+            </button>
+          </template>
+        </CListRow>
+        <CListRow ripple clickable data-context="card">
+          <template #icon>
+            <svg class="icon bc-chrome" aria-hidden="true"><use href="#b-chrome" /></svg>
+          </template>
+          <span class="c-list-row-title ellipsis">clipshare.coclyun.top/zh-CN…</span>
+          <span class="c-list-row-desc">{{ t('component.rows.row2Meta') }}</span>
+        </CListRow>
+        <CListRow>
+          <template #icon><CSkeleton :width="32" :height="32" /></template>
+          <CSkeleton width="70%" :height="12" />
+          <CSkeleton width="45%" :height="10" />
+        </CListRow>
       </div>
       <div class="col">
         <div class="demo-row">
@@ -67,16 +71,6 @@ const { t } = useI18n();
   background: var(--surface-2);
   border-radius: var(--r);
   overflow: hidden;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-.t {
-  font-size: var(--fs-200);
-}
-.s {
-  font-size: var(--fs-100);
 }
 .col {
   flex: 1;
