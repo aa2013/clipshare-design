@@ -3,12 +3,15 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { LOCALES, setLocale, type AppLocale } from './i18n';
 import { useTheme } from './composables/useTheme';
+import { useGlass } from './composables/useGlass';
 import ColorTuner from './components/tools/ColorTuner.vue';
 import CBackTop from './components/cs/CBackTop.vue';
 import CSelect from './components/cs/CSelect.vue';
 
 const { t, locale } = useI18n();
 const { dark, toggle } = useTheme();
+/* 毛玻璃总开关：全局状态（html.glass-off），与窗口顶栏的按钮共用同一份 */
+const { glass, toggle: toggleGlass } = useGlass();
 
 /* 顶栏悬浮效果随滚动进度渐进出现：吸顶（scrollY=0）无阴影无玻璃底，
    下滚逐渐增强，滚过 SCROLL_RANGE 后达到满档并保持；上滚由 scrollY 双向映射自然渐隐。 */
@@ -60,6 +63,19 @@ onBeforeUnmount(() => {
       </RouterLink>
     </nav>
     <div class="app-side">
+      <!-- 毛玻璃总开关：一键切换全部浮层/面板的毛玻璃底，关闭后退为实色 -->
+      <button
+        class="theme-btn"
+        type="button"
+        :aria-pressed="glass"
+        :title="t('glass.label')"
+        @click="toggleGlass"
+      >
+        <svg class="icon icon--sm" aria-hidden="true">
+          <use :href="glass ? '#i-visibility' : '#i-visibility_off'" />
+        </svg>
+        <span class="theme-btn-label">{{ t('glass.label') }}</span>
+      </button>
       <button class="theme-btn" type="button" @click="toggle">
         <svg class="icon icon--sm" aria-hidden="true">
           <use :href="dark ? '#i-light_mode' : '#i-dark_mode'" />
@@ -121,6 +137,10 @@ onBeforeUnmount(() => {
   box-shadow:
     0 4px 12px rgba(var(--shadow-pop-c), calc(var(--shadow-pop-a1) * var(--head-float))),
     0 12px 32px rgba(var(--shadow-pop-c), calc(var(--shadow-pop-a2) * var(--head-float)));
+}
+/* 毛玻璃关闭：顶栏失去模糊兜底，悬浮底色提到近实色，下滚内容经过时仍压得住文字 */
+html.glass-off .app-top {
+  background: rgba(var(--glass-bg-c), calc(0.96 * var(--head-float)));
 }
 .app-brand {
   display: flex;

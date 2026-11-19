@@ -64,8 +64,9 @@
 html.theme-dark .sb-window {
   --sb-frame-bg: color-mix(in srgb, var(--panel-bg) 62%, transparent);
 }
-/* 纯色底：无光晕可透，框架退回实色 */
-html.win-bg-plain .sb-window {
+/* 纯色底：无光晕可透，框架退回实色；毛玻璃关闭：模糊没了薄纱会发糊，一并退实色 */
+html.win-bg-plain .sb-window,
+html.glass-off .sb-window {
   --sb-frame-bg: var(--surface-2);
   --sb-frame-blur: none;
 }
@@ -90,8 +91,9 @@ html.win-bg-plain .sb-window {
   -webkit-backdrop-filter: var(--sb-frame-blur);
   backdrop-filter: var(--sb-frame-blur);
 }
-/* 纯色底模式下没有光晕可透，退回实色，保住框架与内容区的底色差 */
-html.win-bg-plain .sb-d {
+/* 纯色底模式下没有光晕可透，退回实色，保住框架与内容区的底色差；毛玻璃关闭同理 */
+html.win-bg-plain .sb-d,
+html.glass-off .sb-d {
   background: var(--surface-2);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -296,7 +298,8 @@ html.win-chrome-clear .sb-d {
   -webkit-backdrop-filter: var(--sb-frame-blur);
   backdrop-filter: var(--sb-frame-blur);
 }
-html.win-bg-plain .sb-d-window .win-bar {
+html.win-bg-plain .sb-d-window .win-bar,
+html.glass-off .sb-d-window .win-bar {
   background: var(--surface-2);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -323,6 +326,13 @@ html.win-chrome-clear .sb-d-window .win-bar {
 .win-chrome-btn.is-cleared {
   color: var(--brand-soft-ink);
   background: var(--brand-soft);
+}
+/* 毛玻璃关闭时图标降到辅助色（默认开启不点亮，避免常亮） */
+.win-glass-btn.is-off {
+  color: var(--muted);
+}
+.win-glass-btn.is-off .icon {
+  opacity: 0.6;
 }
 
 /* 主区外壳：空内容区 + 底部状态条竖排（状态条横跨主区，不含侧栏）
@@ -359,7 +369,8 @@ html.win-chrome-clear .sb-d-window .win-bar {
   backdrop-filter: var(--sb-frame-blur);
   font-variant-numeric: tabular-nums;
 }
-html.win-bg-plain .sb-d-status {
+html.win-bg-plain .sb-d-status,
+html.glass-off .sb-d-status {
   background: var(--surface-2);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

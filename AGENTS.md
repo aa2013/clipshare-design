@@ -90,7 +90,7 @@ npm run build      # 类型检查 + 生产构建
 - 交互必须是真实可用的（不是截图）；演示数据可以写死。
 - **ColorTuner**：只在运行时临时改写 token；禁止读写 localStorage、禁止持久化；
   刷新必须回到 `tokens.css` 的定案值；调色盘的临时值不得当作设计定案。
-- 允许持久化的只有主题与窗口外观：`cs-theme`、`cs-win-backdrop`、`cs-win-chrome-clear`。
+- 允许持久化的只有主题与窗口外观：`cs-theme`、`cs-win-backdrop`、`cs-win-chrome-clear`、`cs-glass`（毛玻璃总开关）。
 - 字体与图标使用本地资源（Inter woff2 / SVG sprite）；不引入外部 CDN 或 Google Fonts。
 
 ## 6. 工作流

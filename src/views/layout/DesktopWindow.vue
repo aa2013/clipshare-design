@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CToastHost from '../../components/cs/CToastHost.vue';
 import { useWindowBackdrop } from '../../composables/useWindowBackdrop';
+import { useGlass } from '../../composables/useGlass';
 import type { SidebarSync } from './sidebarData';
 
 /* 桌面端窗口壳：标题栏（窗口点 / 应用标识 / 同步状态 / 背景切换 / 尾部动作）+ 空主体 + 浮层槽 + toast 宿主。
@@ -22,8 +23,10 @@ const props = withDefaults(
 
 const { t } = useI18n();
 
-/* 窗口背景：渐变光晕 ↔ 纯色底；框架底色清空：顶栏 / 侧栏 / 底栏一起去底 */
+/* 窗口背景：渐变光晕 ↔ 纯色底；框架底色清空：顶栏 / 侧栏 / 底栏一起去底；
+   毛玻璃总开关：全局状态（html.glass-off），与网页顶栏的按钮共用同一份 */
 const { backdrop, chromeClear, toggle: toggleBackdrop, toggleChrome } = useWindowBackdrop();
+const { glass, toggle: toggleGlass } = useGlass();
 
 /* 顶部状态文案：有未同步条目时说「N 条待同步」，全部同步后才说「全部已同步」 */
 const syncText = computed(() =>
@@ -42,7 +45,7 @@ const syncText = computed(() =>
         <div class="win-status">
           <span class="dot" :class="sync.pending > 0 ? '' : 'ok'"></span>{{ syncText }}
         </div>
-        <!-- 窗口外观动作组：右对齐，背景切换 + 框架底色清空 + 调用方传入的主题切换 -->
+        <!-- 窗口外观动作组：右对齐，背景切换 + 框架底色清空 + 毛玻璃总开关 + 调用方传入的主题切换 -->
         <div class="win-chrome">
           <button
             class="icon-btn icon-btn--sm win-bg-btn"
@@ -66,6 +69,18 @@ const syncText = computed(() =>
             @click="toggleChrome"
           >
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-layers" /></svg>
+          </button>
+          <!-- 毛玻璃总开关：关闭后弹窗/浮层/框架全部退为实色底，与背景模式互不干扰 -->
+          <button
+            class="icon-btn icon-btn--sm win-glass-btn"
+            :class="{ 'is-off': !glass }"
+            type="button"
+            :aria-pressed="glass"
+            :title="t('glass.label')"
+            :aria-label="glass ? t('glass.toOff') : t('glass.toOn')"
+            @click="toggleGlass"
+          >
+            <svg class="icon icon-sm" aria-hidden="true"><use :href="glass ? '#i-visibility' : '#i-visibility_off'" /></svg>
           </button>
           <slot name="bar-end" />
         </div>

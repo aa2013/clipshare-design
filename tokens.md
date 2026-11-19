@@ -112,6 +112,7 @@
 - 抽屉/底部面板：遮罩 blur 10px，**内容面板是实色微渐变**（亮色 `#FFFFFF → #EEF2FB`，暗色 `#2E343E → #262A35`；2026-11-14 二次调档：面板退出界面蓝紫家族）。面板不再叠加 `backdrop-filter`。
 - 菜单、toast、悬浮操作条：面板本身是毛玻璃（`--glass-bg` + blur 20px）。
 - 卡片：默认实色 `--surface`；需要透出 mesh 的内容卡用 `--card-glass-bg` + blur 20px（40% 表面色，正文可读性优先）。
+- **毛玻璃总开关（评审模式）**：`html.glass-off`（useGlass，持久化 `cs-glass`，URL 参数 `glass=0|1` 优先）一键关闭全部 `backdrop-filter`；覆盖块在 `tokens.css` 末尾——半透明底退化引用既有 token（`--glass-bg`/`--card-glass-bg` → `--surface`，弹窗面板 → 抽屉同款实色微渐变），遮罩加深为 `.35` 保可读，窗口框架在 sidebar.css 退 `--surface-2`。不改动上表任何定案值，移除类即恢复。
 
 ## 7. 开关 Switch
 

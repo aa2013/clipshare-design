@@ -272,3 +272,26 @@ html.theme-dark,
   --stage-violet: rgba(139, 127, 240, 0.14);
   --stage-blue: rgba(37, 99, 235, 0.14);
 }
+
+/* ---------- 毛玻璃总开关（评审模式，html.glass-off，见 useGlass） ----------
+   一键关闭全部 backdrop-filter（含 CPopover/日期面板等硬编码 blur），
+   半透明面板退化为实色底——只引用既有 token，亮暗两套自动成立；
+   不改上方任何定案值，移除类即恢复毛玻璃观感。 */
+html.glass-off,
+html.glass-off * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.glass-off {
+  --glass-bg: var(--surface);
+  --card-glass-bg: var(--surface);
+  --dialog-panel-from: var(--overlay-panel-tint-from);
+  --dialog-panel-to: var(--overlay-panel-tint-to);
+  /* 遮罩失去模糊后加深一档，保住弹窗/抽屉的可读性 */
+  --scrim: rgba(0, 0, 0, 0.35);
+}
+/* popover / 日期面板是硬编码 52% 半透明底，失去模糊后提为实色 */
+html.glass-off .pop-panel,
+html.glass-off .cdate-pop {
+  background: var(--surface);
+}
