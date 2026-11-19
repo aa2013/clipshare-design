@@ -646,12 +646,17 @@
       },
       "manage": {
         "title": "Manage quick bar",
-        "desc": "Drag to reorder, click a swatch to change its colour. All stays pinned first and cannot be configured.",
         "color": "Change colour",
         "remove": "Remove from quick bar",
         "add": "Add tag",
-        "none": "Every available tag is already added",
-        "full": "You can add {n} more"
+        "addConfirm": "Add",
+        "tagPickerEmpty": "No more tags",
+        "customColor": "Custom",
+        "toneBrand": "Brand",
+        "toneInfo": "Blue",
+        "toneSuccess": "Green",
+        "toneWarning": "Amber",
+        "toneDanger": "Red"
       },
       "status": {
         "online": "{n} online",

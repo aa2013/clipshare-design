@@ -646,12 +646,17 @@
       },
       "manage": {
         "title": "管理快捷栏",
-        "desc": "拖动调整顺序，点色块换颜色；「全部」固定在首位，不可配置。",
         "color": "更换颜色",
         "remove": "移出快捷栏",
         "add": "添加标签",
-        "none": "可添加的标签都已加入",
-        "full": "最多再添加 {n} 项"
+        "addConfirm": "添加",
+        "tagPickerEmpty": "暂无更多标签",
+        "customColor": "自定义",
+        "toneBrand": "品牌色",
+        "toneInfo": "蓝色",
+        "toneSuccess": "绿色",
+        "toneWarning": "黄色",
+        "toneDanger": "红色"
       },
       "status": {
         "online": "在线 {n} 台",

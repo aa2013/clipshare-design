@@ -537,39 +537,57 @@ html.win-chrome-clear .sb-d-status {
   word-break: break-all;
 }
 
-/* ---------- 管理快捷栏弹窗：可拖行 + 候选标签（「全部」不出现在这里） ---------- */
-.sb-d-manage-body {
-  width: 320px;
-  max-width: 100%;
+/* ---------- 管理快捷栏弹窗：收窄面板，标题/底部固定，仅列表滚动 ---------- */
+.dialog.sb-manage-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100% - var(--sp-10)));
+  max-height: min(520px, calc(100% - var(--sp-10)));
+  padding: var(--sp-5);
+}
+.sb-manage-dialog h3 {
+  flex: none;
+}
+.sb-manage-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
   margin-top: var(--sp-2);
 }
-.sb-d-manage-list {
+.sb-manage-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding-right: 2px;
 }
-.sb-d-manage-row {
+/* 行底纹统合拖拽柄/色块/名称/删除键；只做底色差，不描边 */
+.sb-manage-row {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--sp-2);
-  border-radius: var(--r);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   cursor: grab;
   transition: background-color var(--dur-micro) var(--ease), opacity var(--dur-micro) var(--ease);
 }
-.sb-d-manage-row:hover {
-  background: var(--state-hover);
+.sb-manage-row:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 /* 拖拽中：整行降透明度，落点由浏览器插入提示 */
-.sb-d-manage-row.is-drag {
+.sb-manage-row.is-drag {
   opacity: 0.45;
   cursor: grabbing;
 }
 .sb-d-grip {
+  flex: none;
   color: var(--faint);
 }
 .sb-d-swatch-btn {
@@ -603,17 +621,107 @@ html.win-chrome-clear .sb-d-status {
   white-space: nowrap;
   font-size: var(--fs-200);
 }
-.sb-d-manage-add {
+/* 删除键只在 hover 时转危险色，静态收敛到 faint，别和标题抢视线 */
+.sb-manage-remove {
+  color: var(--faint);
+}
+.sb-manage-remove:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.sb-manage-add {
+  flex: none;
+}
+
+/* 调色浮层：Teleport 到 .window，z-index 需高过弹窗遮罩 */
+.sb-color-pop {
+  z-index: calc(var(--z-modal) + 1);
+  width: 208px;
+  padding: var(--sp-3);
+}
+.sb-color-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-color-preset {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  color: var(--on-brand);
+  cursor: pointer;
+}
+.sb-color-preset .icon {
+  width: 14px;
+  height: 14px;
+}
+/* 自定义取色：原生 color input 只留色片，边框与内衬清掉 */
+.sb-color-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: calc(var(--sp-2) + 2px);
+  font-size: var(--fs-100);
+  color: var(--muted);
+  cursor: pointer;
+}
+.sb-color-custom input[type='color'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.sb-color-custom input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.sb-color-custom input[type='color']::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
+}
+
+/* ---------- 添加标签子弹窗：多选，候选多时列表独立滚动 ---------- */
+.dialog.sb-tag-picker-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  padding-top: var(--sp-2);
-  font-size: var(--fs-100);
+  width: min(340px, calc(100% - var(--sp-10)));
+  max-height: min(460px, calc(100% - var(--sp-10)));
+  padding: var(--sp-5);
 }
-.sb-d-chips {
+.sb-tag-picker-dialog h3 {
+  flex: none;
+}
+.sb-tag-picker-list {
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-2);
+  padding-right: 2px;
+}
+.sb-tag-pick {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+}
+.sb-tag-picker-dialog .sb-tag-picker-empty {
+  margin: var(--sp-4) 0 var(--sp-2);
+  color: var(--faint);
+  font-size: var(--fs-200);
+  text-align: center;
 }
 
 /* ---- 小屏适配：固定尺寸窗口横向滚动，页面内边距收紧 ---- */

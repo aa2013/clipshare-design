@@ -45,8 +45,8 @@ const { copy } = useClipboard();
 
 const page = ref<SidebarPage>('history');
 
-/** 快捷栏选中的标签：作为主过滤器（全部 = 不过滤），由侧栏 filter 事件抛出 */
-const quickFilter = ref<'all' | 'work' | 'link' | 'fav'>('all');
+/** 快捷栏选中的标签键：作为主过滤器（全部 = 不过滤），由侧栏 filter 事件抛出 */
+const quickFilter = ref<string>('all');
 
 /** 页面标题与说明：占位页共用同一套版式 */
 const PAGE_META: Record<SidebarPage, { titleKey: string; descKey: string }> = {
@@ -1517,7 +1517,7 @@ function onPage(key: SidebarPage): void {
         <DesktopSidebar
           :page="page"
           @update:page="onPage"
-          @filter="quickFilter = $event as 'all' | 'work' | 'link' | 'fav'"
+          @filter="quickFilter = $event"
           @queue="queueOpen = true"
         >
           <template #page="{ page: current }">

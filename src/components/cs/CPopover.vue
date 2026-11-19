@@ -185,6 +185,9 @@ onBeforeUnmount(() => {
   cancelHoverClose();
   close();
 });
+
+/* 调用方需要在打开更高层弹窗前统一收起时，可直接调 close */
+defineExpose({ close });
 </script>
 
 <template>

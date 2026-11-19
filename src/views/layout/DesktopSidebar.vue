@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CCheckbox from '../../components/cs/CCheckbox.vue';
 import CDialog from '../../components/cs/CDialog.vue';
 import CDeviceTag from '../../components/cs/CDeviceTag.vue';
 import CFold from '../../components/cs/CFold.vue';
@@ -13,6 +14,7 @@ import CSwatchRow from '../../components/cs/CSwatchRow.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
+import { TAG_OPTIONS } from '../pages/historyData';
 import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
 import { stopXfer, xferItems, xferPhase } from '../pages/xferStore';
 
@@ -34,33 +36,40 @@ const emit = defineEmits<{ 'update:page': [value: SidebarPage]; filter: [tag: st
    在线设备与传输进度在主区底部状态条里，仅在有传输任务时展开。
    3 与 4 同处一个滚动容器（整体一起滚），其余各段固定不动。 */
 
-/** 快捷栏条目键：'all' 固定首位，其余为标签（无计数） */
-type QuickKey = 'all' | 'work' | 'link' | 'fav';
+/** 快捷栏条目键：'all' 固定首位，其余直接使用标签字典键（sidebar.tags.*） */
+type QuickKey = string;
 
-/** 条目色块：'all' 恒为品牌色且不可改；其余走 sidebar.css 为色块定义的中间明度档 */
+/** 条目色块：预置色走 token 档；custom 为用户自选色（数据，不是设计 token） */
 type QuickTone = 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
 interface QuickItem {
   key: QuickKey;
   tone: QuickTone;
+  /** 自定义取色（input[type=color] 的 hex）；有值时优先于 tone */
+  custom?: string;
 }
 
-/** 可加入快捷栏的标签候选（管理弹窗的「添加」区） */
-const AVAILABLE: ReadonlyArray<QuickKey> = ['work', 'link', 'fav'];
+/** 可加入快捷栏的标签候选：复用历史页的标签字典全集 */
+const AVAILABLE: ReadonlyArray<QuickKey> = TAG_OPTIONS;
 
-/** 除「全部」外允许的条目上限；达到后管理弹窗不再接受添加 */
-const QUICK_MAX = 3;
-
-/** 改色时的轮转顺序 */
+/** 颜色面板的预置色顺序：品牌色放最后，避免每个条目默认都像「全部」 */
 const TONE_ORDER: ReadonlyArray<QuickTone> = ['info', 'success', 'warning', 'danger', 'brand'];
 
-/** 快捷栏条目的文案键：标签名在侧栏内自成一组，不跨页面借用组件库键 */
-const QUICK_LABEL_KEY: Record<QuickKey, string> = {
-  all: 'sidebar.side.quick.all',
-  work: 'sidebar.tags.work',
-  link: 'sidebar.tags.link',
-  fav: 'sidebar.tags.fav',
+/** 预置色的无障碍名称 */
+const TONE_LABEL_KEY: Record<QuickTone, string> = {
+  brand: 'sidebar.side.manage.toneBrand',
+  info: 'sidebar.side.manage.toneInfo',
+  success: 'sidebar.side.manage.toneSuccess',
+  warning: 'sidebar.side.manage.toneWarning',
+  danger: 'sidebar.side.manage.toneDanger',
 };
+
+/** input[type=color] 无自定义色时的初值（品牌填充档 hex，仅作控件初值） */
+const CUSTOM_COLOR_FALLBACK = '#4E71C6';
+
+/** 拖拽排序：距列表上下缘该距离内自动滚动 */
+const DRAG_EDGE = 24;
+const DRAG_SCROLL_STEP = 12;
 
 /** 演示用网卡清单：只示意「多网卡 + 各自 IPv4」，不做真实探测 */
 const NICS: ReadonlyArray<{ key: string; ip: string }> = [
@@ -252,19 +261,28 @@ const managed = computed(() => quickItems.value.filter((item) => item.key !== 'a
 /** 还能添加的标签 */
 const addable = computed(() => AVAILABLE.filter((key) => !quickItems.value.some((item) => item.key === key)));
 
-/** 是否已到条目上限 */
-const full = computed(() => managed.value.length >= QUICK_MAX);
-
 const qrOpen = ref(false);
 const manageOpen = ref(false);
+/** 管理列表滚动容器：拖拽到上下缘时自动滚动 */
+const manageListEl = ref<HTMLElement | null>(null);
+/** 各行的调色浮层实例：打开添加子弹窗前统一收起 */
+const colorPops = ref<Array<{ close: () => void } | null>>([]);
+/** 添加标签子弹窗：草稿确认后才写入快捷栏 */
+const tagPickerOpen = ref(false);
+const tagDraft = ref<QuickKey[]>([]);
+
+/* 管理弹窗关闭时一并收起子弹窗，避免浮层栈里留下不可见的顶层 */
+watch(manageOpen, (open) => {
+  if (!open) tagPickerOpen.value = false;
+});
 
 /** 拖拽排序：from 为起点下标，to 为当前落点下标（都相对 managed 段） */
 const dragFrom = ref<number | null>(null);
 const dragTo = ref<number | null>(null);
 
-/** 快捷栏条目展示名 */
+/** 快捷栏条目展示名：'all' 单列，其余走标签字典 */
 function quickLabel(key: QuickKey): string {
-  return t(QUICK_LABEL_KEY[key]);
+  return key === 'all' ? t('sidebar.side.quick.all') : t(`sidebar.tags.${key}`);
 }
 
 /** 色块取色：品牌色用填充档，其余用色块专用的中间明度档 */
@@ -272,18 +290,47 @@ function toneVar(tone: QuickTone): string {
   return tone === 'brand' ? 'var(--brand-fill)' : `var(--sb-d-${tone})`;
 }
 
-/** 改色：按语义色轮转，立即反映到侧栏色块 */
-function cycleTone(item: QuickItem): void {
-  item.tone = TONE_ORDER[(TONE_ORDER.indexOf(item.tone) + 1) % TONE_ORDER.length];
+/** 条目实际色值：自定义色优先于预置色档 */
+function itemColor(item: QuickItem): string {
+  return item.custom ?? toneVar(item.tone);
 }
 
-/** 加入候选标签；满额时只提示不添加 */
-function addQuick(key: QuickKey): void {
-  if (full.value) {
-    toast(t('sidebar.side.manage.full', { n: QUICK_MAX }), 'warn');
-    return;
-  }
-  quickItems.value = [...quickItems.value, { key, tone: 'info' }];
+/** 预置色：选中后清掉自定义色 */
+function pickTone(item: QuickItem, tone: QuickTone): void {
+  item.tone = tone;
+  item.custom = undefined;
+}
+
+/** 自定义取色：input[type=color] 只给 hex，写入条目即生效 */
+function pickCustom(item: QuickItem, event: Event): void {
+  item.custom = (event.target as HTMLInputElement).value;
+}
+
+/** color input 的当前值：无自定义色时回落到品牌填充档初值 */
+function customInputValue(item: QuickItem): string {
+  return item.custom ?? CUSTOM_COLOR_FALLBACK;
+}
+
+/** 打开标签选择子弹窗：先收起可能开着的调色浮层，避免悬在新弹窗上方 */
+function openTagPicker(): void {
+  colorPops.value.forEach((pop) => pop?.close());
+  tagDraft.value = [];
+  tagPickerOpen.value = true;
+}
+
+function toggleTagDraft(key: QuickKey, on: boolean): void {
+  tagDraft.value = on ? [...tagDraft.value, key] : tagDraft.value.filter((k) => k !== key);
+}
+
+/** 确认添加：新标签排到末尾，默认信息蓝，进去后再调色 */
+function confirmAddTags(close: () => void): void {
+  if (!tagDraft.value.length) return;
+  quickItems.value = [
+    ...quickItems.value,
+    ...tagDraft.value.map((key): QuickItem => ({ key, tone: 'info' })),
+  ];
+  tagDraft.value = [];
+  close();
 }
 
 /** 移出快捷栏；若移除的正是当前选中项，选中态回落到「全部」 */
@@ -296,8 +343,15 @@ function onDragStart(index: number): void {
   dragFrom.value = index;
 }
 
-function onDragOver(index: number): void {
-  if (dragFrom.value !== null) dragTo.value = index;
+function onDragOver(event: DragEvent, index: number): void {
+  if (dragFrom.value === null) return;
+  dragTo.value = index;
+  /* 靠近列表上下缘时按 dragover 节奏滚动，长列表也能拖到可视区外 */
+  const list = manageListEl.value;
+  if (!list) return;
+  const rect = list.getBoundingClientRect();
+  if (event.clientY < rect.top + DRAG_EDGE) list.scrollTop -= DRAG_SCROLL_STEP;
+  else if (event.clientY > rect.bottom - DRAG_EDGE) list.scrollTop += DRAG_SCROLL_STEP;
 }
 
 /** 落下时重排 managed 段，'all' 始终钉在首位 */
@@ -375,7 +429,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                 <template #expanded>
                   <CSwatchRow
                     :label="quickLabel(item.key)"
-                    :color="toneVar(item.tone)"
+                    :color="itemColor(item)"
                     :active="props.page === 'history' && quickActive === item.key"
                     ripple
                     @click="pickQuick(item.key)"
@@ -420,7 +474,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   v-for="item in quickItems"
                   :key="item.key"
                   :label="quickLabel(item.key)"
-                  :color="toneVar(item.tone)"
+                  :color="itemColor(item)"
                   :active="props.page === 'history' && quickActive === item.key"
                   ripple
                   @click="pickQuick(item.key); close()"
@@ -692,46 +746,106 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       </div>
     </COverlay>
 
-    <!-- 管理快捷栏弹窗：只列可配置项，「全部」不进列表（它固定在侧栏首位） -->
-    <CDialog v-model:open="manageOpen" :title="t('sidebar.side.manage.title')" :message="t('sidebar.side.manage.desc')">
+    <!-- 管理快捷栏弹窗：只列可配置项，「全部」不进列表（它固定在侧栏首位）。
+         标题/底部动作固定，仅中间列表滚动；行底纹统合拖拽柄、色块、名称与删除键 -->
+    <CDialog v-model:open="manageOpen" :title="t('sidebar.side.manage.title')" panel-class="sb-manage-dialog">
       <template #body>
-        <div class="sb-d-manage-body">
-          <div class="sb-d-manage-list">
+        <div class="sb-manage-body">
+          <div ref="manageListEl" class="sb-manage-list">
             <div
               v-for="(item, index) in managed"
               :key="item.key"
-              class="sb-d-manage-row"
+              class="sb-manage-row"
               :class="{ 'is-drag': dragFrom === index }"
               draggable="true"
               @dragstart="onDragStart(index)"
-              @dragover.prevent="onDragOver(index)"
+              @dragover.prevent="onDragOver($event, index)"
               @drop="onDrop"
               @dragend="onDrop"
             >
               <svg class="icon icon-sm sb-d-grip" aria-hidden="true"><use href="#i-drag_indicator" /></svg>
-              <button class="sb-d-swatch-btn" type="button" :aria-label="t('sidebar.side.manage.color')" @click="cycleTone(item)">
-                <i class="sb-d-swatch" :style="{ background: toneVar(item.tone) }" aria-hidden="true"></i>
-              </button>
+
+              <!-- 改色：点击色块开调色 Popover，选色即时写回侧栏 -->
+              <CPopover
+                ref="colorPops"
+                trigger-class="sb-d-swatch-btn"
+                panel-class="sb-color-pop"
+                :trigger-label="t('sidebar.side.manage.color')"
+              >
+                <template #trigger>
+                  <i class="sb-d-swatch" :style="{ background: itemColor(item) }" aria-hidden="true"></i>
+                </template>
+                <template #default="{ close }">
+                  <div class="sb-color-presets">
+                    <button
+                      v-for="tone in TONE_ORDER"
+                      :key="tone"
+                      class="sb-color-preset"
+                      type="button"
+                      :style="{ background: toneVar(tone) }"
+                      :aria-label="t(TONE_LABEL_KEY[tone])"
+                      :title="t(TONE_LABEL_KEY[tone])"
+                      @click="pickTone(item, tone); close()"
+                    >
+                      <svg v-if="!item.custom && item.tone === tone" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+                    </button>
+                  </div>
+                  <label class="sb-color-custom">
+                    <span>{{ t('sidebar.side.manage.customColor') }}</span>
+                    <input
+                      type="color"
+                      :value="customInputValue(item)"
+                      :aria-label="t('sidebar.side.manage.customColor')"
+                      @input="pickCustom(item, $event)"
+                      @change="close()"
+                    />
+                  </label>
+                </template>
+              </CPopover>
+
               <span class="sb-d-manage-name">{{ quickLabel(item.key) }}</span>
-              <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('sidebar.side.manage.remove')" @click="removeQuick(item.key)">
+              <button
+                class="icon-btn icon-btn--sm sb-manage-remove"
+                type="button"
+                :aria-label="t('sidebar.side.manage.remove')"
+                @click="removeQuick(item.key)"
+              >
                 <svg class="icon icon-sm"><use href="#i-close" /></svg>
               </button>
             </div>
           </div>
 
-          <div class="sb-d-manage-add">
-            <span class="muted">{{ t('sidebar.side.manage.add') }}</span>
-            <div class="sb-d-chips">
-              <button v-for="key in addable" :key="key" class="chip" type="button" @click="addQuick(key)">
-                <svg class="icon icon-sm"><use href="#i-add" /></svg>
-                {{ quickLabel(key) }}
-              </button>
-              <span v-if="!addable.length" class="muted">{{ t('sidebar.side.manage.none') }}</span>
-            </div>
-          </div>
+          <button class="btn tone-plain btn--block sb-manage-add" type="button" @click="openTagPicker">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+            {{ t('sidebar.side.manage.add') }}
+          </button>
         </div>
       </template>
       <button class="btn" type="button" @click="manageOpen = false">{{ t('common.confirm') }}</button>
+    </CDialog>
+
+    <!-- 添加标签：独立子弹窗多选，确认后回写管理列表；无候选时给出置灰空态 -->
+    <CDialog v-model:open="tagPickerOpen" :title="t('sidebar.side.manage.add')" panel-class="sb-tag-picker-dialog">
+      <template #body>
+        <div v-if="addable.length" class="sb-tag-picker-list">
+          <CCheckbox
+            v-for="key in addable"
+            :key="key"
+            class="sb-tag-pick"
+            :model-value="tagDraft.includes(key)"
+            @update:model-value="(value) => toggleTagDraft(key, value)"
+          >
+            {{ quickLabel(key) }}
+          </CCheckbox>
+        </div>
+        <p v-else class="sb-tag-picker-empty">{{ t('sidebar.side.manage.tagPickerEmpty') }}</p>
+      </template>
+      <template #default="{ close }">
+        <button class="btn tone-plain" type="button" @click="close">{{ t('common.cancel') }}</button>
+        <button class="btn" type="button" :disabled="!tagDraft.length" @click="confirmAddTags(close)">
+          {{ t('sidebar.side.manage.addConfirm') }}
+        </button>
+      </template>
     </CDialog>
 
     <!-- 调用方浮层（确认弹窗/高级筛选）转发进窗体：.overlay 以 .window 为定位容器，遮罩只罩住客户端窗口 -->
