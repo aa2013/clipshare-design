@@ -3625,12 +3625,12 @@ function onPage(key: SidebarPage): void {
 }
 
 /* ---------- 设置：大尺寸居中弹窗，内部左分类栏 + 右内容 ---------- */
-/* 双类选择器压过全局 .dialog 的 480px 宽；宽高占窗体大部但不出界 */
+/* 双类选择器压过全局 .dialog 的 480px 宽；728×520 ≈ 1.4:1，不超出窗体 */
 .dialog.dialog--set {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  width: min(880px, calc(100% - var(--sp-6) * 2));
+  width: min(728px, calc(100% - var(--sp-6) * 2));
   height: min(520px, calc(100% - var(--sp-6) * 2));
 }
 .pg-set-head {
@@ -3677,7 +3677,7 @@ function onPage(key: SidebarPage): void {
 /* 左分类栏：搜索 + 导航 + 底部版本号；整列禁选（与规则列表同理由） */
 .pg-set-nav {
   flex: none;
-  width: 200px;
+  width: 170px;
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);

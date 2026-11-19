@@ -557,12 +557,12 @@ function commitSrcs(keys: string[]): void {
 </template>
 
 <style scoped>
-/* 面板 720×520：导航+内容布局下 880 偏空；高度对齐设置弹窗家族 */
+/* 面板 728×520（≈1.4:1）：与设置弹窗同宽同高，导航 170px */
 .dialog--clean {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  width: min(720px, calc(100% - var(--sp-6) * 2));
+  width: min(728px, calc(100% - var(--sp-6) * 2));
   height: min(520px, calc(100% - var(--sp-6) * 2));
 }
 
@@ -608,7 +608,7 @@ function commitSrcs(keys: string[]): void {
 }
 .pg-clean-nav {
   flex: none;
-  width: 200px;
+  width: 170px;
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
