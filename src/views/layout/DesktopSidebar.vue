@@ -418,7 +418,19 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
       <!-- 2 展开：快捷栏保留折叠分组；折叠：整组收成图标轨 -->
       <template #default="{ collapsed: folded }">
         <template v-if="!folded">
-          <CFold v-model:open="quickOpen" :title="t('sidebar.side.quick.title')" icon="bolt">
+          <CFold v-model:open="quickOpen" :title="t('sidebar.side.quick.title')" icon="bolt" class="sb-d-quick-fold">
+            <template #action>
+              <button
+                class="icon-btn icon-btn--sm sb-d-quick-manage"
+                type="button"
+                :aria-label="t('sidebar.side.quick.manage')"
+                :title="t('sidebar.side.quick.manage')"
+                @click="manageOpen = true"
+              >
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
+              </button>
+            </template>
+
             <div class="sb-d-quick-list">
               <CSidebarItem
                 v-for="item in quickItems"
@@ -442,20 +454,11 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                 </template>
               </CSidebarItem>
             </div>
-
-            <CSidebarItem :collapsed="false" :label="t('sidebar.side.quick.manage')">
-              <template #expanded>
-                <button class="sb-d-manage" type="button" @click="manageOpen = true">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
-                  {{ t('sidebar.side.quick.manage') }}
-                </button>
-              </template>
-            </CSidebarItem>
           </CFold>
         </template>
 
         <div v-else class="sb-d-rail">
-          <!-- 折叠态：快捷栏收成一枚闪电图标，hover 出完整面板（条目 + 管理） -->
+          <!-- 折叠态：快捷栏收成一枚闪电图标，hover 出完整条目面板 -->
           <CSidebarItem :collapsed="folded" :label="t('sidebar.side.quick.title')">
             <template #collapsed>
               <button
@@ -484,11 +487,6 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   </template>
                 </CSwatchRow>
               </div>
-
-              <button class="sb-d-manage" type="button" @click="manageOpen = true; close()">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
-                {{ t('sidebar.side.quick.manage') }}
-              </button>
             </template>
           </CSidebarItem>
         </div>

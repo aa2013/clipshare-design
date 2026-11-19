@@ -26,9 +26,14 @@ const QUICK_TONE: Record<(typeof QUICK_ITEMS)[number], string> = {
 <template>
   <DemoSection :title="t('component.fold.title')" :desc="t('component.fold.desc')">
     <div class="fold-demos">
-      <!-- 展开态：标题 + 可点条目 + 管理入口，与侧栏快捷栏同构 -->
+      <!-- 展开态：标题 + 可点条目 + 标题行管理入口，与侧栏快捷栏同构 -->
       <div class="fold-demo">
         <CFold v-model:open="quickOpen" :title="t('component.fold.quick')" icon="bolt">
+          <template #action>
+            <button class="icon-btn icon-btn--sm" type="button" :aria-label="t('component.fold.manage')" :title="t('component.fold.manage')">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
+            </button>
+          </template>
           <div class="fold-list">
             <CSwatchRow
               v-for="item in QUICK_ITEMS"
@@ -38,10 +43,6 @@ const QUICK_TONE: Record<(typeof QUICK_ITEMS)[number], string> = {
               ripple
             />
           </div>
-          <button class="fold-manage" type="button">
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tune" /></svg>
-            {{ t('component.fold.manage') }}
-          </button>
         </CFold>
       </div>
 
@@ -78,26 +79,6 @@ const QUICK_TONE: Record<(typeof QUICK_ITEMS)[number], string> = {
   flex-direction: column;
   gap: 2px;
   padding: 2px 0 var(--sp-1);
-}
-.fold-manage {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  min-height: 32px;
-  padding: 0 var(--sp-2);
-  border: none;
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--fs-100);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
-}
-.fold-manage:hover {
-  background: var(--state-hover);
-  color: var(--ink-2);
 }
 /* 筛选摘要行：标签在左、值在右，值用辅助色 */
 .fold-row {

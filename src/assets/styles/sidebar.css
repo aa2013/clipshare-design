@@ -188,6 +188,42 @@ html.win-chrome-clear .sb-d {
   gap: 2px;
   padding: 2px 0 var(--sp-1);
 }
+/* 快捷栏内部滚动：侧栏中段不再整段滚，标题/底部固定，仅条目区滚。
+   CFold 根变 flex 列，body 可收缩，列表在可用高度内自己滚。 */
+.sb-d.cs-sidebar > .cs-sidebar-scroll {
+  overflow-y: hidden;
+}
+.sb-d .sb-d-quick-fold.c-fold {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.sb-d-quick-fold .c-fold-head {
+  flex: none;
+}
+.sb-d-quick-fold .c-fold-body {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.sb-d-quick-fold .c-fold-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sb-d-quick-fold .sb-d-quick-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 管理入口移到标题行尾部：小图标键，弱于标题、强于普通图标 */
+.sb-d-quick-manage {
+  color: var(--muted);
+}
+.sb-d-quick-manage:hover {
+  color: var(--brand);
+}
 /* 色块：10px 圆角方块，纯装饰不随文字变色。
    快捷栏条目已抽成 CSwatchRow，这里的基类留给管理弹窗的改色按钮 */
 .sb-d-swatch {
@@ -202,30 +238,6 @@ html.win-chrome-clear .sb-d {
   color: var(--faint);
 }
 .sb-d-lock.is-on {
-  color: var(--brand);
-}
-
-/* 管理入口：面板底部整行文本按钮，轻材质，不与底部固定入口抢层级 */
-.sb-d-manage {
-  position: relative;
-  overflow: hidden;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  min-height: 36px;
-  padding: 0 var(--sp-2);
-  border: none;
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--fs-200);
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
-}
-.sb-d-manage:hover {
-  background: var(--state-hover);
   color: var(--brand);
 }
 

@@ -239,7 +239,7 @@
     },
     "fold": {
       "title": "Fold panel",
-      "desc": "The whole title row toggles the panel; content height animates via grid 0fr ↔ 1fr, the caret rotates 90°, and the ripple matches the rest of the app",
+      "desc": "The whole title row toggles the panel and can carry a trailing action; content height animates via grid 0fr ↔ 1fr, the caret rotates 90°, and the ripple matches the rest of the app",
       "quick": "Quick bar",
       "all": "All",
       "work": "Work",
