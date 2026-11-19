@@ -262,6 +262,12 @@ html.glass-off .app-top {
   .app-brand-text {
     display: none;
   }
+  /* 窄屏导航改随流左对齐：绝对居中会与右侧动作组相撞（384 基准只剩几像素），
+     左对齐后 logo→导航→右侧图标自然排开，仍余 40px 以上 */
+  .app-nav {
+    position: static;
+    transform: none;
+  }
 }
 /* 主题切换：与旧评审页 .theme-btn 同款（无边框文本钮，悬停 brand） */
 .theme-btn {
