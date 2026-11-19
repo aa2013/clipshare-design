@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import DemoSection from '../../components/cs/DemoSection.vue';
 import CSeg from '../../components/cs/CSeg.vue';
 
-/* 徽标与胶囊 / 分段与页签：chip 单选组、静态标签、badge、滑动指示器 */
+/* 胶囊与分段 / 页签：chip 单选组、静态标签、滑动指示器 */
 const { t } = useI18n();
 
 const chip = ref(0);
@@ -30,10 +30,6 @@ const tab = ref(0);
       </button>
       <span class="chip chip--static">#{{ t('component.chips.tagLink') }}</span>
       <span class="chip chip--static">#{{ t('component.chips.tagWork') }}</span>
-      <span class="badge ok"><svg class="icon icon-sm"><use href="#i-check_circle-fill" /></svg>{{ t('component.chips.synced') }}</span>
-      <span class="badge warn">{{ t('component.chips.unsynced') }}</span>
-      <span class="badge err">{{ t('component.chips.failed') }}</span>
-      <span class="badge">{{ t('component.chips.online3') }}</span>
     </div>
     <div class="demo-row seg-row">
       <CSeg v-model="seg" :options="[t('component.seg.a1'), t('component.seg.a2'), t('component.seg.a3')]" />

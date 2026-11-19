@@ -52,19 +52,15 @@
       "iconBtns": "图标按钮"
     },
     "chips": {
-      "title": "徽标与胶囊",
-      "desc": "chip 可单选可静态、badge 四种语义色；下方分段控件与页签共用 350ms 滑动指示器",
+      "title": "胶囊与分段",
+      "desc": "chip 可单选可静态；下方分段控件与页签共用 350ms 滑动指示器",
       "all": "全部 128",
       "text": "文本 86",
       "images": "图片 24",
       "files": "文件 12",
       "sms": "短信 6",
       "tagLink": "链接",
-      "tagWork": "工作",
-      "synced": "已同步",
-      "unsynced": "未同步",
-      "failed": "失败",
-      "online3": "3 台在线"
+      "tagWork": "工作"
     },
     "seg": {
       "a1": "全部",

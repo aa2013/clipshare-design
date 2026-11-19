@@ -181,7 +181,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .choice-group { display: flex; flex-direction: column; gap: var(--sp-1); }
 .choice-group--row { flex-direction: row; flex-wrap: wrap; gap: var(--sp-2); }
 
-/* 复选：--r-sm 圆角方（与 badge/app-ico 同族）；勾标描画，选中另加图形 pop */
+/* 复选：--r-sm 圆角方（与 app-ico 同族）；勾标描画，选中另加图形 pop */
 .choice--check .mark { border-radius: var(--r-sm); }
 .choice--check .mark svg {
   width: 12px; height: 12px; fill: none; stroke: currentColor;
@@ -254,17 +254,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .nav-item.is-on { background: var(--brand-soft); color: var(--brand-soft-ink); font-weight: var(--fw-medium); }
 .nav-item .count { margin-left: auto; font-size: var(--fs-100); color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* ============ 徽标 / 状态点 ============ */
-.badge {
-  display: inline-flex; align-items: center; gap: 4px; flex: none;
-  font-size: var(--fs-100); font-weight: var(--fw-medium);
-  padding: 2px var(--sp-2); border-radius: var(--r-sm);
-  background: var(--surface-3); color: var(--ink-2);
-}
-.badge.ok { background: var(--success-soft); color: var(--success); }
-.badge.warn { background: var(--warning-soft); color: var(--warning); }
-.badge.err { background: var(--danger-soft); color: var(--danger); }
-.badge.info { background: var(--info-soft); color: var(--info); }
+/* ============ 状态点 ============ */
 .dot { width: 8px; height: 8px; border-radius: var(--r-full); background: var(--faint); flex: none; }
 .dot.ok { background: var(--online); }
 

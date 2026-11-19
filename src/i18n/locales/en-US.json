@@ -52,19 +52,15 @@
       "iconBtns": "Icon buttons"
     },
     "chips": {
-      "title": "Chips & badges",
-      "desc": "Selectable and static chips, four semantic badges; the segmented control and tabs below share the 350ms sliding indicator",
+      "title": "Chips & segments",
+      "desc": "Selectable and static chips; the segmented control and tabs below share the 350ms sliding indicator",
       "all": "All 128",
       "text": "Text 86",
       "images": "Images 24",
       "files": "Files 12",
       "sms": "SMS 6",
       "tagLink": "link",
-      "tagWork": "work",
-      "synced": "Synced",
-      "unsynced": "Unsynced",
-      "failed": "Failed",
-      "online3": "3 online"
+      "tagWork": "work"
     },
     "seg": {
       "a1": "All",
