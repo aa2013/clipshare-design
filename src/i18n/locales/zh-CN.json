@@ -977,10 +977,6 @@
         "retention": { "d7": "7 天", "d30": "30 天", "d90": "90 天", "forever": "永久" },
         "theme": { "light": "亮色", "dark": "暗色" }
       },
-      "retention": {
-        "title": "剪贴板历史保留",
-        "desc": "超过保留期的历史将在后台自动清除。"
-      },
       "licenses": {
         "title": "开源许可"
       },

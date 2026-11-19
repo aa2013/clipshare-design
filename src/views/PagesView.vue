@@ -1294,8 +1294,8 @@ const setFlags = reactive<Record<string, boolean>>({
   sensitive: true,
 });
 const SWITCH_IDS: ReadonlyArray<string> = ['autostart', 'minimize', 'notify', 'syncClip', 'syncMetered', 'skipEmpty', 'sensitive'];
-/** 值 + chevron 行：点击弹单选选择器 */
-const VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'winFace'];
+/** 值 + 下拉行 */
+const VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'winFace', 'retention'];
 
 const setRate = ref('realtime');
 const setConflict = ref('latest');
@@ -1310,10 +1310,9 @@ function setThemeSeg(idx: number): void {
   if ((idx === 1) !== dark.value) toggleTheme();
 }
 
-/** 二级面板：历史保留（单选列表）/ 开源许可（静态列表） */
-type SetSubPage = 'retention' | 'licenses' | null;
+/** 二级面板：开源许可（静态列表） */
+type SetSubPage = 'licenses' | null;
 const subPage = ref<SetSubPage>(null);
-const RETENTION_KEYS: ReadonlyArray<string> = ['d7', 'd30', 'd90', 'forever'];
 const LICENSES: ReadonlyArray<{ name: string; lic: string }> = [
   { name: 'Inter', lic: 'OFL' },
   { name: 'Material Symbols', lic: 'Apache-2.0' },
@@ -1365,12 +1364,14 @@ const langOptions: ReadonlyArray<SelectOption> = LOCALES.map((l) => ({ value: l.
 const rateOptions = computed<SelectOption[]>(() => ['realtime', 'r10', 'r30', 'manual'].map((key) => ({ value: key, label: t(`pages.settings.opt.rate.${key}`) })));
 const conflictOptions = computed<SelectOption[]>(() => ['latest', 'merge'].map((key) => ({ value: key, label: t(`pages.settings.opt.conflict.${key}`) })));
 const winFaceOptions = computed<SelectOption[]>(() => ['glass', 'clear', 'solid'].map((key) => ({ value: key, label: t(`pages.settings.opt.winface.${key}`) })));
+const retentionOptions = computed<SelectOption[]>(() => ['d7', 'd30', 'd90', 'forever'].map((key) => ({ value: key, label: t(`pages.settings.opt.retention.${key}`) })));
 
 function rowSelectValue(id: string): SelectValue | null {
   if (id === 'lang') return locale.value;
   if (id === 'syncRate') return setRate.value;
   if (id === 'conflict') return setConflict.value;
   if (id === 'winFace') return setWinFace.value;
+  if (id === 'retention') return setRetention.value;
   return null;
 }
 function rowSelectOptions(id: string): ReadonlyArray<SelectOption> {
@@ -1378,6 +1379,7 @@ function rowSelectOptions(id: string): ReadonlyArray<SelectOption> {
   if (id === 'syncRate') return rateOptions.value;
   if (id === 'conflict') return conflictOptions.value;
   if (id === 'winFace') return winFaceOptions.value;
+  if (id === 'retention') return retentionOptions.value;
   return [];
 }
 function commitRowSelect(id: string, value: SelectValue): void {
@@ -1389,6 +1391,7 @@ function commitRowSelect(id: string, value: SelectValue): void {
   if (id === 'syncRate') setRate.value = key;
   else if (id === 'conflict') setConflict.value = key;
   else if (id === 'winFace') setWinFace.value = key;
+  else if (id === 'retention') setRetention.value = key;
 }
 
 /** 演示动作反馈：toast 即真实交互终点 */
@@ -2450,38 +2453,8 @@ function onPage(key: SidebarPage): void {
                 </div>
 
                 <div class="pg-set-content">
-                  <!-- 二级：剪贴板历史保留（单选列表） -->
-                  <template v-if="subPage === 'retention'">
-                    <div class="pg-set-subhead">
-                      <button
-                        class="pg-set-back"
-                        type="button"
-                        :title="t('pages.settings.back')"
-                        :aria-label="t('pages.settings.back')"
-                        @click="subPage = null"
-                      >
-                        <svg class="icon" aria-hidden="true"><use href="#i-chevron_left" /></svg>
-                      </button>
-                      <b>{{ t('pages.settings.retention.title') }}</b>
-                    </div>
-                    <CCard class="pg-set-card" padding="sm">
-                      <button
-                        v-for="key in RETENTION_KEYS"
-                        :key="key"
-                        class="pg-set-opt"
-                        :class="{ 'is-on': setRetention === key }"
-                        type="button"
-                        @click="setRetention = key"
-                      >
-                        <span>{{ t(`pages.settings.opt.retention.${key}`) }}</span>
-                        <svg v-if="setRetention === key" class="icon" aria-hidden="true"><use href="#i-check" /></svg>
-                      </button>
-                    </CCard>
-                    <p class="muted pg-set-subdesc">{{ t('pages.settings.retention.desc') }}</p>
-                  </template>
-
                   <!-- 二级：开源许可（静态列表） -->
-                  <template v-else-if="subPage === 'licenses'">
+                  <template v-if="subPage === 'licenses'">
                     <div class="pg-set-subhead">
                       <button
                         class="pg-set-back"
@@ -2565,10 +2538,6 @@ function onPage(key: SidebarPage): void {
                             <span class="c-list-row-desc">{{ rowDesc(row.id) }}</span>
                             <template #action>
                               <CSwitch v-if="SWITCH_IDS.includes(row.id)" v-model="setFlags[row.id]" />
-                              <button v-else-if="row.id === 'retention'" class="pg-set-val" type="button" @click="subPage = 'retention'">
-                                <span>{{ t(`pages.settings.opt.retention.${setRetention}`) }}</span>
-                                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                              </button>
                               <button v-else-if="row.id === 'license'" class="pg-set-val" type="button" :title="t('pages.settings.view')" @click="subPage = 'licenses'">
                                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
                               </button>
@@ -3859,34 +3828,6 @@ function onPage(key: SidebarPage): void {
 }
 .pg-set-back:hover {
   background: var(--state-hover);
-}
-.pg-set-subdesc {
-  margin: 0;
-  padding: 0 var(--sp-2);
-  font-size: var(--fs-100);
-}
-/* 二级单选行（历史保留） */
-.pg-set-opt {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  min-height: 40px;
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r);
-  font-size: var(--fs-200);
-  color: var(--ink);
-  text-align: left;
-  transition: background-color var(--dur-micro) var(--ease);
-}
-.pg-set-opt:hover {
-  background: var(--state-hover);
-}
-.pg-set-opt.is-on {
-  background: var(--brand-soft);
-  color: var(--brand-soft-ink);
 }
 /* 静态许可行（开源许可） */
 .pg-set-lic {
