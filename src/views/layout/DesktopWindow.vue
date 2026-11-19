@@ -7,7 +7,7 @@ import { useGlass } from '../../composables/useGlass';
 import type { SidebarSync } from './sidebarData';
 
 /* 客户端窗口壳：标题栏（窗口点 / 应用标识 / 同步状态 / 外观动作组）+ 主体 + 浮层槽 + toast 宿主。
-   容器规格二选一：desktop 1000×600（默认）或 mobile 470×800（design.md 定案，小屏壳用）。
+   容器规格二选一：desktop 1000×600（默认）或 mobile 384×679（design.md 定案，小屏壳用）。
    背景切换只作用于本窗口内容区，网页舞台背景不受影响。 */
 const props = withDefaults(
   defineProps<{
@@ -17,7 +17,7 @@ const props = withDefaults(
     sync?: SidebarSync;
     /** 窗口根节点附加类：用于调整标题栏或窗口级样式 */
     winClass?: string;
-    /** true = 小屏容器 470×800 */
+    /** true = 小屏容器 384×679 */
     mobile?: boolean;
   }>(),
   { sync: () => ({ done: 0, pending: 0, percent: 0 }), winClass: '', mobile: false },

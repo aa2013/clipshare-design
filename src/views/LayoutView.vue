@@ -20,7 +20,7 @@ const screen = useScreenMode();
       <p class="sb-note">{{ t('sidebar.page.note') }}</p>
     </header>
 
-    <!-- 大屏/小屏页签：小屏壳为 470×800 空态，待后续独立布局填充 -->
+    <!-- 大屏/小屏页签：小屏壳按 384×679 呈现移动端布局（底部导航） -->
     <nav class="sb-mode" :aria-label="t('screenMode.label')">
       <CSeg
         tabs

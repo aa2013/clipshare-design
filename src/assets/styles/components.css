@@ -705,7 +705,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .masonry { column-count: 2; column-gap: var(--sp-3); }
 .masonry > * { break-inside: avoid; margin-bottom: var(--sp-3); }
 
-/* ============ 底部导航（小屏，毛玻璃悬浮条；默认无描边） ============ */
+/* ============ 底部导航（小屏客户端壳，毛玻璃悬浮条；默认无描边；CBottomNav） ============ */
 .bottom-nav {
   position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-nav);
   display: flex; justify-content: space-around; padding: var(--sp-1);
@@ -715,15 +715,15 @@ textarea.input { resize: vertical; min-height: 96px; }
   border: none; border-radius: var(--r-lg);
   box-shadow: var(--shadow-pop);
 }
-.bottom-nav a {
+.bottom-nav button {
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: var(--sp-1) var(--sp-3); border-radius: var(--r);
   color: var(--muted); font-size: var(--fs-100);
   transition: color var(--dur-micro) var(--ease);
 }
-.bottom-nav a .icon { width: var(--icon); height: var(--icon); }
-.bottom-nav a.is-on { color: var(--brand); }
+.bottom-nav button .icon { width: var(--icon); height: var(--icon); }
+.bottom-nav button.is-on { color: var(--brand); }
 
 /* ============ 设备清单 Popover（底栏 / 组件库共用，面板由 CPopover Teleport） ============ */
 .pop-devices { min-width: 232px; display: flex; flex-direction: column; gap: 2px; }

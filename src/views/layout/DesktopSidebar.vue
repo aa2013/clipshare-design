@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CCheckbox from '../../components/cs/CCheckbox.vue';
 import CColorPicker from '../../components/cs/CColorPicker.vue';
@@ -16,8 +16,9 @@ import CTooltip from '../../components/cs/CTooltip.vue';
 import DesktopWindow from './DesktopWindow.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
+import { useSyncDemo } from '../../composables/useSyncDemo';
 import { TAG_OPTIONS } from '../pages/historyData';
-import { ONLINE_DEVICES, SIDEBAR_COUNTS, type SidebarSync } from './sidebarData';
+import { ONLINE_DEVICES, SIDEBAR_COUNTS } from './sidebarData';
 import { stopXfer, xferItems, xferPhase } from '../pages/xferStore';
 
 /** 主区当前页面：历史（快捷栏）与三个底部入口共用同一枚举；传输队列为弹窗不占枚举 */
@@ -85,49 +86,11 @@ const QR_SIDE = 11;
 /** 底栏版本号：空闲态用它平衡左右视觉重量 */
 const APP_VERSION = 'v1.0.2';
 
-/* ---------- 底栏演示动画（同步） ----------
-   同步独立循环：推进 → 充满 → 完成提示 → 淡出 → 停留 → 从头重播。
-   传输的循环已移入 pages/xferStore（底栏 popover 与文件发送页共用一份状态）。 */
-
-/** 动画节拍：80ms 够顺滑，也不至于让主线程过忙 */
-const TICK_MS = 80;
-
-/** 同步：充满耗时 / 完成提示停留 / 重播前间隔（传输的节奏已移入 pages/xferStore） */
-const SYNC_FILL_MS = 8000;
-const SYNC_DONE_MS = 2000;
-const SYNC_RESTART_MS = 4000;
-
-/** 同步的常驻总量：充满即「全部已同步」 */
-const SYNC_TOTAL = 140;
-
-/** 一条进度的相位：running 推进中 / done 已完成提示 / idle 已淡出待重播 */
-type CyclePhase = 'running' | 'done' | 'idle';
-
-/** 同步相位与进度（0–1）；传输的相位与清单来自 pages/xferStore（同名 xferPhase） */
-const syncPhase = ref<CyclePhase>('running');
-const syncProgress = ref(0);
-
-/** 已完成 / 总数：随进度实时变化 */
-const syncDone = computed(() => Math.round(syncProgress.value * SYNC_TOTAL));
-const syncPercent = computed(() => Math.round(syncProgress.value * 100));
-
-/** 各设备同步进度演示：140 条按端分摊，整体进度 × 各自系数，多端有先有后；
-   某端到 100% 即切换完成态（对勾 + 同步完成），与状态栏同步行同款 */
-const DEVICE_SYNC_SHARE = [1.15, 0.92, 1.28] as const;
-const DEVICE_SYNC_TOTAL = [56, 46, 38] as const;
-const deviceSync = computed(() =>
-  ONLINE_DEVICES.map((device, i) => {
-    const p = Math.min(1, syncProgress.value * DEVICE_SYNC_SHARE[i]);
-    const total = DEVICE_SYNC_TOTAL[i];
-    return {
-      ...device,
-      total,
-      done: Math.round(p * total),
-      percent: Math.round(p * 100),
-      complete: p >= 1,
-    };
-  }),
-);
+/* ---------- 底栏演示状态 ----------
+   同步循环抽在 composables/useSyncDemo（模块单例）：大屏侧栏与布局页小屏壳
+   共用同一相位，页签切换时演示不断档；
+   传输的循环在 pages/xferStore（底栏 popover 与文件发送页共用一份状态）。 */
+const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync, sync } = useSyncDemo();
 
 /* 传输清单与相位在 pages/xferStore（拖拽提交的发送同源于此）；
    底栏维持只列发送向的现状，触发器只报发送的整体节奏：running 项的平均进度与平均速率 */
@@ -158,55 +121,6 @@ function openQueue(close: () => void): void {
   close();
   emit('queue');
 }
-
-/** 同步的计时累加器（填充用时 / 停留计时） */
-let syncElapsed = 0;
-let syncHold = 0;
-let ticker: ReturnType<typeof setInterval> | null = null;
-
-/** 推进一条进度：running 累积填充，done 累积停留，idle 累积重播间隔 */
-function advance(
-  phase: CyclePhase,
-  elapsed: number,
-  hold: number,
-  fillMs: number,
-  doneMs: number,
-  restartMs: number,
-): { phase: CyclePhase; elapsed: number; hold: number; progress: number } {
-  if (phase === 'running') {
-    const next = elapsed + TICK_MS;
-    const progress = Math.min(1, next / fillMs);
-    return { phase: progress >= 1 ? 'done' : 'running', elapsed: progress >= 1 ? 0 : next, hold: 0, progress };
-  }
-  if (phase === 'done') {
-    const next = hold + TICK_MS;
-    return { phase: next >= doneMs ? 'idle' : 'done', elapsed: 0, hold: next, progress: 1 };
-  }
-  const next = hold + TICK_MS;
-  return { phase: next >= restartMs ? 'running' : 'idle', elapsed: 0, hold: next, progress: next >= restartMs ? 0 : 1 };
-}
-
-function tick(): void {
-  const syncNext = advance(syncPhase.value, syncElapsed, syncHold, SYNC_FILL_MS, SYNC_DONE_MS, SYNC_RESTART_MS);
-  syncPhase.value = syncNext.phase;
-  syncElapsed = syncNext.elapsed;
-  syncHold = syncNext.hold;
-  syncProgress.value = syncNext.progress;
-}
-
-/* 进入页面即开始循环；离开时清掉定时器，避免卸载后改状态 */
-ticker = setInterval(tick, TICK_MS);
-onBeforeUnmount(() => {
-  if (ticker) clearInterval(ticker);
-  ticker = null;
-});
-
-/** 窗口标题栏的同步汇总：用同一份实时进度 */
-const sync = computed<SidebarSync>(() => ({
-  done: syncDone.value,
-  pending: SYNC_TOTAL - syncDone.value,
-  percent: syncPercent.value,
-}));
 
 const HOST_ID = 'desktop-sidebar';
 
@@ -616,7 +530,7 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   <span v-if="syncPhase === 'running'" key="run" class="sb-d-status-line">
                     <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
                     <span class="sb-d-status-name">{{ t('sidebar.sync.label') }}</span>
-                    <b class="sb-d-status-num">{{ syncDone }}/{{ SYNC_TOTAL }}</b>
+                    <b class="sb-d-status-num">{{ syncDone }}/{{ syncTotal }}</b>
                   </span>
                   <span v-else key="done" class="sb-d-status-line sb-d-status-ok">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>

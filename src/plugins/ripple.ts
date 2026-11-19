@@ -8,7 +8,7 @@ import type { App } from 'vue';
    均由 ripple prop 控制，不再走这里。 */
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .choice, .nav-item, .chip:not(.chip--static), ' +
-  '.menu-item, .tab, .seg > button, .bottom-nav a, ' +
+  '.menu-item, .tab, .seg > button, .bottom-nav button, ' +
   '.c-fold-head, .sb-d-foot-item, .c-color-trigger, ' +
   '[data-ripple]';
 

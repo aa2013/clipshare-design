@@ -79,6 +79,10 @@
       "tagLink": "链接",
       "tagWork": "工作"
     },
+    "mobileNav": {
+      "title": "移动端导航",
+      "desc": "小屏客户端壳三件套：顶栏（动作插槽居右）、横向标签行、毛玻璃悬浮底部导航；切换页签演示见布局页"
+    },
     "seg": {
       "a1": "全部",
       "a2": "在线",
@@ -726,9 +730,16 @@
     "large": "大屏",
     "small": "小屏"
   },
-  "mobileShell": {
-    "empty": "小屏形态待补充",
-    "note": "384 × 679 · 与大屏窗口共用同一组 token"
+  "mobileLayout": {
+    "nav": {
+      "history": "历史",
+      "devices": "设备",
+      "transfer": "传输",
+      "settings": "设置"
+    },
+    "send": "发送",
+    "receive": "接收",
+    "transferEmpty": "暂无传输任务"
   },
   "pagesPage": {
     "desc": "业务页面原型：侧栏切页、主区换内容，窗口内一切交互都是真实状态。",
