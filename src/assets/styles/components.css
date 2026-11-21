@@ -706,26 +706,30 @@ textarea.input { resize: vertical; min-height: 96px; }
 .masonry > * { break-inside: avoid; margin-bottom: var(--sp-3); }
 
 /* ============ 底部导航（小屏客户端壳，毛玻璃悬浮条；默认无描边；CBottomNav） ============ */
-/* 外层容器同样是胶囊（--r-full），与内层选中胶囊同语；条目等宽撑满，避免短标签收缩成圆 */
+/* 外层只负责定位与条目布局；玻璃视觉在 .bn-glass 兄弟层——
+   backdrop-filter 元素互为 backdrop root，选中胶囊若嵌在玻璃层内就采不到页面背景，
+   拆层后胶囊（.bn-thumb）才能做出 dock 之上的二次磨砂 */
 .bottom-nav {
   position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-nav);
   display: flex; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2);
+}
+.bottom-nav .bn-glass {
+  position: absolute; inset: 0; border-radius: var(--r-full);
   background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: none; border-radius: var(--r-full);
+  /* 紧凑玻璃层用小档模糊（--glass-blur-sm 10px）：20px 柔焦在 mesh 底上磨砂不可辨 */
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
   box-shadow: var(--shadow-pop);
 }
 /* 滑动选中胶囊（CBottomNav 渲染 .bn-thumb）：切换时从旧条目平移到新条目；
-   节奏对齐 CSeg 指示器（--dur-indicator 350ms）；brand-soft 70% 导航选中态规范，
-   叠 backdrop-filter 成毛玻璃（dock 内二次磨砂，与浮层材质规范同配方；
-   glass-off 全局开关自动退为实色）；is-ready 门控首次定位，避免挂载时从 0 滑入 */
+   节奏对齐 CSeg 指示器（--dur-indicator 350ms）。
+   选中态 = brand-soft 45% 半透明底，不再自带 backdrop-filter——
+   玻璃感由玻璃层的 10px 磨砂承担，胶囊只是玻璃上的半透明着色（用户定案）；
+   is-ready 门控首次定位，避免挂载时从 0 滑入 */
 .bottom-nav .bn-thumb {
   position: absolute; top: var(--sp-1); bottom: var(--sp-1); left: 0;
   border-radius: var(--r-full);
-  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
   opacity: 0;
 }
 .bottom-nav .bn-thumb.is-ready {

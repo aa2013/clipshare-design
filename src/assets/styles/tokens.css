@@ -152,6 +152,7 @@
   --glass-bg: rgba(247, 250, 253, 0.22);
   --glass-border: rgba(255, 255, 255, 0.22);
   --glass-blur: 20px;
+  --glass-blur-sm: 10px; /* 紧凑玻璃层小档（底部导航悬浮条）：20px 柔焦在 mesh 底上反而看不出磨砂，2026-11-21 用户 F12 定档 */
   --glass-saturate: 1.5;
   /* 卡片毛玻璃：40% 表面色，比浮层更实，保证正文可读；透出 mesh 光晕但不糊字 */
   --card-glass-bg: rgba(255, 255, 255, 0.40);
