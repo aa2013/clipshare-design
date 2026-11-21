@@ -55,6 +55,9 @@ npm run build      # 类型检查 + 生产构建
 - **选中态**：
   - 白色卡片上的 chip/tab/avatar：实色 `brand-soft`
   - 侧栏/顶栏导航：`color-mix(brand-soft 70%, transparent)`
+  - 毛玻璃悬浮导航（底部导航）：彩色透光玻璃胶囊——亮色 `color-mix(brand 12%, transparent)`、
+    暗色 `color-mix(ink 14%, transparent)`，叠二次磨砂（`--glass-blur-sm`）；
+    字形亮色 `brand-soft-ink`、暗色 `on-brand`；淡底 tint 与实心渐变在该材质上已否
   - 不加边框、不加内发丝线
 - **Hover**：
   - 文本按钮：`brand-hover-bg`（品牌 10% 半透明）+ `brand-soft-ink`

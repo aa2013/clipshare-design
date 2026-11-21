@@ -723,14 +723,22 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 /* 滑动选中胶囊（CBottomNav 渲染 .bn-thumb）：切换时从旧条目平移到新条目；
    节奏对齐 CSeg 指示器（--dur-indicator 350ms）。
-   选中态 = brand-soft 45% 半透明底，不再自带 backdrop-filter——
-   玻璃感由玻璃层的 10px 磨砂承担，胶囊只是玻璃上的半透明着色（用户定案）；
+   选中态 = 彩色透光玻璃（2026-11-21 审查子代理定案）：与 dock 同玻璃语言换 tint——
+   亮色：饱和 --brand 12% 蓝色透光玻璃 + 10px 磨砂，mesh 从胶囊后透出（brand-soft 淡灰蓝发灰、
+   38% 色片感、烟熏实灰、中性提亮实白，均已被用户否）；存在感上限 14%、16% 红线；
+   暗色：ink（近白）14% 亮雾薄玻璃，白字形（用户已认可）。
+   磨砂只叠 blur 不叠 saturate（dock 已 1.5）；字形亮色 brand-soft-ink / 暗色 on-brand。
    is-ready 门控首次定位，避免挂载时从 0 滑入 */
 .bottom-nav .bn-thumb {
   position: absolute; top: var(--sp-1); bottom: var(--sp-1); left: 0;
   border-radius: var(--r-full);
-  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+  backdrop-filter: blur(var(--glass-blur-sm));
   opacity: 0;
+}
+html.theme-dark .bottom-nav .bn-thumb {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .bottom-nav .bn-thumb.is-ready {
   opacity: 1;
@@ -749,7 +757,9 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .bottom-nav button:hover:not(.is-on) { color: var(--ink-2); }
 .bottom-nav button:active { transform: scale(0.94); }
-.bottom-nav button.is-on { color: var(--brand); }
+/* 选中字形：亮色蓝玻璃上用深海军 brand-soft-ink，暗色亮雾上用 --on-brand 白 */
+.bottom-nav button.is-on { color: var(--brand-soft-ink); font-weight: var(--fw-medium); }
+html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 
 /* ============ 设备清单 Popover（底栏 / 组件库共用，面板由 CPopover Teleport） ============ */
 .pop-devices { min-width: 232px; display: flex; flex-direction: column; gap: 2px; }
