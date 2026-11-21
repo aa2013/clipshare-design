@@ -706,34 +706,43 @@ textarea.input { resize: vertical; min-height: 96px; }
 .masonry > * { break-inside: avoid; margin-bottom: var(--sp-3); }
 
 /* ============ 底部导航（小屏客户端壳，毛玻璃悬浮条；默认无描边；CBottomNav） ============ */
+/* 外层容器同样是胶囊（--r-full），与内层选中胶囊同语；条目等宽撑满，避免短标签收缩成圆 */
 .bottom-nav {
   position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-nav);
-  display: flex; justify-content: space-around; padding: var(--sp-1) var(--sp-2);
+  display: flex; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: none; border-radius: var(--r-lg);
+  border: none; border-radius: var(--r-full);
   box-shadow: var(--shadow-pop);
 }
-/* 条目：图标 + 文字两行，整体就是选中胶囊（brand-soft 70% 导航选中态规范）；
-   底色淡入 + 轻微回落定帧，按压缩放给足触控反馈；水波纹由插件宿主清单处理 */
+/* 滑动选中胶囊（CBottomNav 渲染 .bn-thumb）：切换时从旧条目平移到新条目；
+   节奏对齐 CSeg 指示器（--dur-indicator 350ms）；brand-soft 70% 导航选中态规范；
+   is-ready 门控首次定位，避免挂载时从 0 滑入 */
+.bottom-nav .bn-thumb {
+  position: absolute; top: var(--sp-1); bottom: var(--sp-1); left: 0;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  opacity: 0;
+}
+.bottom-nav .bn-thumb.is-ready {
+  opacity: 1;
+  transition: transform var(--dur-indicator) var(--ease), width var(--dur-indicator) var(--ease), opacity var(--dur-micro) var(--ease);
+}
+/* 条目：图标 + 文字两行，透明底、文字色随选中切换；按压缩放给足触控反馈；
+   水波纹由插件宿主清单处理 */
 .bottom-nav button {
   position: relative; overflow: hidden;
+  flex: 1 1 0; min-width: 0; white-space: nowrap;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: var(--sp-1) var(--sp-3); border-radius: var(--r-full);
+  padding: var(--sp-1) var(--sp-2); border-radius: var(--r-full);
   color: var(--muted); font-size: var(--fs-100);
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease),
-    transform var(--dur-micro) var(--ease);
+  transition: color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
 .bottom-nav button:hover:not(.is-on) { color: var(--ink-2); }
 .bottom-nav button:active { transform: scale(0.94); }
-.bottom-nav button.is-on {
-  color: var(--brand);
-  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
-  animation: bn-settle var(--dur-micro) var(--ease);
-}
-@keyframes bn-settle { from { transform: scale(0.92); } }
+.bottom-nav button.is-on { color: var(--brand); }
 
 /* ============ 设备清单 Popover（底栏 / 组件库共用，面板由 CPopover Teleport） ============ */
 .pop-devices { min-width: 232px; display: flex; flex-direction: column; gap: 2px; }
