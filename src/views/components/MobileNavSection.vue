@@ -28,9 +28,12 @@ const chipItems = computed(() => [
 
 <template>
   <DemoSection :title="t('component.mobileNav.title')" :desc="t('component.mobileNav.desc')">
-    <!-- 顶栏：品牌标 + 标题居左，动作插槽居右 -->
+    <!-- 顶栏：品牌标形态（logo 渐变块）与节图标形态（图标 + 节名，小屏壳用法） -->
     <div class="demo-row">
       <CMobileBar :title="t('app.title')" class="mnav-bar" />
+    </div>
+    <div class="demo-row">
+      <CMobileBar :title="t('mobileLayout.nav.history')" icon="#i-history" class="mnav-bar" />
     </div>
 
     <!-- 色点标签行：横向滚动，选中实色 brand-soft；演示在 .sb-window 作用域外，故用语义色 token -->

@@ -736,10 +736,7 @@
       "devices": "设备",
       "transfer": "传输",
       "settings": "设置"
-    },
-    "send": "发送",
-    "receive": "接收",
-    "transferEmpty": "暂无传输任务"
+    }
   },
   "pagesPage": {
     "desc": "业务页面原型：侧栏切页、主区换内容，窗口内一切交互都是真实状态。",

@@ -736,10 +736,7 @@
       "devices": "Devices",
       "transfer": "Transfers",
       "settings": "Settings"
-    },
-    "send": "Send",
-    "receive": "Receive",
-    "transferEmpty": "No transfers right now"
+    }
   },
   "pagesPage": {
     "desc": "Business page prototypes: switch pages from the sidebar, swap content in the main area. Everything inside the window is real state.",
