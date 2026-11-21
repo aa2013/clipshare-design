@@ -708,22 +708,38 @@ textarea.input { resize: vertical; min-height: 96px; }
 /* ============ 底部导航（小屏客户端壳，毛玻璃悬浮条；默认无描边；CBottomNav） ============ */
 .bottom-nav {
   position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); z-index: var(--z-nav);
-  display: flex; justify-content: space-around; padding: var(--sp-1);
+  display: flex; justify-content: space-around; padding: var(--sp-1) var(--sp-2);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: none; border-radius: var(--r-lg);
   box-shadow: var(--shadow-pop);
 }
+/* 条目：图标胶囊 + 文字两行（移动端导航惯例）；
+   选中 = 图标淡底胶囊（导航选中态规范 brand-soft 70%）+ 品牌色，胶囊带弹出动画；
+   按压缩放给足触控反馈，水波纹由插件宿主清单处理 */
 .bottom-nav button {
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: var(--sp-1) var(--sp-3); border-radius: var(--r);
+  padding: var(--sp-1) var(--sp-2); border-radius: var(--r);
   color: var(--muted); font-size: var(--fs-100);
-  transition: color var(--dur-micro) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
-.bottom-nav button .icon { width: var(--icon); height: var(--icon); }
+.bottom-nav button:hover:not(.is-on) { color: var(--ink-2); }
+.bottom-nav button:active { transform: scale(0.94); }
+.bottom-nav .bn-ico {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 56px; height: 30px; border-radius: var(--r-full);
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.bottom-nav .bn-ico .icon { width: var(--icon); height: var(--icon); }
 .bottom-nav button.is-on { color: var(--brand); }
+.bottom-nav button.is-on .bn-ico {
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  animation: bn-pop var(--dur-micro-lg) var(--ease);
+}
+@keyframes bn-pop { from { transform: scale(0.6); opacity: 0.35; } }
 
 /* ============ 设备清单 Popover（底栏 / 组件库共用，面板由 CPopover Teleport） ============ */
 .pop-devices { min-width: 232px; display: flex; flex-direction: column; gap: 2px; }

@@ -13,11 +13,11 @@ import { useSyncDemo } from '../../composables/useSyncDemo';
 import { useToast } from '../../composables/useToast';
 import DesktopWindow from './DesktopWindow.vue';
 import { formatSize, stopXfer, xferItems } from '../pages/xferStore';
-import { SIDEBAR_COUNTS } from './sidebarData';
 
 /* 小屏客户端壳：384×679（design.md 定案，与大屏适配下限同一口径，共用同一组 token）。
-   布局映射大屏侧栏：品牌/同步 → 顶栏，快捷栏 → 色点 chip 行，底部入口 → 底部导航
-   （历史/设备/传输/设置；规则为大屏侧栏专属，不进小屏）。
+   按移动端惯例组织：顶栏标题跟随当前节（不放应用名，底部导航已承担节切换），
+   快捷栏 chip 行是历史节的筛选条（只在该节出现），底部导航 = 历史/设备/传输/设置
+   （规则为大屏侧栏专属，不进小屏）。
    主区只演示导航结构：历史/设备/设置为骨架占位，传输节直接呈现 xferStore 实时队列。 */
 
 const HOST_ID = 'mobile-shell';
@@ -42,13 +42,10 @@ const sectionIndex = computed({
 });
 const navItems = computed(() => NAV_ITEMS.map((item) => ({ icon: item.icon, label: t(`mobileLayout.nav.${item.key}`) })));
 
-/** 节标题：沿用页面页的标题字典；历史/设备带大屏同源的演示计数 */
+/** 顶栏标题：跟随当前节名（移动端惯例），底部导航与主区不再重复出现节名 */
 const sectionLabel = computed(() => t(`mobileLayout.nav.${section.value}`));
-const sectionCount = computed(() =>
-  section.value === 'history' ? SIDEBAR_COUNTS.history : section.value === 'devices' ? SIDEBAR_COUNTS.devices : null,
-);
 
-/* 快捷栏 chip：与桌面快捷栏同一组初始条目；
+/* 历史·快捷栏 chip：与桌面快捷栏同一组初始条目，只随历史节出现；
    色块走窗口作用域的中间明度档（--sb-d-*，见 sidebar.css .sb-window），品牌色用填充档 */
 const quickActive = ref('all');
 const chipItems = computed(() => [
@@ -81,7 +78,7 @@ const syncSheetOpen = ref(false);
 <template>
   <DesktopWindow host-id="mobile-shell" mobile win-class="sb-d-window">
     <div class="mb-root">
-      <CMobileBar :title="t('app.title')" logo>
+      <CMobileBar :title="sectionLabel" logo>
         <template #trailing>
           <!-- 同步 pill：点击展开各端同步进度（bottom sheet） -->
           <button class="mb-sync" type="button" :aria-label="t('sidebar.sync.label')" @click="syncSheetOpen = true">
@@ -98,61 +95,62 @@ const syncSheetOpen = ref(false);
         </template>
       </CMobileBar>
 
-      <!-- 快捷栏 chip 行：大屏侧栏快捷栏的横向形态 -->
-      <CChipRow v-model="quickActive" :items="chipItems" />
+      <!-- 快捷栏 chip 行：历史节的筛选条，只在该节出现；显隐随节淡入淡出 -->
+      <Transition name="mb-fade">
+        <CChipRow v-if="section === 'history'" v-model="quickActive" :items="chipItems" />
+      </Transition>
 
-      <!-- 主区：随底部导航切换节；底部悬浮条压住约 72px，滚动内容留出呼吸 -->
+      <!-- 主区：随底部导航切换节（out-in 过渡）；底部悬浮条压住约 72px，滚动内容留出呼吸 -->
       <div class="mb-main">
-        <header class="mb-sec-head">
-          <h4>{{ sectionLabel }}</h4>
-          <span v-if="sectionCount !== null" class="mb-sec-count">{{ sectionCount }}</span>
-        </header>
-
-        <template v-if="section === 'transfer'">
-          <CSeg v-model="xferSeg" class="mb-xfer-seg" :options="[t('mobileLayout.send'), t('mobileLayout.receive')]" />
-          <div v-if="xferSegItems.length" class="mb-xfer-list">
-            <div v-for="item in xferSegItems" :key="item.id" class="mb-xfer-row">
-              <div class="mb-xfer-head">
-                <b>{{ item.name }}</b>
-                <span class="mb-xfer-peer">{{ t(`sidebar.device.${item.peerKey}`) }}</span>
-                <button
-                  v-if="item.status === 'running'"
-                  class="icon-btn icon-btn--sm"
-                  type="button"
-                  :aria-label="t('sidebar.side.status.stopped')"
-                  @click="stopTransfer(item.id)"
-                >
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-stop" /></svg>
-                </button>
+        <Transition name="mb-sec" mode="out-in">
+          <div :key="section" class="mb-sec">
+            <template v-if="section === 'transfer'">
+              <CSeg v-model="xferSeg" class="mb-xfer-seg" :options="[t('mobileLayout.send'), t('mobileLayout.receive')]" />
+              <div v-if="xferSegItems.length" class="mb-xfer-list">
+                <div v-for="item in xferSegItems" :key="item.id" class="mb-xfer-row">
+                  <div class="mb-xfer-head">
+                    <b>{{ item.name }}</b>
+                    <span class="mb-xfer-peer">{{ t(`sidebar.device.${item.peerKey}`) }}</span>
+                    <button
+                      v-if="item.status === 'running'"
+                      class="icon-btn icon-btn--sm"
+                      type="button"
+                      :aria-label="t('sidebar.side.status.stopped')"
+                      @click="stopTransfer(item.id)"
+                    >
+                      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-stop" /></svg>
+                    </button>
+                  </div>
+                  <CXferBar
+                    :value="item.progress"
+                    :left="`${formatSize(Math.round((item.bytes * item.progress) / 100))} / ${item.size}`"
+                    :right="xferRight(item)"
+                  />
+                </div>
               </div>
-              <CXferBar
-                :value="item.progress"
-                :left="`${formatSize(Math.round((item.bytes * item.progress) / 100))} / ${item.size}`"
-                :right="xferRight(item)"
-              />
+              <p v-else class="mb-empty">{{ t('mobileLayout.transferEmpty') }}</p>
+            </template>
+
+            <!-- 其余节：骨架占位（布局页同大屏——只演示导航结构，不搬页面内容） -->
+            <div v-else class="mb-skels">
+              <template v-if="section === 'history'">
+                <div v-for="i in 3" :key="i" class="mb-skel-card">
+                  <CSkeleton :width="36" :height="36" circle />
+                  <div class="mb-skel-lines">
+                    <CSkeleton width="70%" :height="12" />
+                    <CSkeleton width="45%" :height="10" />
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <div v-for="i in section === 'devices' ? 2 : 4" :key="i" class="mb-skel-row">
+                  <CSkeleton :width="28" :height="28" circle />
+                  <CSkeleton width="55%" :height="12" />
+                </div>
+              </template>
             </div>
           </div>
-          <p v-else class="mb-empty">{{ t('mobileLayout.transferEmpty') }}</p>
-        </template>
-
-        <!-- 其余节：骨架占位（布局页同大屏——只演示导航结构，不搬页面内容） -->
-        <div v-else class="mb-skels">
-          <template v-if="section === 'history'">
-            <div v-for="i in 3" :key="i" class="mb-skel-card">
-              <CSkeleton :width="36" :height="36" circle />
-              <div class="mb-skel-lines">
-                <CSkeleton width="70%" :height="12" />
-                <CSkeleton width="45%" :height="10" />
-              </div>
-            </div>
-          </template>
-          <template v-else>
-            <div v-for="i in section === 'devices' ? 2 : 4" :key="i" class="mb-skel-row">
-              <CSkeleton :width="28" :height="28" circle />
-              <CSkeleton width="55%" :height="12" />
-            </div>
-          </template>
-        </div>
+        </Transition>
       </div>
 
       <CBottomNav v-model="sectionIndex" :items="navItems" />
@@ -198,32 +196,28 @@ const syncSheetOpen = ref(false);
   min-height: 0;
 }
 
-/* 主区：唯一滚动面；底部给足悬浮导航的空间 */
+/* 主区：唯一滚动面；底部给足悬浮导航的空间；节内容 out-in 轻过渡（淡出后新节上浮进场） */
 .mb-main {
   flex: 1;
   min-height: 0;
-  padding: 0 var(--sp-4) 88px;
+  padding: var(--sp-2) var(--sp-4) 88px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.mb-sec-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  padding: var(--sp-2) 0 var(--sp-3);
+.mb-sec-enter-active,
+.mb-sec-leave-active {
+  transition: opacity var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
-.mb-sec-head h4 {
-  margin: 0;
-  font-size: var(--fs-400);
-  font-weight: var(--fw-semibold);
+.mb-sec-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
 }
-.mb-sec-count {
-  font-size: var(--fs-100);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.mb-sec-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
-/* 同步 pill：ink 8% 淡底胶囊（浮层内的次级按钮底规范） */
+/* 同步 pill：ink 8% 淡底胶囊（浮层内的次级按钮底规范），按压轻缩反馈 */
 .mb-sync {
   display: inline-flex;
   align-items: center;
@@ -234,10 +228,13 @@ const syncSheetOpen = ref(false);
   color: var(--ink);
   font-size: var(--fs-100);
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
+  transition: background-color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
 .mb-sync:hover {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.mb-sync:active {
+  transform: scale(0.94);
 }
 .mb-sync-line {
   display: inline-flex;

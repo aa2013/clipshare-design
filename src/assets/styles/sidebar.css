@@ -689,3 +689,16 @@ html.win-chrome-clear .sb-d-status {
     padding: var(--sp-4) var(--sp-4) var(--sp-8);
   }
 }
+
+/* ---- 窄屏（≤480）：舞台通栏，384 定宽小屏壳在基准视口内正好放满 ----
+   页面 16px 内边距会把 384 壳挤出视口（基准 384×679 反被裁切）；
+   壳 max-width:100% 只在布局视口不足 384 时收窄（如滚动条占宽），不破坏定宽口径 */
+@media (max-width: 480px) {
+  .sb-stage {
+    width: auto;
+    margin-inline: calc(var(--sp-4) * -1);
+  }
+  .window--mobile {
+    max-width: 100%;
+  }
+}
