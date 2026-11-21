@@ -717,12 +717,15 @@ textarea.input { resize: vertical; min-height: 96px; }
   box-shadow: var(--shadow-pop);
 }
 /* 滑动选中胶囊（CBottomNav 渲染 .bn-thumb）：切换时从旧条目平移到新条目；
-   节奏对齐 CSeg 指示器（--dur-indicator 350ms）；brand-soft 70% 导航选中态规范；
-   is-ready 门控首次定位，避免挂载时从 0 滑入 */
+   节奏对齐 CSeg 指示器（--dur-indicator 350ms）；brand-soft 70% 导航选中态规范，
+   叠 backdrop-filter 成毛玻璃（dock 内二次磨砂，与浮层材质规范同配方；
+   glass-off 全局开关自动退为实色）；is-ready 门控首次定位，避免挂载时从 0 滑入 */
 .bottom-nav .bn-thumb {
   position: absolute; top: var(--sp-1); bottom: var(--sp-1); left: 0;
   border-radius: var(--r-full);
   background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   opacity: 0;
 }
 .bottom-nav .bn-thumb.is-ready {
