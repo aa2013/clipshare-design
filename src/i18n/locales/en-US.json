@@ -738,6 +738,10 @@
       "settings": "Settings"
     }
   },
+  "mobilePages": {
+    "todo": "Demo prototype: this action isn't wired",
+    "transferEmpty": "No transfers right now"
+  },
   "pagesPage": {
     "desc": "Business page prototypes: switch pages from the sidebar, swap content in the main area. Everything inside the window is real state.",
     "note": "Click Rules / Devices / Settings at the bottom of the sidebar, or a quick-bar entry above, and the main area follows. Each page is a placeholder for now and will be filled in one by one."

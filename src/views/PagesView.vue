@@ -22,7 +22,7 @@ import CRingProgress from '../components/cs/CRingProgress.vue';
 import CPickerDialog, { type PickerGroup, type PickerOption } from '../components/cs/CPickerDialog.vue';
 import { emptyRange, type DateRangeValue } from '../composables/dateRange';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
-import MobileShell from './layout/MobileShell.vue';
+import PagesMobile from './pages/PagesMobile.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { SOURCE_GROUPS } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
@@ -1517,7 +1517,7 @@ function onPage(key: SidebarPage): void {
       <p class="sb-note">{{ t('pagesPage.note') }}</p>
     </header>
 
-      <!-- 大屏/小屏页签：小屏壳为 470×800 空态，待后续独立布局填充 -->
+      <!-- 大屏/小屏页签：小屏 = PagesMobile 填真实页面内容（384×679，design.md 定案口径） -->
       <nav class="sb-mode" :aria-label="t('screenMode.label')">
         <CSeg
           tabs
@@ -2591,7 +2591,7 @@ function onPage(key: SidebarPage): void {
           <CConfirmDialog />
           </template>
         </DesktopSidebar>
-        <MobileShell v-else />
+        <PagesMobile v-else />
       </section>
 
       <!-- 右键菜单宿主 + 页级 toast：菜单为 fixed 定位（已按窗体夹取避让），toast 为页级槽 -->

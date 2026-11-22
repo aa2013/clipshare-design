@@ -13,13 +13,15 @@ import DesktopWindow from './DesktopWindow.vue';
    按移动端惯例组织：顶栏 = 节图标 + 节名（不放应用名，底部导航承担节切换），
    快捷栏 chip 行是历史节的筛选条（只在该节出现），底部导航 = 历史/设备/传输/设置
    （规则为大屏侧栏专属，不进小屏）。
-   主区空占位：这里是「布局」页，同大屏一样只呈现导航结构，不搬具体页面内容。 */
+   默认主区空占位（「布局」页只呈现导航结构，不搬页面内容）；
+   提供 #main 插槽即进入内容模式：外部渲染真实页面内容（含自己的筛选 chip 行），
+   内部装饰 chip 行让位；#overlays 透传给 DesktopWindow，页面浮层可进窗体。 */
 
 const { t } = useI18n();
 const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
 
 /* 底部导航：CBottomNav 吃下标，节名/节图标走 computed 双向换算 */
-type MobileSection = 'history' | 'devices' | 'transfer' | 'settings';
+export type MobileSection = 'history' | 'devices' | 'transfer' | 'settings';
 const NAV_ITEMS: ReadonlyArray<{ key: MobileSection; icon: string }> = [
   { key: 'history', icon: '#i-history' },
   { key: 'devices', icon: '#i-devices' },
@@ -51,6 +53,12 @@ const chipItems = computed(() => [
 
 /* 同步 pill → 底部面板：各端同步进度 */
 const syncSheetOpen = ref(false);
+
+/** 插槽契约：#main 提供即进入内容模式（页面页），#overlays 透传页面浮层 */
+defineSlots<{
+  main?: (props: { section: MobileSection }) => unknown;
+  overlays?: () => unknown;
+}>();
 </script>
 
 <template>
@@ -73,14 +81,16 @@ const syncSheetOpen = ref(false);
         </template>
       </CMobileBar>
 
-      <!-- 快捷栏 chip 行：历史节的筛选条，只在该节出现；显隐随节淡入淡出 -->
+      <!-- 快捷栏 chip 行：历史节的筛选条，只在该节出现；内容模式（#main 插槽）由外部自渲染真筛选行 -->
       <Transition name="mb-fade">
-        <CChipRow v-if="section === 'history'" v-model="quickActive" :items="chipItems" />
+        <CChipRow v-if="section === 'history' && !$slots.main" v-model="quickActive" :items="chipItems" />
       </Transition>
 
-      <!-- 主区：空占位（布局页只演示导航结构，不呈现页面内容）；
+      <!-- 主区：默认空占位（布局页只演示导航结构）；提供 #main 插槽即渲染外部真实内容；
            底部悬浮条压住约 72px，留出滚动呼吸 -->
-      <div class="mb-main"></div>
+      <div class="mb-main">
+        <slot v-if="$slots.main" name="main" :section="section" />
+      </div>
 
       <CBottomNav v-model="sectionIndex" :items="navItems" />
     </div>
@@ -111,6 +121,8 @@ const syncSheetOpen = ref(false);
           </div>
         </div>
       </CSheet>
+      <!-- 页面浮层透传：调用方的 sheet/弹窗进同一窗体浮层宿主 -->
+      <slot name="overlays" />
     </template>
   </DesktopWindow>
 </template>

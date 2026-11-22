@@ -12,7 +12,10 @@ const props = withDefaults(
   { left: '', right: '' },
 );
 
-const pct = computed(() => `${Math.min(100, Math.max(0, props.value))}%`);
+/* 几何与文本分离：--p 用小数保证填充平滑，中段百分比文本取整 */
+const clamped = computed(() => Math.min(100, Math.max(0, props.value)));
+const pct = computed(() => `${clamped.value}%`);
+const pctText = computed(() => `${Math.round(clamped.value)}%`);
 </script>
 
 <template>
@@ -20,12 +23,12 @@ const pct = computed(() => `${Math.min(100, Math.max(0, props.value))}%`);
     <i class="xfer-fill" aria-hidden="true"></i>
     <div class="m">
       <span>{{ left }}</span>
-      <span>{{ pct }}</span>
+      <span>{{ pctText }}</span>
       <span>{{ right }}</span>
     </div>
     <div class="m top">
       <span>{{ left }}</span>
-      <span>{{ pct }}</span>
+      <span>{{ pctText }}</span>
       <span>{{ right }}</span>
     </div>
   </div>
