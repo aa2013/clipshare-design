@@ -856,8 +856,9 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 }
 .cdate-clear { flex: none; color: var(--ink-2); }
 
-/* 面板材质与 CPopover 同档：surface 52% 压底 + 14px 模糊，玻璃感来自透出的底层；
-   模糊半径收窄是刻意为之——20px 会把底下的内容糊成一片，玻璃感反而消失。
+/* 面板材质：surface 52% 压底 + 14px 模糊，比菜单/浮层（--glass-bg）更实——
+   日期面板信息密度最高，密集数字要可读；模糊半径也刻意收窄：
+   20px 会把底下的内容糊成一片，玻璃感反而消失。
    flex 纵排 + 面板 min-height:0：place() 钳制 maxHeight 时面板内部滚动，底部操作行常驻 */
 .cdate-pop {
   position: absolute;

@@ -291,8 +291,7 @@ html.glass-off {
   /* 遮罩失去模糊后加深一档，保住弹窗/抽屉的可读性 */
   --scrim: rgba(0, 0, 0, 0.35);
 }
-/* popover / 日期面板是硬编码 52% 半透明底，失去模糊后提为实色 */
-html.glass-off .pop-panel,
+/* 日期面板是硬编码 52% 半透明底，失去模糊后提为实色 */
 html.glass-off .cdate-pop {
   background: var(--surface);
 }

@@ -251,15 +251,12 @@ defineExpose({ close });
 :where(.pop-trigger:hover, .pop-trigger.is-open) {
   background: var(--state-hover);
 }
-/* 面板默认材质：真正的毛玻璃——白面 52% 压底，模糊后的背景透出来占主导；
-   模糊半径收到 14px：太强会把网格光晕糊成一片白，玻璃感反而消失 */
+/* 面板材质沿用 .menu 的毛玻璃（--glass-bg + --glass-blur），与右键菜单同档；
+   旧的 surface 52% + 14px 配方在亮色下读作实色卡片，已否（2026-11 用户评审） */
 .pop-panel {
   min-width: 200px;
   max-height: 320px;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--surface) 52%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
 }
 /* 进出场：轻微上浮 + 淡入，与浮层家族的缓动一致 */
 .pop-enter-active,

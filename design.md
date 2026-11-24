@@ -159,7 +159,7 @@
     - **语义**：打开后选择进草稿，底部「确定」才写回；两端不齐全时确定无效（只收起不改值），「取消」/Esc/外部点击丢弃草稿；面板内点选语义为空→起点、再点成对（早于起点则交换）/同日成单日区间、两端齐全后再点重开；「清除」立即写回空区间并收起。这些语义是契约，换平台时逐条复刻。
     - **周起始**：显示周一；周标签数组按周日起始存（`[日,一,…,六]` / `[Sun,Mon,…,Sat]`），展示时从周一索引开始；不要依赖平台 locale 的默认首日。
     - **结构**：范围与单日期共用同一种单月面板，范围面板共享一份区间状态（跨月靠翻月完成）；年视图只列 1970–2100，无月份网格。单月外壳仍建议自绘（公开控件通常带自己的头部/尺寸约束）。
-    - **状态映射**：端点 `brand-fill`/`on-brand`；今天 `brand-soft`/`brand-soft-ink`；区间 `color-mix(brand-soft 55%, transparent)`/`ink`；hover `state-hover`；弹层材质与 CPopover 同档——`surface` 52% + `blur(14px) saturate(1.6)` + `r-lg` + `shadow-pop`。
+    - **状态映射**：端点 `brand-fill`/`on-brand`；今天 `brand-soft`/`brand-soft-ink`；区间 `color-mix(brand-soft 55%, transparent)`/`ink`；hover `state-hover`；弹层材质：`surface` 52% + `blur(14px) saturate(1.6)` + `r-lg` + `shadow-pop`（比菜单/浮层更实，保证密集日期数字可读）。
     - 本文件不引用任何本地工程或私有实现；跨端只按上述契约与 tokens 落地。
 14. **文本选择菜单**：
     - **菜单层**：`SelectionArea`/`TextField` 传 `contextMenuBuilder`，用 `AdaptiveTextSelectionToolbar` 自定义按钮区——图标+文字横排、项高 32、面板内边距 6、圆角 8；材质为毛玻璃（BackdropFilter blur 10，饱和度 1.5 用 ColorFiltered 矩阵近似或省略，底色按 `--glass-bg` 预计算 ARGB），阴影按 `--shadow-pop` 微调。

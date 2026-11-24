@@ -100,7 +100,7 @@
 | `--scrim` | `rgba(0,0,0,.10)` | `rgba(0,0,0,.10)` | 遮罩底色 |
 | `--scrim-blur` | `10px` | `10px` | 抽屉/底部面板遮罩模糊 |
 | `--scrim-blur-dialog` | `5px` | `5px` | 弹窗遮罩模糊 |
-| `--glass-bg` | `rgba(247,250,253,.22)` | `rgba(22,30,38,.22)` | 菜单、toast、悬浮条 |
+| `--glass-bg` | `rgba(247,250,253,.22)` | `rgba(22,30,38,.22)` | 菜单、Popover、toast、悬浮条 |
 | `--card-glass-bg` | `rgba(255,255,255,.40)` | `rgba(36,41,47,.40)` | 卡片毛玻璃底：比浮层更实，保证正文可读；模糊/饱和度复用 `--glass-blur` / `--glass-saturate` |
 | `--glass-border` | `rgba(255,255,255,.22)` | `rgba(255,255,255,.22)` | **保留但未使用**；默认不描边 |
 | `--glass-blur` | `20px` | `20px` | 毛玻璃模糊半径 |
@@ -111,7 +111,7 @@
 
 - 弹窗：**遮罩是毛玻璃**（scrim blur 5px），**面板自身也是毛玻璃**——85% 半透明渐变 + blur 5px（亮色 `rgba(240,245,251,.85) → rgba(232,238,250,.85)`，暗色 `rgba(46,52,62,.85) → rgba(38,42,53,.85)`；2026-11-15 用户 F12 定档，由实色微渐变改为毛玻璃）。
 - 抽屉/底部面板：遮罩 blur 10px，**内容面板是实色微渐变**（亮色 `#FFFFFF → #EEF2FB`，暗色 `#2E343E → #262A35`；2026-11-14 二次调档：面板退出界面蓝紫家族）。面板不再叠加 `backdrop-filter`。
-- 菜单、toast、悬浮操作条：面板本身是毛玻璃（`--glass-bg` + blur 20px）。
+- 菜单、Popover、toast、悬浮操作条：面板本身是毛玻璃（`--glass-bg` + blur 20px）。
 - 卡片：默认实色 `--surface`；需要透出 mesh 的内容卡用 `--card-glass-bg` + blur 20px（40% 表面色，正文可读性优先）。
 - **毛玻璃总开关（评审模式）**：`html.glass-off`（useGlass，持久化 `cs-glass`，URL 参数 `glass=0|1` 优先）一键关闭全部 `backdrop-filter`；覆盖块在 `tokens.css` 末尾——半透明底退化引用既有 token（`--glass-bg`/`--card-glass-bg` → `--surface`，弹窗面板 → 抽屉同款实色微渐变），遮罩加深为 `.35` 保可读，窗口框架在 sidebar.css 退 `--surface-2`。不改动上表任何定案值，移除类即恢复。
 
