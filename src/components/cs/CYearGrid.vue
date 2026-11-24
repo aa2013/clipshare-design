@@ -92,6 +92,7 @@ onMounted(() => {
         class="cdate-year"
         :class="{ 'is-on': item === year, 'is-current': item === currentYear }"
         type="button"
+        data-ripple
         :data-year="item"
         :tabindex="item === yearFocus ? 0 : -1"
         :aria-selected="item === year"

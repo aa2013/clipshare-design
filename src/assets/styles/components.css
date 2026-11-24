@@ -982,6 +982,7 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 
 .cdate-day {
   position: relative;
+  overflow: hidden;
   z-index: 1;
   width: 36px;
   height: 36px;
@@ -1029,6 +1030,8 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   justify-content: center;
 }
 .cdate-year {
+  position: relative;
+  overflow: hidden;
   width: 72px;
   height: 36px;
   padding: 0;
@@ -1075,6 +1078,7 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 
 .cmonth-btn {
   position: relative;
+  overflow: hidden;
   z-index: 1;
   width: 100%;
   height: 54px;
