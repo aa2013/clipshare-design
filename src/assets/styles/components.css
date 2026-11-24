@@ -118,7 +118,14 @@ textarea.input { resize: vertical; min-height: 96px; }
 .search .input { padding-left: 36px; }
 
 /* ============ 开关（M3 大圆钮：44×24 轨道 + 20px 圆钮，深轨道/浅圆钮） ============ */
-.switch { position: relative; overflow: hidden; border-radius: var(--r-full); display: inline-flex; width: 44px; height: 24px; flex: none; }
+/* 圆钮位置统一走 --knob-x：静态由 is-on 给 0/20px，拖拽时内联变量跟手，
+   进度弧共用同一变量，位移与环永远同拍 */
+.switch {
+  --knob-x: 0px;
+  position: relative; overflow: hidden; border-radius: var(--r-full);
+  display: inline-flex; width: 44px; height: 24px; flex: none;
+  user-select: none; touch-action: pan-y;
+}
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .switch i {
   position: absolute; inset: 0; border-radius: var(--r-full); background: var(--switch-track-off);
@@ -127,22 +134,27 @@ textarea.input { resize: vertical; min-height: 96px; }
 .switch i::after {
   content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
   border-radius: var(--r-full); background: var(--switch-knob-off);
+  transform: translateX(var(--knob-x));
   transition: transform var(--dur-trans) var(--ease), background-color var(--dur-trans) var(--ease);
 }
-.switch input:checked + i { background: var(--switch-track-on); }
-.switch input:checked + i::after { transform: translateX(20px); background: var(--switch-knob-on); }
-.switch input:focus-visible + i { outline: 2px solid var(--brand); outline-offset: 2px; }
+.switch.is-on { --knob-x: 20px; }
+.switch.is-on i { background: var(--switch-track-on); }
+.switch.is-on i::after { background: var(--switch-knob-on); }
+/* 拖拽跟手阶段位移必须无过渡，颜色仍保留 250ms 预览渐变 */
+.switch.is-dragging i::after { transition: background-color var(--dur-trans) var(--ease); }
+/* 焦点环画在开关本体上：overflow:hidden 会裁掉子元素的 outline */
+.switch:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* 开关异步进度：点击后圆钮内出现 Material 式不确定进度
-   （容器旋转 1.4s + 弧长呼吸 1.33s），进度环跟随圆钮位移，
-   操作完成后状态才以 250ms 滑动到位；期间锁定点击。失败时轨道闪红并回弹。 */
+/* 开关异步进度：点击即落目标态（圆钮位移/轨道变色），圆钮内同时起
+   Material 式不确定进度（容器旋转 + 弧长呼吸），失败才回弹原位并闪红；
+   期间锁定点击。 */
 .switch .spinner {
   position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; z-index: 1;
   display: flex; align-items: center; justify-content: center;
   opacity: 0; pointer-events: none;
+  transform: translateX(var(--knob-x));
   transition: opacity var(--dur-micro) var(--ease), transform var(--dur-trans) var(--ease);
 }
-.switch input:checked ~ .spinner { transform: translateX(20px); }
 .switch .spinner svg { width: 14px; height: 14px; color: var(--brand); }
 .switch .spinner circle { stroke-dasharray: 1 100; }
 .switch.is-loading .spinner { opacity: 1; }

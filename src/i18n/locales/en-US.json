@@ -106,7 +106,7 @@
       "on": "Setting enabled",
       "off": "Setting disabled",
       "fail": "Operation failed: device not responding, reverted",
-      "arcNote": "Clicking spins a Material head-to-tail chase arc inside the knob; state lands on completion; failure flashes red and reverts."
+      "arcNote": "Drag the knob to switch sides: past the midpoint the track previews the target color, and release past it commits like a click; releasing back on the original side does nothing. Async switches land on the target immediately with the progress arc and slide back only on failure."
     },
     "choice": {
       "title": "Radio & checkbox",
@@ -543,7 +543,7 @@
       "r7": "page-level switches, empty-state platform carousel (2.4s interval)",
       "r8": "site-wide standard easing",
       "r9": "spring feedback for selection only",
-      "r10": "Material head-to-tail chase arc inside the knob (1.33s rotation + dash grow/shrink in the same cycle, seamless loop), arc follows the knob; 250ms settle on completion/failure (5s demo); input locked while running",
+      "r10": "Material head-to-tail chase arc inside the knob (1.33s rotation + dash grow/shrink in the same cycle, seamless loop), arc follows the knob; lands on the target at click and only slides back on failure (250ms, 5s demo), input locked while running; the knob is draggable and commits past the midpoint",
       "r11": "ripple: press feedback for every clickable element — buttons/FAB/switch/chip/menu items/rows/tabs/segments/nav items, spreads from the press point to the farthest corner, current color"
     },
     "glass": {
