@@ -41,6 +41,15 @@ const statusOptions = computed<SelectOption[]>(() => [
   { value: 'failed', label: t('component.select.status.failed') },
 ]);
 
+/* 长列表：面板 280px 上限内滚动、键盘高亮跟随滚动 */
+const longOptions = computed<SelectOption[]>(() =>
+  Array.from({ length: 24 }, (_, i) => ({
+    value: `l${i}`,
+    label: t('component.select.longItem', { n: String(i + 1).padStart(2, '0') }),
+  })),
+);
+const long = ref<SelectValue | null>('l0');
+
 function labelOf(options: SelectOption[], value: SelectValue | null): string {
   return options.find((option) => option.value === value)?.label ?? t('component.select.placeholder');
 }
@@ -71,6 +80,15 @@ function announce(options: SelectOption[], value: SelectValue): void {
         <div class="field">
           <label>{{ t('component.select.noOptions') }}</label>
           <CSelect :model-value="empty" :options="emptyOptions" :placeholder="t('component.select.placeholder')" />
+        </div>
+        <div class="field">
+          <label>{{ t('component.select.longTitle') }}</label>
+          <CSelect
+            :model-value="long"
+            :options="longOptions"
+            :placeholder="t('component.select.placeholder')"
+            @update:model-value="(value) => { long = value; announce(longOptions, value); }"
+          />
         </div>
       </div>
       <div class="col">

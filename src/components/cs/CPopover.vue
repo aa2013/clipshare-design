@@ -126,8 +126,11 @@ function onDocumentPointerDown(event: PointerEvent): void {
   close();
 }
 
-/** 面板展开期间任一滚动容器滚动都收起，避免浮层与触发器脱位 */
-function onPageScroll(): void {
+/** 面板展开期间页面滚动即收起，避免浮层与触发器脱位；
+    面板自身滚动（长内容）不算页面滚动 */
+function onPageScroll(event: Event): void {
+  const target = event.target;
+  if (target instanceof Node && popEl.value?.contains(target)) return;
   close();
 }
 

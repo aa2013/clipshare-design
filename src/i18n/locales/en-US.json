@@ -146,7 +146,9 @@
       "disabledValue": "All devices",
       "deviceTitle": "Pick a device",
       "statusTitle": "Sync status",
-      "note": "While open, arrow keys move the highlight, Enter commits and Esc collapses; scrolling or clicking outside closes it.",
+      "longTitle": "Long list",
+      "longItem": "Option {n}",
+      "note": "While open, arrow keys move the highlight, Enter commits and Esc collapses; scrolling or clicking outside closes it, and long lists scroll inside the panel.",
       "picked": "Selected: {label}",
       "cat": {
         "all": "Everything",

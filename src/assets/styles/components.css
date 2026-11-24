@@ -532,6 +532,9 @@ textarea.input { resize: vertical; min-height: 96px; }
 .cselect-pop {
   position: absolute; min-width: 0;
   display: flex; flex-direction: column; gap: 2px;
+  /* 上限兜底与 CSelect 的 POP_MAX_HEIGHT 同值：定位量测前先有约束，长列表不撑破视口；
+     真实可用高度由 JS 逐次写入 inline max-height（收窄到窗口边缘） */
+  max-height: 280px;
   overflow-y: auto; overscroll-behavior: contain;
   transform-origin: top center;
   /* 与 .menu 同一毛玻璃材质；顶栏这类带 backdrop-filter 的容器会形成 backdrop root，

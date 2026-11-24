@@ -162,6 +162,8 @@ async function placePop(): Promise<void> {
     const spaceBelow = window.innerHeight - triggerRect.bottom - EDGE;
     const spaceAbove = triggerRect.top - EDGE;
     const flip = spaceBelow < Math.min(height, MIN_POP_HEIGHT) && spaceAbove > spaceBelow;
+    /* 高度同时受 280 上限与可用空间约束：超出即面板内部滚动，不越出视口 */
+    const maxHeight = Math.min(POP_MAX_HEIGHT, Math.max(0, Math.round(flip ? spaceAbove : spaceBelow)));
     const left = Math.min(
       Math.max(triggerRect.left, EDGE),
       Math.max(window.innerWidth - width - EDGE, EDGE),
@@ -171,6 +173,7 @@ async function placePop(): Promise<void> {
       width: `${Math.round(width)}px`,
       minWidth: '',
       maxWidth: '',
+      maxHeight: `${maxHeight}px`,
       left: `${Math.round(left)}px`,
       top: flip ? '' : `${Math.round(triggerRect.bottom + POP_GAP)}px`,
       bottom: flip ? `${Math.round(window.innerHeight - triggerRect.top + POP_GAP)}px` : '',
@@ -193,6 +196,7 @@ async function placePop(): Promise<void> {
   const spaceBelow = bottom - triggerRect.bottom - EDGE;
   const spaceAbove = triggerRect.top - top - EDGE;
   const flip = spaceBelow < Math.min(height, MIN_POP_HEIGHT) && spaceAbove > spaceBelow;
+  const maxHeight = Math.min(POP_MAX_HEIGHT, Math.max(0, Math.round(flip ? spaceAbove : spaceBelow)));
 
   const maxLeft = right - EDGE - triggerRect.left - width;
   const leftOffset = Math.max(left + EDGE - triggerRect.left, Math.min(0, maxLeft));
@@ -201,6 +205,7 @@ async function placePop(): Promise<void> {
     width: `${Math.round(width)}px`,
     minWidth: '',
     maxWidth: '',
+    maxHeight: `${maxHeight}px`,
     left: `${Math.round(leftOffset)}px`,
   };
   if (flip) {
@@ -354,8 +359,11 @@ function onDocumentPointerDown(event: PointerEvent): void {
   close();
 }
 
-/** 面板展开期间任一滚动容器滚动都收起，避免浮层与触发器脱位 */
-function onPageScroll(): void {
+/** 面板展开期间页面滚动即收起，避免浮层与触发器脱位；
+    面板自身的长列表滚动不算页面滚动，否则一滚就收起 */
+function onPageScroll(event: Event): void {
+  const target = event.target;
+  if (target instanceof Node && popEl.value?.contains(target)) return;
   close();
 }
 
