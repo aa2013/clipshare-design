@@ -81,7 +81,7 @@
     },
     "mobileNav": {
       "title": "Mobile navigation",
-      "desc": "Small-screen client chrome: top app bar (trailing slot), horizontal tag chips and the floating glass bottom nav; see the Layout page for the live demo"
+      "desc": "Floating glass bottom navigation for small screens: a 350ms sliding selection capsule with icon + label; see the Layout page for the full shell"
     },
     "seg": {
       "a1": "All",
