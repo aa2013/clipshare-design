@@ -17,16 +17,16 @@ import CSeg from '../components/cs/CSeg.vue';
 import CSwitch from '../components/cs/CSwitch.vue';
 import CToastHost from '../components/cs/CToastHost.vue';
 import CTooltip from '../components/cs/CTooltip.vue';
-import CRingProgress from '../components/cs/CRingProgress.vue';
 import CPickerDialog, { type PickerGroup, type PickerOption } from '../components/cs/CPickerDialog.vue';
 import DesktopSidebar, { type SidebarPage } from './layout/DesktopSidebar.vue';
 import PagesMobile from './pages/PagesMobile.vue';
+import AddDeviceDialog from './pages/AddDeviceDialog.vue';
 import HistoryFilterForm from './pages/HistoryFilterForm.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { cloneFilters, emptyFilters, hasActiveFilters, matchesHistoryFilters, type HistoryFilters } from './pages/historyFilters';
 import { downloadHistory } from './pages/historyExport';
 import { SOURCE_GROUPS, sourceName } from './pages/sourceData';
-import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
+import { FOUND_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
 import SendPendingDialog from './pages/SendPendingDialog.vue';
 import XferQueueDialog from './pages/XferQueueDialog.vue';
 import DataCleanDialog from './pages/DataCleanDialog.vue';
@@ -835,47 +835,15 @@ function stopDiscover(): void {
 /* 进行中的发现阶段（节标题旁的单行进度文本用） */
 const currentPhase = computed(() => (phaseIndex.value >= 0 ? DISCOVERY_PHASES[phaseIndex.value] : null));
 
-/* 手动添加弹窗：输入 IP/端口连接（真实场景），演示按尝试交替成败 */
+/* 手动添加弹窗：输入/连接演示在共享组件内，成功回写 paired */
 const addOpen = ref(false);
-const addIp = ref('192.168.1.33');
-const addPort = ref('9370');
-const addBusy = ref(false);
-const addFailed = ref(false);
-const addFailNext = ref(false);
-const addValid = computed(() => addIp.value.trim().length > 0 && /^\d{1,5}$/.test(addPort.value.trim()) && Number(addPort.value) >= 1 && Number(addPort.value) <= 65535);
 
 function openAddDialog(): void {
-  addFailed.value = false;
-  addBusy.value = false;
   addOpen.value = true;
 }
 
-function connectManual(): void {
-  if (!addValid.value || addBusy.value) return;
-  addBusy.value = true;
-  addFailed.value = false;
-  const fail = addFailNext.value;
-  addFailNext.value = !fail;
-  window.setTimeout(() => {
-    addBusy.value = false;
-    /* 弹窗已被取消时不再产生结果 */
-    if (!addOpen.value) return;
-    if (fail) {
-      addFailed.value = true;
-      toast(t('pages.devices.disc.failed'), 'err');
-      return;
-    }
-    const device = MANUAL_DEVICES.find((item) => !paired.value.some((p) => p.key === item.key));
-    if (!device) {
-      toast(t('pages.devices.disc.addEmpty'), 'warn');
-      addOpen.value = false;
-      return;
-    }
-    /* 连接成功：并入我的设备，IP 用弹窗里输入的地址 */
-    paired.value = [...paired.value, { key: device.key, os: device.os, protocol: device.protocol, online: true, deviceId: device.deviceId, ip: addIp.value.trim() }];
-    toast(t('pages.devices.disc.added', { name: t(`sidebar.device.${device.key}`) }), 'ok');
-    addOpen.value = false;
-  }, 1400);
+function onManualAdded(device: PairedDevice): void {
+  paired.value = [...paired.value, device];
 }
 
 /** 配对：短暂「配对中」后并入我的设备；全部配完回空态轮换 */
@@ -1876,39 +1844,13 @@ function onPage(key: SidebarPage): void {
             @update:open="srcPickerOpen = false"
           />
 
-          <!-- 手动添加设备弹窗：IP/端口输入；连接演示交替成败，失败留在弹窗并显示错误行 -->
-          <CDialog :open="addOpen" :title="t('pages.devices.disc.add')" @update:open="addOpen = false">
-            <template #body>
-              <div class="pg-dev-add">
-                <div class="pg-dev-add-fields">
-                  <label class="pg-dev-add-field">
-                    <span>{{ t('pages.devices.ip') }}</span>
-                    <input v-model="addIp" class="input input--mono" type="text" :disabled="addBusy" />
-                  </label>
-                  <label class="pg-dev-add-field pg-dev-add-field--port">
-                    <span>{{ t('pages.devices.disc.port') }}</span>
-                    <input v-model="addPort" class="input input--mono" type="text" inputmode="numeric" :disabled="addBusy" />
-                  </label>
-                </div>
-                <p v-if="addFailed" class="pg-dev-add-error" role="alert">{{ t('pages.devices.disc.failed') }}</p>
-              </div>
-            </template>
-            <button class="btn tone-plain" type="button" :disabled="addBusy" @click="addOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              class="btn pg-dev-add-connect"
-              type="button"
-              :disabled="!addValid || addBusy"
-              :aria-label="addBusy ? t('pages.devices.connecting') : undefined"
-              @click="connectManual"
-            >
-              <span v-if="addBusy" class="pg-dev-add-spin" aria-hidden="true">
-                <CRingProgress :value="25" :size="14" :stroke="2" :label="t('pages.devices.connecting')" />
-              </span>
-              <template v-else>{{ t('pages.devices.disc.connect') }}</template>
-            </button>
-          </CDialog>
+          <!-- 手动添加设备弹窗：输入/连接演示在共享组件内（与页面页小屏共用） -->
+          <AddDeviceDialog
+            :open="addOpen"
+            :paired-keys="paired.map((device) => device.key)"
+            @update:open="addOpen = false"
+            @added="onManualAdded"
+          />
 
           <!-- 历史详情抽屉：来源清除/重选、标签增删、全内容编辑；底栏编辑 + 展开/收起（design.md 1.3.3-1.3.5） -->
           <CDrawer :open="!!detailItem" :title="t('pages.detail.title')" :wide="detailWide" @update:open="closeDetail">
@@ -2739,48 +2681,6 @@ function onPage(key: SidebarPage): void {
   min-width: 17px;
   letter-spacing: 2px;
   text-align: left;
-}
-/* 手动添加弹窗：IP/端口两栏一行，失败时错误行 */
-.pg-dev-add {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-.pg-dev-add-fields {
-  display: flex;
-  gap: var(--sp-3);
-}
-.pg-dev-add-field {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  font-size: var(--fs-200);
-  color: var(--ink-2);
-}
-.pg-dev-add-field--port {
-  flex: none;
-  width: 110px;
-}
-.pg-dev-add-error {
-  margin: 0;
-  font-size: var(--fs-200);
-  color: var(--danger);
-}
-/* 连接按钮的无界进度：小环自转 */
-.pg-dev-add-spin {
-  display: inline-flex;
-  margin-right: var(--sp-1);
-  animation: pg-dev-add-rotate 0.9s linear infinite;
-}
-@keyframes pg-dev-add-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* 只有环形进度时保持按钮宽度不跳 */
-.pg-dev-add-connect {
-  min-width: 52px;
 }
 /* 筛选无结果的整行提示 */
 .pg-dev-none {

@@ -18,6 +18,7 @@ import { useSyncDemo } from '../../composables/useSyncDemo';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
 import MobileShell from '../layout/MobileShell.vue';
+import AddDeviceDialog from './AddDeviceDialog.vue';
 import HistoryFilterForm from './HistoryFilterForm.vue';
 import { HISTORY_ITEMS } from './historyData';
 import { cloneFilters, emptyFilters, hasActiveFilters, matchesHistoryFilters, type HistoryFilters } from './historyFilters';
@@ -206,6 +207,12 @@ function onSectionChange(section: string): void {
 /** 已配对设备（本机不列）；配对/筛选都改这份本地清单 */
 const paired = ref<PairedDevice[]>(PAIRED_DEVICES.filter((device) => !device.current).map((device) => ({ ...device })));
 
+/** 手动添加设备：输入/连接演示复用桌面同一弹窗组件，成功回写清单 */
+const addOpen = ref(false);
+function onManualAdded(device: PairedDevice): void {
+  paired.value = [...paired.value, device];
+}
+
 /** 我的设备筛选：与桌面 DEVICE_FILTERS 同款（全部/在线/离线） */
 type DeviceFilter = 'all' | 'online' | 'offline';
 const DEVICE_FILTERS: ReadonlyArray<{ key: DeviceFilter; labelKey: string }> = [
@@ -253,6 +260,14 @@ function clearDiscoverTimers(): void {
     clearInterval(dotsTimer);
     dotsTimer = null;
   }
+}
+
+/** 发现按钮旋转方向：每次点击重开取反（再次点击 = 逆向旋转） */
+const discoverReversed = ref(false);
+
+function restartDiscover(): void {
+  discoverReversed.value = !discoverReversed.value;
+  startDiscover();
 }
 
 function startDiscover(): void {
@@ -582,21 +597,47 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
             <h5 class="pm-sec-title pm-sec-title--gap">{{ t('pages.devices.foundTitle') }}</h5>
             <div class="pm-found">
               <div class="pm-found-head">
-                <span class="pm-relay" :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'" aria-hidden="true">
-                  <svg class="icon"><use href="#i-hub" /></svg>
-                </span>
-                <span v-if="discover === 'searching' && currentPhase" class="pm-phase" role="status">
-                  {{ t(currentPhase.labelKey) }}<span>{{ '.'.repeat(dotsCount) }}</span>
+                <span
+                  class="pm-relay"
+                  :class="relayStatus === 'failed' ? 'is-fail' : 'is-ok'"
+                  role="img"
+                  :aria-label="t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk')"
+                  :title="t(relayStatus === 'failed' ? 'pages.devices.disc.relayFail' : 'pages.devices.disc.relayOk')"
+                >
+                  <svg class="icon" aria-hidden="true"><use href="#i-hub" /></svg>
                 </span>
                 <button
                   class="icon-btn icon-btn--sm pm-discover"
-                  :class="{ 'is-running': discover === 'searching' }"
+                  :class="{ 'is-running': discover === 'searching', 'is-rev': discoverReversed }"
                   type="button"
-                  :aria-label="t(discover === 'searching' ? 'pages.devices.disc.stop' : 'pages.devices.discover')"
-                  @click="discover === 'searching' ? stopDiscover() : startDiscover()"
+                  :title="t('pages.devices.discover')"
+                  :aria-label="t('pages.devices.discover')"
+                  @click="restartDiscover"
                 >
-                  <svg class="icon" aria-hidden="true"><use :href="discover === 'searching' ? '#i-stop' : '#i-sync'" /></svg>
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync" /></svg>
                 </button>
+                <button
+                  class="icon-btn icon-btn--sm"
+                  type="button"
+                  :title="t('pages.devices.disc.add')"
+                  :aria-label="t('pages.devices.disc.add')"
+                  @click="addOpen = true"
+                >
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+                </button>
+                <button
+                  v-if="discover === 'searching'"
+                  class="icon-btn icon-btn--sm"
+                  type="button"
+                  :title="t('pages.devices.disc.stop')"
+                  :aria-label="t('pages.devices.disc.stop')"
+                  @click="stopDiscover"
+                >
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-stop" /></svg>
+                </button>
+                <span v-if="discover === 'searching' && currentPhase" class="pm-phase" role="status">
+                  {{ t(currentPhase.labelKey) }}<span>{{ '.'.repeat(dotsCount) }}</span>
+                </span>
               </div>
               <div v-if="discover !== 'found'" class="pm-dev-list">
                 <CCard class="pm-dev-card pm-scan" aria-hidden="true">
@@ -762,6 +803,15 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
           <p class="pm-sheet-text">{{ sheetItem.text }}</p>
         </div>
       </CSheet>
+
+      <!-- 手动添加设备：与桌面共用弹窗组件（输入/连接演示），成功回写本页设备清单 -->
+      <AddDeviceDialog
+        :open="addOpen"
+        :paired-keys="paired.map((device) => device.key)"
+        toast-host="mobile-shell"
+        @update:open="addOpen = false"
+        @added="onManualAdded"
+      />
     </template>
   </MobileShell>
 </template>
@@ -944,24 +994,27 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 .pm-found-head {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   margin-bottom: var(--sp-2);
 }
+/* 中转状态：只留 14px hub 图标（不套色底），28px 槽位与右侧图标钮对齐 */
 .pm-relay {
   display: inline-flex;
   width: 28px;
   height: 28px;
+  flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-full);
+}
+.pm-relay .icon {
+  width: 14px;
+  height: 14px;
 }
 .pm-relay.is-ok {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--online);
 }
 .pm-relay.is-fail {
   color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 .pm-phase {
   flex: 1;
@@ -972,9 +1025,24 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: right;
 }
-.pm-discover.is-running {
-  color: var(--brand);
+/* 发现中 sync 自转；每次重开方向取反（再次点击 = 逆向旋转） */
+.pm-discover.is-running .icon {
+  animation: pm-disc-spin 3s linear infinite;
+}
+.pm-discover.is-running.is-rev .icon {
+  animation: pm-disc-spin-rev 3s linear infinite;
+}
+@keyframes pm-disc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pm-disc-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
 }
 .pm-scan-lines {
   flex: 1;
