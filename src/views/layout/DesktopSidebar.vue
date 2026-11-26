@@ -8,7 +8,7 @@ import CDeviceTag from '../../components/cs/CDeviceTag.vue';
 import CFold from '../../components/cs/CFold.vue';
 import COverlay from '../../components/cs/COverlay.vue';
 import CPopover from '../../components/cs/CPopover.vue';
-import CRingProgress from '../../components/cs/CRingProgress.vue';
+import CProgressStatus from '../../components/cs/CProgressStatus.vue';
 import CSidebar from '../../components/cs/CSidebar.vue';
 import CSidebarItem from '../../components/cs/CSidebarItem.vue';
 import CSwatchRow from '../../components/cs/CSwatchRow.vue';
@@ -90,7 +90,7 @@ const APP_VERSION = 'v1.0.2';
    同步循环抽在 composables/useSyncDemo（模块单例）：大屏侧栏与布局页小屏壳
    共用同一相位，页签切换时演示不断档；
    传输的循环在 pages/xferStore（底栏 popover 与文件发送页共用一份状态）。 */
-const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync, sync } = useSyncDemo();
+const { syncDone, syncPercent, syncTotal, deviceSync, sync } = useSyncDemo();
 
 /* 传输清单与相位在 pages/xferStore（拖拽提交的发送同源于此）；
    底栏维持只列发送向的现状，触发器只报发送的整体节奏：running 项的平均进度与平均速率 */
@@ -525,19 +525,14 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
             :trigger-label="t('sidebar.sync.label')"
           >
             <template #trigger>
-              <span class="sb-d-status-item">
-                <Transition name="sb-sync-text" mode="out-in">
-                  <span v-if="syncPhase === 'running'" key="run" class="sb-d-status-line">
-                    <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
-                    <span class="sb-d-status-name">{{ t('sidebar.sync.label') }}</span>
-                    <b class="sb-d-status-num">{{ syncDone }}/{{ syncTotal }}</b>
-                  </span>
-                  <span v-else key="done" class="sb-d-status-line sb-d-status-ok">
-                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                    <span>{{ t('sidebar.sync.done') }}</span>
-                  </span>
-                </Transition>
-              </span>
+              <CProgressStatus
+                :percent="syncPercent"
+                :label="t('sidebar.sync.label')"
+                :done-label="t('sidebar.sync.done')"
+                :aria-label="t('sidebar.sync.label')"
+              >
+                <template #value>{{ syncDone }}/{{ syncTotal }}</template>
+              </CProgressStatus>
             </template>
 
             <div class="pop-sync">
@@ -550,17 +545,15 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                   <b>{{ t(`sidebar.device.${device.key}`) }}</b>
                   <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
                 </span>
-                <Transition name="sb-sync-text" mode="out-in">
-                  <span v-if="!device.complete" key="run" class="pop-sync-line">
-                    <CRingProgress :value="device.percent" :size="16" :label="t(`sidebar.device.${device.key}`)" />
-                    <span class="pop-sync-state">{{ t('sidebar.sync.label') }}</span>
-                    <b class="pop-sync-num">{{ device.done }}/{{ device.total }}</b>
-                  </span>
-                  <span v-else key="ok" class="pop-sync-line pop-sync-ok">
-                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                    <span>{{ t('sidebar.sync.done') }}</span>
-                  </span>
-                </Transition>
+                <CProgressStatus
+                  :percent="device.percent"
+                  :size="16"
+                  :label="t('sidebar.sync.label')"
+                  :done-label="t('sidebar.sync.done')"
+                  :aria-label="t(`sidebar.device.${device.key}`)"
+                >
+                  <template #value>{{ device.done }}/{{ device.total }}</template>
+                </CProgressStatus>
               </div>
             </div>
           </CPopover>
@@ -578,19 +571,20 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
           <template #trigger>
             <span class="sb-d-status-right">
               <Transition name="sb-xfer" mode="out-in">
-                <!-- 传输进行中：环形进度 + 实时速率 -->
-                <span v-if="xferPhase === 'running'" key="running" class="sb-d-status-item">
-                  <CRingProgress :value="Math.round(xferAvgProgress)" :label="t('sidebar.side.status.transfer')" />
-                  <span class="sb-d-status-name">{{ t('sidebar.side.status.transfer') }}</span>
-                  <span class="sb-d-status-dot" aria-hidden="true">·</span>
-                  <b class="sb-d-status-num">{{ xferSpeed }}</b>
-                </span>
-
-                <!-- 传输完成：绿色对勾 + 文案，停留后自动淡出 -->
-                <span v-else-if="xferPhase === 'done'" key="done" class="sb-d-status-item sb-d-status-done">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                  <span>{{ t('sidebar.side.status.done') }}</span>
-                </span>
+                <!-- 传输中/完成共用进度状态：完成时平均进度已归 0，用 complete 显式覆盖 -->
+                <CProgressStatus
+                  v-if="xferPhase !== 'idle'"
+                  key="status"
+                  :percent="Math.round(xferAvgProgress)"
+                  :complete="xferPhase === 'done'"
+                  :label="t('sidebar.side.status.transfer')"
+                  :done-label="t('sidebar.side.status.done')"
+                  :aria-label="t('sidebar.side.status.transfer')"
+                >
+                  <template #value>
+                    <span class="sb-d-status-dot" aria-hidden="true">·</span>{{ xferSpeed }}
+                  </template>
+                </CProgressStatus>
 
                 <!-- 空闲：极淡版本号，只用来平衡左右视觉重量 -->
                 <span v-else key="idle" class="sb-d-version">{{ APP_VERSION }}</span>
@@ -611,8 +605,9 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                     {{ t('sidebar.side.status.stopped') }}
                   </span>
                   <span v-else-if="file.status === 'running'" key="run" class="pop-sync-line">
-                    <CRingProgress :value="file.progress" :size="16" :label="file.name" />
-                    <b class="pop-sync-num">{{ file.mbps.toFixed(1) }} MB/s</b>
+                    <CProgressStatus :percent="file.progress" :size="16" :aria-label="file.name">
+                      <template #value>{{ file.mbps.toFixed(1) }} MB/s</template>
+                    </CProgressStatus>
                     <button
                       class="icon-btn icon-btn--sm pop-xfer-stop"
                       type="button"
@@ -623,10 +618,15 @@ const qrCells = Array.from({ length: QR_SIDE * QR_SIDE }, (_, i) => i);
                       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-stop" /></svg>
                     </button>
                   </span>
-                  <span v-else key="ok" class="pop-sync-line pop-sync-ok">
-                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                    <span>{{ t('sidebar.side.status.done') }}</span>
-                  </span>
+                  <CProgressStatus
+                    v-else
+                    key="ok"
+                    :percent="100"
+                    :complete="true"
+                    :size="16"
+                    :done-label="t('sidebar.side.status.done')"
+                    :aria-label="file.name"
+                  />
                 </Transition>
               </div>
               <button class="pop-more" type="button" data-ripple @click="openQueue(close)">

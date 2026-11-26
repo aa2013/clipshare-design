@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n';
 import CBottomNav from '../../components/cs/CBottomNav.vue';
 import CChipRow from '../../components/cs/CChipRow.vue';
 import CMobileBar from '../../components/cs/CMobileBar.vue';
-import CRingProgress from '../../components/cs/CRingProgress.vue';
+import CProgressStatus from '../../components/cs/CProgressStatus.vue';
 import CSheet from '../../components/cs/CSheet.vue';
+import CSyncChip from '../../components/cs/CSyncChip.vue';
 import { useSyncDemo } from '../../composables/useSyncDemo';
 import DesktopWindow from './DesktopWindow.vue';
 
@@ -18,7 +19,7 @@ import DesktopWindow from './DesktopWindow.vue';
    内部装饰 chip 行让位；#overlays 透传给 DesktopWindow，页面浮层可进窗体。 */
 
 const { t } = useI18n();
-const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
+const { syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
 
 /* 底部导航：CBottomNav 吃下标，节名/节图标走 computed 双向换算 */
 export type MobileSection = 'history' | 'devices' | 'transfer' | 'settings';
@@ -67,17 +68,12 @@ defineSlots<{
       <CMobileBar :title="sectionLabel" :icon="sectionIcon">
         <template #trailing>
           <!-- 同步 pill：点击展开各端同步进度（bottom sheet） -->
-          <button class="mb-sync" type="button" :aria-label="t('sidebar.sync.label')" @click="syncSheetOpen = true">
-            <Transition name="mb-fade" mode="out-in">
-              <span v-if="syncPhase === 'running'" key="run" class="mb-sync-line">
-                <CRingProgress :value="syncPercent" :label="t('sidebar.sync.label')" />
-                <b class="mb-sync-num">{{ syncDone }}/{{ syncTotal }}</b>
-              </span>
-              <span v-else key="done" class="mb-sync-line mb-sync-ok">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-              </span>
-            </Transition>
-          </button>
+          <CSyncChip
+            :done="syncDone"
+            :total="syncTotal"
+            :percent="syncPercent"
+            @click="syncSheetOpen = true"
+          />
         </template>
       </CMobileBar>
 
@@ -108,16 +104,14 @@ defineSlots<{
               <b>{{ t(`sidebar.device.${device.key}`) }}</b>
               <span class="mb-sheet-sub">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
             </span>
-            <Transition name="mb-fade" mode="out-in">
-              <span v-if="!device.complete" key="run" class="mb-sync-line">
-                <CRingProgress :value="device.percent" :size="16" :label="t(`sidebar.device.${device.key}`)" />
-                <b class="mb-sync-num">{{ device.done }}/{{ device.total }}</b>
-              </span>
-              <span v-else key="ok" class="mb-sync-line mb-sync-ok">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check_circle" /></svg>
-                <span>{{ t('sidebar.sync.done') }}</span>
-              </span>
-            </Transition>
+            <CProgressStatus
+              :percent="device.percent"
+              :size="16"
+              :done-label="t('sidebar.sync.done')"
+              :aria-label="t(`sidebar.device.${device.key}`)"
+            >
+              <template #value>{{ device.done }}/{{ device.total }}</template>
+            </CProgressStatus>
           </div>
         </div>
       </CSheet>
@@ -146,36 +140,6 @@ defineSlots<{
   overscroll-behavior: contain;
 }
 
-/* 同步 pill：ink 8% 淡底胶囊（浮层内的次级按钮底规范），按压轻缩反馈 */
-.mb-sync {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--sp-1) var(--sp-2);
-  border: none;
-  border-radius: var(--r-full);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
-  font-size: var(--fs-100);
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
-}
-.mb-sync:hover {
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-}
-.mb-sync:active {
-  transform: scale(0.94);
-}
-.mb-sync-line {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-.mb-sync-num {
-  font-variant-numeric: tabular-nums;
-}
-.mb-sync-ok {
-  color: var(--success);
-}
 .mb-fade-enter-active,
 .mb-fade-leave-active {
   transition: opacity var(--dur-micro) var(--ease);

@@ -17,6 +17,7 @@ import SelectionMenuSection from './components/SelectionMenuSection.vue';
 import FoldSection from './components/FoldSection.vue';
 import SidebarSection from './components/SidebarSection.vue';
 import MobileNavSection from './components/MobileNavSection.vue';
+import ProgressStatusSection from './components/ProgressStatusSection.vue';
 import TooltipSection from './components/TooltipSection.vue';
 import DeviceSection from './components/DeviceSection.vue';
 import XferSection from './components/XferSection.vue';
@@ -77,6 +78,7 @@ useContextMenu({
       <FoldSection />
       <SidebarSection />
       <MobileNavSection />
+      <ProgressStatusSection />
       <TooltipSection />
       <DeviceSection />
       <XferSection />

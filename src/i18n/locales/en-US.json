@@ -83,6 +83,15 @@
       "title": "Mobile navigation",
       "desc": "Floating glass bottom navigation for small screens: a 350ms sliding selection capsule with icon + label; see the Layout page for the full shell"
     },
+    "progressStatus": {
+      "title": "Progress status",
+      "desc": "Ring progress readout: ring + label + value while running, a check + done label when complete. The small-screen sync pill is its chip shell; sidebar sync and file transfer share the same readout",
+      "chipCap": "Sync pill (small-screen top bar)",
+      "inlineCap": "Inline 14px",
+      "rowCap": "Device row 16px",
+      "transferCap": "File transfer readout",
+      "chipClick": "Demo: in the small-screen shell this opens the sync progress sheet"
+    },
     "seg": {
       "a1": "All",
       "a2": "Online",

@@ -421,54 +421,14 @@ html.win-chrome-clear .sb-d-status {
   min-width: 0;
 }
 
-/* 一组状态：环 + 名称 + 读数（传输还多一个中点分隔） */
-.sb-d-status-item {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  white-space: nowrap;
-}
-.sb-d-status-name {
-  color: var(--muted);
-}
-/* 读数：比名称重一点，仍是辅助层级，不做强调色 */
-.sb-d-status-num {
-  font-weight: var(--fw-medium);
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-/* 传输读数前的中点：轻量分隔，颜色压到 faint 不抢读 */
+/* 传输读数前的中点：轻量分隔，颜色压到 faint 不抢读（读数本体在 CProgressStatus） */
 .sb-d-status-dot {
   color: var(--faint);
-}
-/* 传输完成：绿色对勾 + 常规灰字，不整条变绿 */
-.sb-d-status-done {
-  gap: var(--sp-1);
-  color: var(--muted);
-}
-.sb-d-status-done .icon {
-  color: var(--online);
 }
 /* 空闲态版本号：最轻一档，只用来平衡左右 */
 .sb-d-version {
   color: var(--faint);
   opacity: 0.75;
-}
-
-/* 同步完成与传输完成同构：文字中性，绿只留在对勾（同一个 --online 绿，2026-11-14） */
-.sb-d-status-ok {
-  color: var(--muted);
-}
-.sb-d-status-ok .icon {
-  color: var(--online);
-}
-/* 同步一行内「文案 + 计数」靠 8px 间距并排；完成后只剩对勾 + 文案 */
-.sb-d-status-line {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  white-space: nowrap;
 }
 
 /* 传输状态切换：新旧内容淡入淡出，不产生位置抖动。
@@ -485,24 +445,11 @@ html.win-chrome-clear .sb-d-status {
   opacity: 0;
 }
 
-/* 同步文案切换：只在「同步中 ↔ 全部已同步」之间换字，
-   宽度差由父级 flex 吸收，所以只做淡入淡出，不加位移避免跳动 */
-.sb-sync-text-enter-active,
-.sb-sync-text-leave-active {
-  transition: opacity 160ms var(--ease);
-}
-.sb-sync-text-enter-from,
-.sb-sync-text-leave-to {
-  opacity: 0;
-}
-
 /* 系统开启「减少动态效果」时暂停演示循环的推进节奏：
    动画仍会切换状态，但去掉过渡位移，避免前庭不适 */
 @media (prefers-reduced-motion: reduce) {
   .sb-xfer-enter-active,
-  .sb-xfer-leave-active,
-  .sb-sync-text-enter-active,
-  .sb-sync-text-leave-active {
+  .sb-xfer-leave-active {
     transition-duration: 1ms;
   }
   .sb-xfer-enter-from {
