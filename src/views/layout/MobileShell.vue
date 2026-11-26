@@ -15,8 +15,9 @@ import DesktopWindow from './DesktopWindow.vue';
    快捷栏 chip 行是历史节的筛选条（只在该节出现），底部导航 = 历史/设备/传输/设置
    （规则为大屏侧栏专属，不进小屏）。
    默认主区空占位（「布局」页只呈现导航结构，不搬页面内容）；
-   提供 #main 插槽即进入内容模式：外部渲染真实页面内容（含自己的筛选 chip 行），
-   内部装饰 chip 行让位；#overlays 透传给 DesktopWindow，页面浮层可进窗体。 */
+   提供 #main 插槽即进入内容模式：外部渲染真实页面内容，内部装饰 chip 行让位；
+   #subbar 是节栏与主区之间的固定筛选行（不随主区滚动，页面按节提供）；
+   #overlays 透传给 DesktopWindow，页面浮层可进窗体。 */
 
 const { t } = useI18n();
 const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
@@ -98,6 +99,8 @@ defineSlots<{
   overlays?: () => unknown;
   bar?: (props: { section: MobileSection }) => unknown;
   'bar-override'?: (props: { section: MobileSection }) => unknown;
+  /** 节栏与主区之间的固定筛选行（不随主区滚动；内容模式由页面按节提供） */
+  subbar?: (props: { section: MobileSection }) => unknown;
 }>();
 
 /** 节切换通知：页面据此收起跨节的子页面状态（搜索页、编辑态） */
@@ -127,7 +130,10 @@ watch(section, (value) => emit('section-change', value));
         </template>
       </CMobileBar>
 
-      <!-- 快捷栏 chip 行：历史节的筛选条，只在该节出现；内容模式（#main 插槽）由外部自渲染真筛选行 -->
+      <!-- 页面级固定筛选行（历史快捷栏等）：在滚动区之上，不随主区滚动 -->
+      <slot name="subbar" :section="section" />
+
+      <!-- 快捷栏 chip 行：仅布局页演示；内容模式由 #subbar 自渲染 -->
       <Transition name="mb-fade">
         <CChipRow v-if="section === 'history' && !$slots.main" v-model="quickActive" :items="chipItems" />
       </Transition>

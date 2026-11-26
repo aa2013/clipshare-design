@@ -503,6 +503,11 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
       </header>
     </template>
 
+    <!-- 历史快捷栏：固定在节栏下方，不随列表滚动；搜索/编辑子页面时让位 -->
+    <template #subbar="{ section }">
+      <CChipRow v-if="section === 'history' && !searchOpen && !editing" v-model="quick" :items="quickItems" />
+    </template>
+
     <template #main="{ section }">
       <!-- 编辑态（design.md 1.3.3 小屏跳新页近似）：仅输入与保存，整面替换 -->
       <div v-if="editing" class="pm-edit">
@@ -529,7 +534,6 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
             </div>
 
             <template v-else>
-              <CChipRow v-model="quick" :items="quickItems" class="pm-chips" />
               <div class="pm-list" role="list">
                 <CHistoryCard
                   v-for="item in visibleItems"
