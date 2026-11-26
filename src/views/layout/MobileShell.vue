@@ -90,17 +90,27 @@ syncChipByPhase(syncPhase.value);
 watch(syncPhase, syncChipByPhase);
 onBeforeUnmount(clearSyncChipTimer);
 
-/** 插槽契约：#main 提供即进入内容模式（页面页），#overlays 透传页面浮层 */
+/** 插槽契约：#main 提供即进入内容模式（页面页），#overlays 透传页面浮层，
+    #bar 在同步 pill 右侧追加页面级动作（如历史搜索入口）；
+    #bar-override 提供时整条节栏被替换（小屏搜索页：顶栏化身搜索行，同步 pill 一并让位） */
 defineSlots<{
   main?: (props: { section: MobileSection }) => unknown;
   overlays?: () => unknown;
+  bar?: (props: { section: MobileSection }) => unknown;
+  'bar-override'?: (props: { section: MobileSection }) => unknown;
 }>();
+
+/** 节切换通知：页面据此收起跨节的子页面状态（搜索页、编辑态） */
+const emit = defineEmits<{ 'section-change': [section: MobileSection] }>();
+watch(section, (value) => emit('section-change', value));
 </script>
 
 <template>
   <DesktopWindow host-id="mobile-shell" mobile win-class="sb-d-window">
     <div class="mb-root">
-      <CMobileBar :title="sectionLabel" :icon="sectionIcon">
+      <!-- 页面接管整条节栏（搜索页）：不再渲染节标题/同步 pill -->
+      <slot v-if="$slots['bar-override']" name="bar-override" :section="section" />
+      <CMobileBar v-else :title="sectionLabel" :icon="sectionIcon">
         <template #trailing>
           <!-- 同步 pill：点击展开各端同步进度；完成后停留一小会再淡出 -->
           <Transition name="mb-fade">
@@ -112,6 +122,8 @@ defineSlots<{
               @click="syncSheetOpen = true"
             />
           </Transition>
+          <!-- 页面级动作（历史搜索入口等），排在同步 pill 右侧 -->
+          <slot name="bar" :section="section" />
         </template>
       </CMobileBar>
 

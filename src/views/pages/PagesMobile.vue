@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CCard from '../../components/cs/CCard.vue';
 import CChipRow from '../../components/cs/CChipRow.vue';
@@ -16,7 +16,10 @@ import { useSyncDemo } from '../../composables/useSyncDemo';
 import { useTheme } from '../../composables/useTheme';
 import { useToast } from '../../composables/useToast';
 import MobileShell from '../layout/MobileShell.vue';
+import HistoryFilterForm from './HistoryFilterForm.vue';
 import { HISTORY_ITEMS } from './historyData';
+import { cloneFilters, emptyFilters, hasActiveFilters, matchesHistoryFilters, type HistoryFilters } from './historyFilters';
+import { downloadHistory } from './historyExport';
 import {
   FOUND_DEVICES,
   OS_CYCLE,
@@ -71,14 +74,74 @@ const quickItems = computed(() => [
   { key: 'fav', label: t('sidebar.tags.fav'), color: 'var(--sb-d-warning)' },
 ]);
 
+/* 搜索页（小屏）：入口在顶栏同步 pill 右侧；草稿与已生效筛选分离，搜索 = 应用并返回列表 */
 const keyword = ref('');
+const appliedFilters = ref<HistoryFilters>(emptyFilters());
+const searchOpen = ref(false);
+const searchKeyword = ref('');
+const filterDraft = ref<HistoryFilters>(emptyFilters());
+const mobileCustomTags = ref<string[]>([]);
+const searchInput = ref<HTMLInputElement | null>(null);
+
+/** 顶栏搜索钮提示点：有关键词或筛选生效 */
+const searchActive = computed(() => !!keyword.value.trim() || hasActiveFilters(appliedFilters.value));
+
 const visibleItems = computed(() =>
   items.value.filter((item) => {
     if (quick.value !== 'all' && !item.tagKeys.includes(quick.value)) return false;
     const kw = keyword.value.trim().toLowerCase();
-    return !kw || (item.text + ' ' + item.raw).toLowerCase().includes(kw);
+    if (kw && !(item.text + ' ' + item.raw).toLowerCase().includes(kw)) return false;
+    return matchesHistoryFilters(item, appliedFilters.value);
   }),
 );
+
+/** 搜索页导出范围：快捷类别 + 草稿关键词 + 草稿筛选（与表单所见一致） */
+const draftItems = computed(() =>
+  items.value.filter((item) => {
+    if (quick.value !== 'all' && !item.tagKeys.includes(quick.value)) return false;
+    const kw = searchKeyword.value.trim().toLowerCase();
+    if (kw && !(item.text + ' ' + item.raw).toLowerCase().includes(kw)) return false;
+    return matchesHistoryFilters(item, filterDraft.value);
+  }),
+);
+
+function scrollMainTop(): void {
+  document.querySelector<HTMLElement>('.window--mobile .mb-main')?.scrollTo({ top: 0 });
+}
+
+function openSearch(): void {
+  searchKeyword.value = keyword.value;
+  filterDraft.value = cloneFilters(appliedFilters.value);
+  searchOpen.value = true;
+  scrollMainTop();
+  void nextTick(() => searchInput.value?.focus());
+}
+
+function closeSearch(): void {
+  searchOpen.value = false;
+}
+
+function applySearch(): void {
+  keyword.value = searchKeyword.value;
+  appliedFilters.value = cloneFilters(filterDraft.value);
+  searchOpen.value = false;
+  scrollMainTop();
+}
+
+function resetSearchDraft(): void {
+  searchKeyword.value = '';
+  filterDraft.value = emptyFilters();
+}
+
+/** 筛选表单内新建的标签：登记进本页字典后回流为选项 */
+function registerMobileTags(keys: string[]): void {
+  mobileCustomTags.value = [...keys, ...mobileCustomTags.value];
+}
+
+function exportSearch(): void {
+  downloadHistory(draftItems.value);
+  toast(t('pages.history.exported'), 'ok');
+}
 
 /** 卡片 bottom sheet（design.md 1.3.2）：全内容 + 来源 + 标签 + 动作 */
 const sheetOpen = ref(false);
@@ -126,6 +189,13 @@ function togglePin(id: number): void {
 
 function todo(): void {
   toast(t('mobilePages.todo'), 'warn');
+}
+
+/** 离开历史节：收起搜索页与编辑态，避免切节后回到历史仍是子页面 */
+function onSectionChange(section: string): void {
+  if (section === 'history') return;
+  searchOpen.value = false;
+  editing.value = false;
 }
 
 /* ---------- 设备 ---------- */
@@ -376,7 +446,60 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 </script>
 
 <template>
-  <MobileShell>
+  <MobileShell @section-change="onSectionChange">
+    <!-- 顶栏动作：同步 pill 右侧的搜索入口（仅历史节；子页面/编辑态时收起） -->
+    <template #bar="{ section }">
+      <button
+        v-if="section === 'history' && !searchOpen && !editing"
+        class="icon-btn icon-btn--sm pm-search-btn"
+        type="button"
+        :title="t('common.search')"
+        :aria-label="t('common.search')"
+        @click="openSearch"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+        <i v-if="searchActive" class="pm-search-dot" aria-hidden="true"></i>
+      </button>
+    </template>
+
+    <!-- 搜索页接管整条节栏：节标题与同步 pill 让位，顶栏化身搜索行 -->
+    <template v-if="searchOpen" #bar-override>
+      <header class="pm-searchbar">
+        <button
+          class="icon-btn icon-btn--sm pm-search-back"
+          type="button"
+          :title="t('common.back')"
+          :aria-label="t('common.back')"
+          @click="closeSearch"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron_left" /></svg>
+        </button>
+        <label class="pm-search-field">
+          <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+          <input
+            ref="searchInput"
+            v-model="searchKeyword"
+            type="text"
+            :placeholder="t('pages.history.search')"
+            autocomplete="off"
+            @keydown.enter="applySearch"
+          />
+          <button v-if="searchKeyword" class="pm-search-clear" type="button" :aria-label="t('pages.history.clearSearch')" @click="searchKeyword = ''">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </label>
+        <button
+          class="icon-btn icon-btn--sm pm-search-go"
+          type="button"
+          :title="t('common.search')"
+          :aria-label="t('common.search')"
+          @click="applySearch"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+        </button>
+      </header>
+    </template>
+
     <template #main="{ section }">
       <!-- 编辑态（design.md 1.3.3 小屏跳新页近似）：仅输入与保存，整面替换 -->
       <div v-if="editing" class="pm-edit">
@@ -388,35 +511,37 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
       </div>
 
       <div v-else :key="section" class="pm-sec">
-          <!-- 历史：类别 chip + 搜索 + 卡片列表（design.md 1.1-1.2） -->
+          <!-- 历史：类别 chip + 卡片；搜索/筛选/导出进顶栏搜索页（design.md 1.1-1.3） -->
           <template v-if="section === 'history'">
-            <CChipRow v-model="quick" :items="quickItems" class="pm-chips" />
-            <label class="pm-search">
-              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-              <input
-                v-model="keyword"
-                type="text"
-                :placeholder="t('pages.history.search')"
-                autocomplete="off"
-              />
-              <button v-if="keyword" class="pm-search-clear" type="button" :aria-label="t('pages.history.clearSearch')" @click="keyword = ''">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
-              </button>
-            </label>
-            <div class="pm-list" role="list">
-              <CHistoryCard
-                v-for="item in visibleItems"
-                :key="item.id"
-                :item="item"
-                role="listitem"
-                @select="openSheet(item.id)"
-                @copy="copyCard(item)"
-              />
-              <p v-if="!visibleItems.length" class="pm-empty">
-                <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
-                <span>{{ t('pages.history.empty') }}</span>
-              </p>
+            <div v-if="searchOpen" class="pm-search-page">
+              <div class="pm-search-acts">
+                <button class="btn btn--sm tone-plain" type="button" @click="resetSearchDraft">{{ t('pages.f.reset') }}</button>
+                <button class="btn btn--sm tone-plain" type="button" @click="exportSearch">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download" /></svg>
+                  {{ t('pages.history.export') }}
+                </button>
+              </div>
+
+              <HistoryFilterForm v-model="filterDraft" :custom-tags="mobileCustomTags" @create-tags="registerMobileTags" />
             </div>
+
+            <template v-else>
+              <CChipRow v-model="quick" :items="quickItems" class="pm-chips" />
+              <div class="pm-list" role="list">
+                <CHistoryCard
+                  v-for="item in visibleItems"
+                  :key="item.id"
+                  :item="item"
+                  role="listitem"
+                  @select="openSheet(item.id)"
+                  @copy="copyCard(item)"
+                />
+                <p v-if="!visibleItems.length" class="pm-empty">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
+                  <span>{{ t('pages.history.empty') }}</span>
+                </p>
+              </div>
+            </template>
           </template>
 
           <!-- 设备：我的设备（筛选/卡片）+ 发现（阶段演示/配对） -->
@@ -619,21 +744,55 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 /* 节切换不做 out-in 过渡：编辑态分支与快速切节叠加时 Transition 会卡住 DOM（实测 strand），
    动效由导航滑块 + 顶栏淡入出承担 */
 
-/* 历史：搜索框（图标内嵌 + 清除钮） */
-.pm-search {
+/* 历史搜索页：顶栏搜索钮进入；关键词/导出在上，五维筛选在下（与桌面筛选弹窗同源） */
+.pm-search-btn {
+  position: relative;
+}
+/* 有生效关键词或筛选时挂在搜索钮右上角 */
+.pm-search-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--brand-fill);
+}
+/* 搜索页接管节栏：与 CMobileBar 同高同留白，内容 = 返回 + 搜索框 + 搜索 */
+.pm-searchbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-4);
+}
+.pm-search-back {
+  flex: none;
+}
+.pm-search-field {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-height: 36px;
-  margin: var(--sp-2) 0 var(--sp-3);
   padding: 0 var(--sp-3);
   border-radius: var(--r);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
+  transition: box-shadow var(--dur-trans) var(--ease);
 }
-.pm-search > .icon {
+/* 聚焦描边从中心长出（与 .input:focus 同款），去掉输入框默认 outline */
+.pm-search-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.pm-search-field input:focus {
+  outline: none;
+}
+.pm-search-field > .icon {
   color: var(--muted);
 }
-.pm-search input {
+.pm-search-field input {
   flex: 1;
   min-width: 0;
   border: none;
@@ -651,6 +810,15 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 }
 .pm-search-clear:hover {
   color: var(--ink);
+}
+.pm-search-go {
+  flex: none;
+}
+.pm-search-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-4);
 }
 
 .pm-list {
