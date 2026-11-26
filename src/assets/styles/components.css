@@ -401,6 +401,8 @@ textarea.input { resize: vertical; min-height: 96px; }
 }
 .menu-item {
   position: relative; overflow: hidden;
+  /* 按钮不会自动撑满菜单：显式 100%，hover/选中底才能铺满整行 */
+  width: 100%;
   height: 32px; display: flex; align-items: center; gap: var(--sp-3);
   padding: 0 var(--sp-2); border-radius: var(--r-sm);
   font-size: var(--fs-200); color: var(--ink); cursor: pointer;

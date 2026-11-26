@@ -1064,6 +1064,7 @@
     "card": {
       "unsynced": "Unsynced",
       "copy": "Copy content",
+      "more": "More actions",
       "toRaw": "Show raw content",
       "toExtracted": "Show extracted content",
       "noSource": "Unknown source"

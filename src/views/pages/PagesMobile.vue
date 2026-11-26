@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n';
 import CCard from '../../components/cs/CCard.vue';
 import CChipRow from '../../components/cs/CChipRow.vue';
 import CHistoryCard, { type HistoryCardItem } from '../../components/cs/CHistoryCard.vue';
+import CPopover from '../../components/cs/CPopover.vue';
 import CSelect from '../../components/cs/CSelect.vue';
 import CSeg from '../../components/cs/CSeg.vue';
 import CSheet from '../../components/cs/CSheet.vue';
 import CSkeleton from '../../components/cs/CSkeleton.vue';
 import CSwitch from '../../components/cs/CSwitch.vue';
+import CTooltip from '../../components/cs/CTooltip.vue';
 import CXferBar from '../../components/cs/CXferBar.vue';
 import { LOCALES, setLocale } from '../../i18n';
 import { useClipboard } from '../../composables/useClipboard';
@@ -20,6 +22,7 @@ import HistoryFilterForm from './HistoryFilterForm.vue';
 import { HISTORY_ITEMS } from './historyData';
 import { cloneFilters, emptyFilters, hasActiveFilters, matchesHistoryFilters, type HistoryFilters } from './historyFilters';
 import { downloadHistory } from './historyExport';
+import { sourceName } from './sourceData';
 import {
   FOUND_DEVICES,
   OS_CYCLE,
@@ -143,7 +146,7 @@ function exportSearch(): void {
   toast(t('pages.history.exported'), 'ok');
 }
 
-/** 卡片 bottom sheet（design.md 1.3.2）：全内容 + 来源 + 标签 + 动作 */
+/** 卡片 bottom sheet（design.md 1.3.2）：首行来源图标+标签+「+」图标，行末「更多」收拢动作菜单；再接全内容 */
 const sheetOpen = ref(false);
 const sheetId = ref<number | null>(null);
 const sheetItem = computed(() => items.value.find((item) => item.id === sheetId.value) ?? null);
@@ -699,36 +702,60 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
     </template>
 
     <template #overlays>
-      <!-- 历史 bottom sheet（design.md 1.3.2）：全内容 + 来源 + 标签（末尾添加标签）+ 动作 -->
+      <!-- 历史 bottom sheet（design.md 1.3.2）：首行来源图标+标签+「+」图标，行末「更多」收拢动作菜单；再接全内容 -->
       <CSheet :open="sheetOpen" @update:open="sheetOpen = $event">
         <div v-if="sheetItem" class="pm-sheet">
+          <div class="pm-sheet-head">
+            <div class="pm-sheet-tags">
+              <CTooltip :content="sheetItem.source ? sourceName(sheetItem.source) : t('pages.card.noSource')">
+                <span
+                  class="pm-sheet-src"
+                  :class="{ 'is-none': !sheetItem.source }"
+                  role="img"
+                  :aria-label="sheetItem.source ? sourceName(sheetItem.source) : t('pages.card.noSource')"
+                >
+                  <svg v-if="sheetItem.source" class="icon" aria-hidden="true"><use :href="`#b-${sheetItem.source}`" /></svg>
+                  <svg v-else class="icon" aria-hidden="true"><use href="#i-content_paste" /></svg>
+                </span>
+              </CTooltip>
+              <span v-for="tag in sheetItem.tags" :key="tag" class="chip chip--static">{{ tag }}</span>
+              <button
+                class="icon-btn icon-btn--sm"
+                type="button"
+                :title="t('pages.detail.addTag')"
+                :aria-label="t('pages.detail.addTag')"
+                @click="todo"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#i-add" /></svg>
+              </button>
+            </div>
+            <CPopover
+              class="pm-sheet-more"
+              align="end"
+              trigger-class="icon-btn icon-btn--sm"
+              panel-class="pop-panel--compact"
+              :trigger-label="t('pages.card.more')"
+            >
+              <template #trigger>
+                <svg class="icon" aria-hidden="true"><use href="#i-more_horiz" /></svg>
+              </template>
+              <template #default="{ close }">
+                <button class="menu-item" type="button" @click="close(); copySheetText()">
+                  <svg class="icon" aria-hidden="true"><use href="#i-content_copy" /></svg>
+                  {{ t('pages.card.copy') }}
+                </button>
+                <button class="menu-item" type="button" @click="close(); togglePin(sheetItem.id)">
+                  <svg class="icon" aria-hidden="true"><use :href="sheetItem.pinned ? '#i-keep-fill' : '#i-keep'" /></svg>
+                  {{ t(sheetItem.pinned ? 'pages.menu.unpin' : 'pages.menu.pin') }}
+                </button>
+                <button class="menu-item" type="button" @click="close(); startEdit()">
+                  <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
+                  {{ t('pages.detail.edit') }}
+                </button>
+              </template>
+            </CPopover>
+          </div>
           <p class="pm-sheet-text">{{ sheetItem.text }}</p>
-          <div class="pm-sheet-meta">
-            <span v-if="sheetItem.source" class="pm-sheet-src">
-              <svg class="icon icon-sm" aria-hidden="true"><use :href="`#b-${sheetItem.source}`" /></svg>
-              {{ sheetItem.source }}
-            </span>
-            <span v-else class="pm-sheet-src">{{ t('pages.card.noSource') }}</span>
-            <span class="pm-sheet-info">{{ sheetItem.device }} · {{ sheetItem.time }} · {{ sheetItem.size }}</span>
-          </div>
-          <div class="pm-sheet-tags">
-            <span v-for="tag in sheetItem.tags" :key="tag" class="chip chip--static">{{ tag }}</span>
-            <button class="chip" type="button" @click="todo">{{ t('pages.detail.addTag') }}</button>
-          </div>
-          <div class="pm-sheet-actions">
-            <button class="btn btn--sm" type="button" @click="copySheetText">
-              <svg class="icon" aria-hidden="true"><use href="#i-content_copy" /></svg>
-              {{ t('pages.card.copy') }}
-            </button>
-            <button class="btn btn--sm" type="button" @click="togglePin(sheetItem.id)">
-              <svg class="icon" aria-hidden="true"><use href="#i-keep" /></svg>
-              {{ t(sheetItem.pinned ? 'pages.menu.unpin' : 'pages.menu.pin') }}
-            </button>
-            <button class="btn btn--sm" type="button" @click="startEdit">
-              <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg>
-              {{ t('pages.detail.edit') }}
-            </button>
-          </div>
         </div>
       </CSheet>
     </template>
@@ -1100,28 +1127,33 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
   white-space: pre-wrap;
   word-break: break-word;
 }
-.pm-sheet-meta {
+/* 首行：来源+标签自由换行，「更多」钮固定行末不被挤压（动作收进菜单） */
+.pm-sheet-head {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  font-size: var(--fs-100);
-  color: var(--muted);
+  align-items: flex-start;
+  gap: var(--sp-2);
 }
+.pm-sheet-tags {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.pm-sheet-more {
+  flex: none;
+}
+/* 来源只留图标，名称走 CTooltip；无来源用通用剪贴板图标压灰（与卡片一致） */
 .pm-sheet-src {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-1);
 }
-.pm-sheet-info {
-  font-variant-numeric: tabular-nums;
+.pm-sheet-src .icon {
+  width: 16px;
+  height: 16px;
 }
-.pm-sheet-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-.pm-sheet-actions {
-  display: flex;
-  gap: var(--sp-2);
+.pm-sheet-src.is-none {
+  color: var(--faint);
 }
 </style>

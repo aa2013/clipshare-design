@@ -1064,6 +1064,7 @@
     "card": {
       "unsynced": "未同步",
       "copy": "复制内容",
+      "more": "更多操作",
       "toRaw": "查看原始内容",
       "toExtracted": "查看提取内容",
       "noSource": "来源未知"

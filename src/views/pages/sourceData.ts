@@ -74,3 +74,14 @@ export const SOURCE_GROUPS: ReadonlyArray<SourceGroup> = [
     ],
   },
 ];
+
+/** 来源 id → 展示名（详情/抽屉 tooltip 用）；未登记的应用回退 id */
+const SOURCE_NAMES = new Map<string, string>();
+for (const group of SOURCE_GROUPS) {
+  for (const app of group.apps) {
+    if (!SOURCE_NAMES.has(app.source)) SOURCE_NAMES.set(app.source, app.name);
+  }
+}
+export function sourceName(key: string): string {
+  return SOURCE_NAMES.get(key) ?? key;
+}

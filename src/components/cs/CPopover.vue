@@ -41,10 +41,13 @@ const open = ref(false);
 const popStyle = ref<Record<string, string>>({});
 /** 面板挂载点：所属 .window；无窗页面退化为 body（fixed 定位） */
 const teleportTarget = ref<Element | string | null>(null);
+/** 触发器在浮层（抽屉/底部面板/弹窗）内：面板需高过遮罩层才可见 */
+const inOverlay = ref(false);
 
 function openPanel(): void {
   if (open.value) return;
   teleportTarget.value = triggerEl.value?.closest<HTMLElement>('.window') ?? 'body';
+  inOverlay.value = !!triggerEl.value?.closest('.overlay');
   open.value = true;
   push(close);
   void placePop();
@@ -217,7 +220,7 @@ defineExpose({ close });
           v-if="open"
           ref="popEl"
           class="menu pop-panel"
-          :class="panelClass"
+          :class="[panelClass, { 'pop-panel--overlay': inOverlay }]"
           role="dialog"
           :style="popStyle"
           @mouseenter="onPanelEnter"
@@ -260,6 +263,16 @@ defineExpose({ close });
   min-width: 200px;
   max-height: 320px;
   overflow-y: auto;
+}
+/* 紧凑档：短菜单按内容收窄（图标 + 四字行），小屏不倒贴 200px */
+.pop-panel--compact {
+  width: max-content;
+  min-width: 0;
+  max-width: 240px;
+}
+/* 浮层内触发：面板 Teleport 到窗口后要盖过 --z-modal 的遮罩与面板 */
+.pop-panel--overlay {
+  z-index: calc(var(--z-modal) + 6);
 }
 /* 进出场：轻微上浮 + 淡入，与浮层家族的缓动一致 */
 .pop-enter-active,

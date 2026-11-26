@@ -25,7 +25,7 @@ import HistoryFilterForm from './pages/HistoryFilterForm.vue';
 import { HISTORY_ITEMS, TAG_OPTIONS } from './pages/historyData';
 import { cloneFilters, emptyFilters, hasActiveFilters, matchesHistoryFilters, type HistoryFilters } from './pages/historyFilters';
 import { downloadHistory } from './pages/historyExport';
-import { SOURCE_GROUPS } from './pages/sourceData';
+import { SOURCE_GROUPS, sourceName } from './pages/sourceData';
 import { FOUND_DEVICES, MANUAL_DEVICES, OS_CYCLE, PAIRED_DEVICES, osIcon, protoIcon, PROTO_OFFLINE_ICON, type FoundDevice, type PairedDevice, type PlatformOs } from './pages/devicesData';
 import SendPendingDialog from './pages/SendPendingDialog.vue';
 import XferQueueDialog from './pages/XferQueueDialog.vue';
@@ -172,17 +172,6 @@ function commitSources(keys: string[]): void {
     const source = key ? key.slice(key.indexOf(':') + 1) : '';
     sourceOverrides.value = { ...sourceOverrides.value, [item.id]: source };
   }
-}
-
-/* 来源名：选择器数据反查（详情来源行展示用） */
-const sourceNameMap = new Map<string, string>();
-for (const group of SOURCE_GROUPS) {
-  for (const app of group.apps) {
-    if (!sourceNameMap.has(app.source)) sourceNameMap.set(app.source, app.name);
-  }
-}
-function sourceName(key: string): string {
-  return sourceNameMap.get(key) ?? key;
 }
 
 /* 标签字典：条目标签与详情/筛选选择器共用；筛选表单内新建的标签回传这里登记 */

@@ -133,9 +133,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   max-width: 100%;
 }
-/* 面板：沿用 .menu 的毛玻璃与阴影；宽度由内容决定，超长时换行 */
+/* 面板：沿用 .menu 的毛玻璃与阴影；宽度由内容决定，超长时换行。
+   z 必须高于遮罩层（.overlay = --z-modal），否则抽屉/底部面板内的 tooltip 会被面板盖住 */
 .ct-tooltip-panel {
-  z-index: calc(var(--z-dropdown) + 6);
+  z-index: calc(var(--z-modal) + 6);
   min-width: 0;
   width: max-content;
   max-width: 240px;
