@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CBottomNav from '../../components/cs/CBottomNav.vue';
 import CChipRow from '../../components/cs/CChipRow.vue';
@@ -7,7 +7,7 @@ import CMobileBar from '../../components/cs/CMobileBar.vue';
 import CProgressStatus from '../../components/cs/CProgressStatus.vue';
 import CSheet from '../../components/cs/CSheet.vue';
 import CSyncChip from '../../components/cs/CSyncChip.vue';
-import { useSyncDemo } from '../../composables/useSyncDemo';
+import { useSyncDemo, type CyclePhase } from '../../composables/useSyncDemo';
 import DesktopWindow from './DesktopWindow.vue';
 
 /* 小屏客户端壳：384×679（design.md 定案，与大屏适配下限同一口径，共用同一组 token）。
@@ -19,7 +19,7 @@ import DesktopWindow from './DesktopWindow.vue';
    内部装饰 chip 行让位；#overlays 透传给 DesktopWindow，页面浮层可进窗体。 */
 
 const { t } = useI18n();
-const { syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
+const { syncPhase, syncDone, syncPercent, syncTotal, deviceSync } = useSyncDemo();
 
 /* 底部导航：CBottomNav 吃下标，节名/节图标走 computed 双向换算 */
 export type MobileSection = 'history' | 'devices' | 'transfer' | 'settings';
@@ -55,6 +55,41 @@ const chipItems = computed(() => [
 /* 同步 pill → 底部面板：各端同步进度 */
 const syncSheetOpen = ref(false);
 
+/* 顶栏同步 pill：完成态先停一小会让对勾被看见，再整体淡出；
+   下一轮同步开始重新出现。空态期间同步面板入口随之暂时收起。 */
+const SYNC_CHIP_DONE_HOLD_MS = 1500;
+const syncChipHidden = ref(false);
+let syncChipTimer: number | null = null;
+
+function clearSyncChipTimer(): void {
+  if (syncChipTimer !== null) {
+    window.clearTimeout(syncChipTimer);
+    syncChipTimer = null;
+  }
+}
+
+/** 按同步相位决定 pill 显隐：running 显示；done 显示后延时隐藏；idle 直接隐藏 */
+function syncChipByPhase(phase: CyclePhase): void {
+  clearSyncChipTimer();
+  if (phase === 'running') {
+    syncChipHidden.value = false;
+    return;
+  }
+  if (phase === 'idle') {
+    syncChipHidden.value = true;
+    return;
+  }
+  syncChipHidden.value = false;
+  syncChipTimer = window.setTimeout(() => {
+    syncChipTimer = null;
+    syncChipHidden.value = true;
+  }, SYNC_CHIP_DONE_HOLD_MS);
+}
+
+syncChipByPhase(syncPhase.value);
+watch(syncPhase, syncChipByPhase);
+onBeforeUnmount(clearSyncChipTimer);
+
 /** 插槽契约：#main 提供即进入内容模式（页面页），#overlays 透传页面浮层 */
 defineSlots<{
   main?: (props: { section: MobileSection }) => unknown;
@@ -67,13 +102,16 @@ defineSlots<{
     <div class="mb-root">
       <CMobileBar :title="sectionLabel" :icon="sectionIcon">
         <template #trailing>
-          <!-- 同步 pill：点击展开各端同步进度（bottom sheet） -->
-          <CSyncChip
-            :done="syncDone"
-            :total="syncTotal"
-            :percent="syncPercent"
-            @click="syncSheetOpen = true"
-          />
+          <!-- 同步 pill：点击展开各端同步进度；完成后停留一小会再淡出 -->
+          <Transition name="mb-fade">
+            <CSyncChip
+              v-if="!syncChipHidden"
+              :done="syncDone"
+              :total="syncTotal"
+              :percent="syncPercent"
+              @click="syncSheetOpen = true"
+            />
+          </Transition>
         </template>
       </CMobileBar>
 
