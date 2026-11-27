@@ -144,7 +144,7 @@
    - `surfaceContainerLow` / `surfaceContainer` / `surfaceContainerHigh` / `surfaceContainerHighest` ← `bg` / `surface-2` / `surface-3` / `panel-bg`
    - `outline` / `outlineVariant` ← `line-2` / `line`
    - `error` / `errorContainer` ← `danger` / `danger-soft`
-2. **M3 没有的文字档**：`brand`（按钮/链接文字）比 `primary`（填充档）深，不能直接塞进 `primary`；放进 `ThemeExtension<ClipShareColors>`，同时承载 `brand-softer`、`brand-hover-bg`、success/warning/info、stage 光晕、glass 底色等。
+2. **M3 没有的文字档**：`brand`（按钮/链接文字）比 `primary`（填充档）深，不能直接塞进 `primary`；放进 `ThemeExtension<AppColors>`，同时承载 `brand-softer`、`brand-hover-bg`、success/warning/info、stage 光晕、glass 底色等。
 3. **弹窗/抽屉渐变**：`DialogThemeData`/`DrawerThemeData` 的 `backgroundColor` 只能给单色。做法是背景设为 `Colors.transparent`、`elevation: 0`，内容外包裁剪 + 材质层。弹窗面板 = `ClipRRect` + `BackdropFilter(sigma 2.5)` + `DecoratedBox` 渐变 `[(240,245,251,.85), (232,238,250,.85)]`（暗 `[(46,52,62,.85), (38,42,53,.85)]`，2026-11-15 与 web 同步改毛玻璃）；抽屉/底部面板 = 仅 `DecoratedBox` 实色微渐变 `[#FFFFFF, #EEF2FB]`（暗 `[#2E343E, #262A35]`），不加 BackdropFilter。
 4. **模糊换算**：CSS `blur(20px)` ≈ Flutter `ImageFilter.blur(sigmaX: 10, sigmaY: 10)`。遮罩 5px → 2.5，抽屉 10px → 5，毛玻璃 20px → 10，mesh 72px → 36。
 5. **`color-mix()` 没有对应函数**：`brand-soft-ink`、`brand-hover-bg`、弹窗渐变端点必须在 Dart 里写成预计算 ARGB，或运行时用 `Color.lerp`/`withValues(alpha:)` 复刻。
@@ -153,7 +153,7 @@
 8. **saturate**：Flutter 的 `ImageFilter.blur` 不带饱和度，`glass-saturate: 1.5` 只能用 `ColorFiltered` 的饱和度矩阵近似，或省略。
 9. **状态**：用 `WidgetStateProperty.resolveWith` 实现 hover/pressed/selected/disabled；选中导航的背景是 `primaryContainer.withValues(alpha: .70)`，不是实色。
 10. **字体**：打包 Inter 可变字体；中文回退 `Segoe UI / Microsoft YaHei UI / PingFang SC / Noto Sans CJK SC`；字号/行高按 `tokens.md` 的 `fs-*` / `lh-*` 建 `TextTheme`。
-11. **ColorTuner 不移植**：Flutter 主题以 `tokens.md` 的定案值为唯一来源，不读取浏览器 localStorage。
+11. **ColorTuner**：移植为用户自定义主题功能（运行时调色 + 导出带版本号 JSON）；主题出厂默认仍以 `tokens.md` 定案值为唯一来源，不读取浏览器 localStorage。
 12. **单选/复选**：未选中态是实色浅灰填充（`--surface-2`，hover 只把 mark 提亮到 `--surface-3`；无边框约束），Flutter 侧勿用描边 `Radio`/`Checkbox`；选中 `primary`/`onPrimary`，禁用选中用 `primaryContainer`/`onPrimaryContainer`，禁用未选中不填充、只剩 faint 图形；半选对应 `Checkbox.tristate`（勾标与横条在同一图形内切换）；勾选回弹对应 M3 emphasized spring。
 13. **日期范围字段**：
     - **值**：`yyyy-MM-dd` 闭区间，空串表示未设；单边允许但 Web 交互不产生单边；不要用 UTC 解析，按本地日期构造与比较。
