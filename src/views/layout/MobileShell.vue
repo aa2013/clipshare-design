@@ -111,7 +111,8 @@ watch(section, (value) => emit('section-change', value));
 <template>
   <DesktopWindow host-id="mobile-shell" mobile win-class="sb-d-window">
     <div class="mb-root">
-      <!-- 页面接管整条节栏（搜索页）：不再渲染节标题/同步 pill -->
+      <!-- 页面接管整条节栏（历史搜索页）：不再渲染节标题/同步 pill。
+           插槽内容按节条件渲染（仅历史搜索态提供），空 wrapper 不占位 -->
       <slot v-if="$slots['bar-override']" name="bar-override" :section="section" />
       <CMobileBar v-else :title="sectionLabel" :icon="sectionIcon">
         <template #trailing>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CCard from '../../components/cs/CCard.vue';
 import CChipRow from '../../components/cs/CChipRow.vue';
 import CHistoryCard, { type HistoryCardItem } from '../../components/cs/CHistoryCard.vue';
+import CListRow from '../../components/cs/CListRow.vue';
 import CPopover from '../../components/cs/CPopover.vue';
 import CSelect from '../../components/cs/CSelect.vue';
 import CSeg from '../../components/cs/CSeg.vue';
@@ -39,7 +40,7 @@ import { formatSize, stopXfer, xferItems } from './xferStore';
 /* 页面页小屏形态：MobileShell 内容模式（#main 插槽），四节填真实页面内容（布局壳才空占位）。
    历史 = 类别 chip + 搜索 + 卡片（design.md 1.1-1.3：点卡片开 bottom sheet，编辑整面切视图）；
    设备 = 我的设备（筛选/卡片）+ 发现（阶段演示/配对并入清单）；传输 = 队列直呈（分段/停止）；
-   设置 = 分类 chip + 行清单（底部导航页，移动端惯例；桌面仍为弹窗形态不动）。
+   设置 = 分组单页列表（组头 + 组内行，整页滚动）+ 页首常驻搜索框（实时过滤、跳转滚动 + 底色脉冲闪烁，对齐桌面）；桌面仍为弹窗形态不动。
    全部为固定演示数据，状态不持久化（原型口径）。 */
 
 const { t, locale } = useI18n();
@@ -195,11 +196,12 @@ function todo(): void {
   toast(t('mobilePages.todo'), 'warn');
 }
 
-/** 离开历史节：收起搜索页与编辑态，避免切节后回到历史仍是子页面 */
+/** 离开历史节：收起搜索页与编辑态，避免切节后回到历史仍是子页面；设置搜索词一并复位 */
 function onSectionChange(section: string): void {
   if (section === 'history') return;
   searchOpen.value = false;
   editing.value = false;
+  setKeyword.value = '';
 }
 
 /* ---------- 设备 ---------- */
@@ -395,10 +397,10 @@ const SET_ROWS: ReadonlyArray<SetRow> = [
 const rowTitle = (id: string): string => t(`pages.settings.item.${id}.title`);
 const rowDesc = (id: string): string => t(`pages.settings.item.${id}.desc`);
 
-const setCat = ref<SetCat>('general');
-const setCatItems = computed(() => SET_CATS.map((key) => ({ key, label: t(`pages.settings.nav.${key}`) })));
-/** 分类下的行：数据清理桌面专属（大弹窗），小屏不出现 */
-const visibleSetRows = computed(() => SET_ROWS.filter((row) => row.cat === setCat.value && row.id !== 'clean'));
+/** 组内行：数据清理桌面专属（大弹窗），小屏不出现 */
+function rowsOfCat(cat: SetCat): ReadonlyArray<SetRow> {
+  return SET_ROWS.filter((row) => row.cat === cat && row.id !== 'clean');
+}
 
 /** 演示开关与值：视觉真实、状态不接后端（与桌面同一组默认值） */
 const setFlags = reactive<Record<string, boolean>>({
@@ -415,6 +417,12 @@ const setRate = ref('realtime');
 const setConflict = ref('latest');
 const setWinFace = ref('glass');
 const setRetention = ref('d30');
+
+/** 设置搜索：常驻搜索框置于页首（与历史搜索的顶栏接管形态区分，避免混淆），关键词实时过滤 */
+const setKeyword = ref('');
+watch(setKeyword, (value) => {
+  if (value.trim()) scrollMainTop();
+});
 
 /** 主题分段直接接全局主题单例（真实可用） */
 const { dark, toggle: toggleTheme } = useTheme();
@@ -461,6 +469,31 @@ function commitRowSelect(id: string, value: unknown): void {
 
 /** 值下拉行的 id 清单：模板按 id 分派动作形态用 */
 const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'winFace', 'retention'];
+
+/** 搜索：匹配标题+描述（与桌面同源）；数据清理桌面专属不进结果 */
+const setResults = computed(() => {
+  const kw = setKeyword.value.trim().toLowerCase();
+  if (!kw) return [];
+  return SET_ROWS.filter((row) => row.id !== 'clean' && `${rowTitle(row.id)} ${rowDesc(row.id)}`.toLowerCase().includes(kw));
+});
+
+/** 搜索跳转定位：清词回到分组列表 → 滚动居中 → 底色脉冲闪烁两次（对齐桌面 jumpTo） */
+const setFlashId = ref<string | null>(null);
+let setFlashTimer: number | null = null;
+function jumpToRow(row: SetRow): void {
+  setKeyword.value = '';
+  void nextTick(() => {
+    document.querySelector(`[data-set-row="${row.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setFlashId.value = row.id;
+    if (setFlashTimer !== null) clearTimeout(setFlashTimer);
+    setFlashTimer = window.setTimeout(() => {
+      setFlashId.value = null;
+    }, 1300);
+  });
+}
+onBeforeUnmount(() => {
+  if (setFlashTimer !== null) clearTimeout(setFlashTimer);
+});
 </script>
 
 <template>
@@ -480,7 +513,7 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
       </button>
     </template>
 
-    <!-- 搜索页接管整条节栏：节标题与同步 pill 让位，顶栏化身搜索行 -->
+    <!-- 搜索页接管整条节栏：节标题与同步 pill 让位，顶栏化身搜索行（历史/设置各自搜索态） -->
     <template v-if="searchOpen" #bar-override>
       <header class="pm-searchbar">
         <button
@@ -700,46 +733,100 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
             <p v-else class="pm-empty">{{ t('mobilePages.transferEmpty') }}</p>
           </template>
 
-          <!-- 设置：分类 chip + 行清单（移动端导航页；桌面仍为弹窗形态不动） -->
+          <!-- 设置：分组单页列表——组头直接连设置行、整页垂直滚动（2026-11-27 小屏定案）；
+               不做分类页签（底部已有导航，再叠页签是双层导航，且 6 个 chip 384 下放不下）；
+               搜索框常驻页首（与历史搜索的顶栏接管形态区分，避免混淆），结果行点击跳转滚动 + 底色脉冲闪烁；桌面仍为弹窗形态不动 -->
           <template v-else>
-            <CChipRow v-model="setCat" :items="setCatItems" class="pm-chips" />
-            <div class="pm-set-list">
-              <div v-for="row in visibleSetRows" :key="row.id" class="pm-set-row">
-                <span class="pm-set-ico" aria-hidden="true">
-                  <svg class="icon"><use :href="`#${row.icon}`" /></svg>
-                </span>
-                <span class="pm-set-main">
-                  <b>{{ rowTitle(row.id) }}</b>
-                  <span class="pm-set-desc">{{ rowDesc(row.id) }}</span>
-                </span>
-                <span class="pm-set-act">
-                  <CSwitch
-                    v-if="row.id in setFlags"
-                    :model-value="setFlags[row.id]"
-                    :aria-label="rowTitle(row.id)"
-                    @update:model-value="setFlags[row.id] = $event"
-                  />
-                  <CSeg
-                    v-else-if="row.id === 'theme'"
-                    class="pm-set-seg"
-                    :model-value="themeSeg"
-                    :options="themeOpts"
-                    :aria-label="rowTitle(row.id)"
-                    @update:model-value="setThemeSeg"
-                  />
-                  <CSelect
-                    v-else-if="SET_VALUE_IDS.includes(row.id)"
-                    class="pm-set-select"
-                    :model-value="rowSelectValue(row.id)"
-                    :options="rowSelectOptions(row.id)"
-                    :aria-label="rowTitle(row.id)"
-                    @update:model-value="commitRowSelect(row.id, $event)"
-                  />
-                  <span v-else-if="row.id === 'version'" class="pm-set-static">v2.4.1</span>
-                  <button v-else class="pm-set-more" type="button" :aria-label="rowTitle(row.id)" @click="todo">
-                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
-                  </button>
-                </span>
+            <!-- 搜索框：常驻首行，关键词实时过滤 -->
+            <label class="pm-search-field pm-set-search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+              <input
+                v-model="setKeyword"
+                type="text"
+                :placeholder="t('pages.settings.search')"
+                autocomplete="off"
+                @keydown.enter="setResults.length && jumpToRow(setResults[0]!)"
+              />
+              <button v-if="setKeyword" class="pm-search-clear" type="button" :aria-label="t('pages.history.clearSearch')" @click="setKeyword = ''">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+              </button>
+            </label>
+
+            <!-- 搜索结果：行 = 图标 + 标题/描述 + 所属分类（对齐桌面搜索结果，同用列表行） -->
+            <div v-if="setKeyword.trim()" class="pm-set-list" role="list">
+              <CListRow
+                v-for="row in setResults"
+                :key="row.id"
+                as="button"
+                ripple
+                role="listitem"
+                @click="jumpToRow(row)"
+              >
+                <template #icon>
+                  <span class="pm-set-ico" aria-hidden="true">
+                    <svg class="icon"><use :href="`#${row.icon}`" /></svg>
+                  </span>
+                </template>
+                <span class="c-list-row-title">{{ rowTitle(row.id) }}</span>
+                <span class="c-list-row-desc">{{ rowDesc(row.id) }}</span>
+                <template #action>
+                  <span class="pm-set-cat">{{ t(`pages.settings.nav.${row.cat}`) }}</span>
+                </template>
+              </CListRow>
+              <p v-if="!setResults.length" class="pm-empty">
+                <svg class="icon" aria-hidden="true"><use href="#i-search_off" /></svg>
+                <span>{{ t('pages.settings.searchEmpty') }}</span>
+              </p>
+            </div>
+
+            <div v-else class="pm-set-page">
+              <div v-for="cat in SET_CATS" :key="cat" class="pm-set-group">
+                <h5 class="pm-sec-title">{{ t(`pages.settings.nav.${cat}`) }}</h5>
+                <div class="pm-set-list">
+                  <!-- 列表行基元承载设置行：图标槽放 28px 底色 tile，行本身无 hover（触屏无行级反馈） -->
+                  <CListRow
+                    v-for="row in rowsOfCat(cat)"
+                    :key="row.id"
+                    :class="{ 'is-flash': setFlashId === row.id }"
+                    :data-set-row="row.id"
+                  >
+                    <template #icon>
+                      <span class="pm-set-ico" aria-hidden="true">
+                        <svg class="icon"><use :href="`#${row.icon}`" /></svg>
+                      </span>
+                    </template>
+                    <span class="c-list-row-title">{{ rowTitle(row.id) }}</span>
+                    <span class="c-list-row-desc">{{ rowDesc(row.id) }}</span>
+                    <template #action>
+                      <CSwitch
+                        v-if="row.id in setFlags"
+                        :model-value="setFlags[row.id]"
+                        :aria-label="rowTitle(row.id)"
+                        @update:model-value="setFlags[row.id] = $event"
+                      />
+                      <CSeg
+                        v-else-if="row.id === 'theme'"
+                        class="pm-set-seg"
+                        :model-value="themeSeg"
+                        :options="themeOpts"
+                        :aria-label="rowTitle(row.id)"
+                        @update:model-value="setThemeSeg"
+                      />
+                      <CSelect
+                        v-else-if="SET_VALUE_IDS.includes(row.id)"
+                        class="pm-set-select"
+                        :model-value="rowSelectValue(row.id)"
+                        :options="rowSelectOptions(row.id)"
+                        :aria-label="rowTitle(row.id)"
+                        @update:model-value="commitRowSelect(row.id, $event)"
+                      />
+                      <span v-else-if="row.id === 'version'" class="pm-set-static">v2.4.1</span>
+                      <button v-else class="pm-set-more" type="button" :aria-label="rowTitle(row.id)" @click="todo">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron_right" /></svg>
+                      </button>
+                    </template>
+                  </CListRow>
+                </div>
               </div>
             </div>
           </template>
@@ -1090,18 +1177,20 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 }
 
 /* 设置行：图标 + 标题/描述 + 行内动作 */
+/* 分组单页：组间留白与设备页节间距一致（pm-sec-title 自带下边距） */
+.pm-set-group + .pm-set-group {
+  margin-top: var(--sp-5);
+}
+/* 常驻搜索框（页首）：复用历史搜索行字段样式，只补下间距 */
+.pm-set-search {
+  margin-bottom: var(--sp-4);
+}
 .pm-set-list {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
 }
-.pm-set-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-1);
-  border-radius: var(--r);
-}
+/* 行本体复用 CListRow（components.css）；这里只留图标 tile */
 .pm-set-ico {
   flex: none;
   display: inline-flex;
@@ -1116,27 +1205,6 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 .pm-set-ico .icon {
   width: var(--icon-sm);
   height: var(--icon-sm);
-}
-.pm-set-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  line-height: var(--lh-snug);
-}
-.pm-set-main b {
-  font-size: var(--fs-200);
-  font-weight: var(--fw-medium);
-}
-.pm-set-desc {
-  font-size: var(--fs-100);
-  color: var(--muted);
-}
-.pm-set-act {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
 }
 .pm-set-seg,
 .pm-set-select {
@@ -1157,6 +1225,28 @@ const SET_VALUE_IDS: ReadonlyArray<string> = ['lang', 'syncRate', 'conflict', 'w
 }
 .pm-set-more:hover {
   color: var(--ink);
+}
+.pm-set-cat {
+  flex: none;
+  font-size: var(--fs-100);
+  color: var(--muted);
+}
+/* 搜索跳转定位：底色脉冲两次（对齐桌面 pg-set-flash） */
+@keyframes pm-set-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  25%,
+  75% {
+    background-color: color-mix(in srgb, var(--brand-soft) 55%, transparent);
+  }
+  50% {
+    background-color: transparent;
+  }
+}
+.c-list-row.is-flash {
+  animation: pm-set-flash 600ms var(--ease) 2;
 }
 
 /* 编辑态：整面 textarea + 底部动作行 */
