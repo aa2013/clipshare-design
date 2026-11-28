@@ -272,7 +272,7 @@ function onGridKeydown(event: KeyboardEvent): void {
                   class="cdate-day"
                   :class="dayClass(cell.iso)"
                   type="button"
-                  data-ripple
+                  data-ripple="center"
                   :data-iso="cell.iso"
                   :tabindex="cell.iso === focusIso ? 0 : -1"
                   :aria-label="fullDate(cell.iso)"

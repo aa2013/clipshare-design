@@ -62,6 +62,14 @@
   animation: cs-ripple var(--dur-ripple) var(--ease) forwards;
 }
 @keyframes cs-ripple { 60% { opacity: 0.16; } 100% { transform: scale(1); opacity: 0; } }
+/* 日期/月/年格的居中扩散圈（data-ripple="center"）：短边 1.5 倍、溢出格外淡出；
+   用固定 ink 而非 currentColor——端点实底格上外圈才可见；比通用水波纹更淡 */
+[data-ripple='center'] .ripple {
+  background: var(--ink);
+  opacity: 0.12;
+  animation-name: cs-ripple-soft;
+}
+@keyframes cs-ripple-soft { 55% { opacity: 0.12; } 100% { transform: scale(1); opacity: 0; } }
 
 /* ============ chip ============ */
 .chip {
@@ -967,7 +975,13 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   color: var(--muted);
 }
 
-.cdate-grid { display: flex; flex-direction: column; }
+/* clip 而非 hidden：扩散圈要能溢出日格圆外，但圈不越出网格面——
+   否则最右列/最底行的圈会把 .cdate-panel 撑出横向滚动条 */
+.cdate-grid {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
 .cdate-row { display: grid; grid-template-columns: repeat(7, 1fr); }
 .cdate-cell {
   position: relative;
@@ -985,13 +999,22 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   height: 35px;
   background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
 }
-.cdate-cell.is-start .cdate-band { left: 50%; }
-.cdate-cell.is-end .cdate-band { right: 50%; }
+/* 端点带沿圆弧收边：径向遮罩抠掉带在端点圆内的半盘——
+   否则矩形带的直边会从圆的弧线外露出两角楔形 */
+.cdate-cell.is-start .cdate-band {
+  left: 50%;
+  -webkit-mask-image: radial-gradient(circle 18px at 0 50%, transparent 99%, #000 100%);
+  mask-image: radial-gradient(circle 18px at 0 50%, transparent 99%, #000 100%);
+}
+.cdate-cell.is-end .cdate-band {
+  right: 50%;
+  -webkit-mask-image: radial-gradient(circle 18px at 100% 50%, transparent 99%, #000 100%);
+  mask-image: radial-gradient(circle 18px at 100% 50%, transparent 99%, #000 100%);
+}
 .cdate-cell.is-single .cdate-band { display: none; }
 
 .cdate-day {
   position: relative;
-  overflow: hidden;
   z-index: 1;
   width: 36px;
   height: 36px;
@@ -1040,7 +1063,6 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 }
 .cdate-year {
   position: relative;
-  overflow: hidden;
   width: 72px;
   height: 36px;
   padding: 0;
@@ -1061,9 +1083,13 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   font-weight: var(--fw-medium);
 }
 
-/* ---- 月份范围：单年 3×4 月格。端点实心药丸、区间连续带，与日区间同语言；
-   区分「端点药丸收外端、区间带补内半格」与日历圆端的差异只在宽度 ---- */
-.cmonth-grid { display: flex; flex-direction: column; }
+/* ---- 月份范围：单年 3×4 月格。端点实心圆、区间连续带，与日区间同语言（差异只在格宽与圆径）---- */
+/* 同 .cdate-grid：月格的扩散圈不越出网格面，避免撑出面板滚动条 */
+.cmonth-grid {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
 .cmonth-row { display: grid; grid-template-columns: repeat(3, 1fr); }
 .cmonth-cell {
   position: relative;
@@ -1072,7 +1098,7 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   align-items: center;
   justify-content: center;
 }
-/* 区间带：整格铺满，起/止格只保留半格；端点药丸负责把外端收圆 */
+/* 区间带：整格铺满，起/止格只保留半格；端点圆负责把外端收圆 */
 .cmonth-band {
   position: absolute;
   left: 0;
@@ -1081,15 +1107,23 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
   height: 54px;
   background: color-mix(in srgb, var(--brand-soft) 55%, transparent);
 }
-.cmonth-cell.is-start .cmonth-band { left: 50%; }
-.cmonth-cell.is-end .cmonth-band { right: 50%; }
+/* 同 .cdate-cell：月端点也是圆，带沿圆弧收边（半径 27 = 端点圆 54/2） */
+.cmonth-cell.is-start .cmonth-band {
+  left: 50%;
+  -webkit-mask-image: radial-gradient(circle 27px at 0 50%, transparent 99%, #000 100%);
+  mask-image: radial-gradient(circle 27px at 0 50%, transparent 99%, #000 100%);
+}
+.cmonth-cell.is-end .cmonth-band {
+  right: 50%;
+  -webkit-mask-image: radial-gradient(circle 27px at 100% 50%, transparent 99%, #000 100%);
+  mask-image: radial-gradient(circle 27px at 100% 50%, transparent 99%, #000 100%);
+}
 .cmonth-cell.is-single .cmonth-band { display: none; }
 
 .cmonth-btn {
   position: relative;
-  overflow: hidden;
   z-index: 1;
-  width: 100%;
+  width: 54px;
   height: 54px;
   padding: 0;
   border: none;
@@ -1103,7 +1137,7 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 }
 .cmonth-btn:hover { background: var(--state-hover); }
 .cmonth-btn.is-in-range { color: var(--ink); }
-/* 当前月：常驻药丸底；若它同时是端点，下面的 .is-edge 会覆盖 */
+/* 当前月：常驻圆底；若它同时是端点，下面的 .is-edge 会覆盖 */
 .cmonth-btn.is-current {
   background: var(--brand-soft);
   color: var(--brand-soft-ink);

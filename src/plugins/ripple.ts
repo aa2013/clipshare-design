@@ -12,13 +12,15 @@ const RIPPLE_HOSTS =
   '.c-fold-head, .sb-d-foot-item, .c-color-trigger, ' +
   '[data-ripple]';
 
-/** 直径 = 点击点到最远角距离 × 2，保证覆盖整个元素 */
-function spawnRipple(host: Element, x: number, y: number): void {
+/** 直径：默认 = 点击点到最远角距离 × 2（铺满元素）；
+    center 档 = 短边 × 1.5（日期/月/年格的居中扩散圈，允许溢出格外淡出） */
+function spawnRipple(host: Element, x: number, y: number, centered: boolean): void {
   const rect = host.getBoundingClientRect();
   const span = document.createElement('span');
   span.className = 'ripple';
-  const far = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y));
-  const d = far * 2;
+  const d = centered
+    ? Math.min(rect.width, rect.height) * 1.5
+    : Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y)) * 2;
   span.style.width = span.style.height = `${d}px`;
   span.style.left = `${x - d / 2}px`;
   span.style.top = `${y - d / 2}px`;
@@ -30,7 +32,10 @@ function onPointerDown(event: PointerEvent): void {
   const host = (event.target as Element | null)?.closest?.(RIPPLE_HOSTS);
   if (!host || (host as HTMLButtonElement).disabled) return;
   const rect = host.getBoundingClientRect();
-  spawnRipple(host, event.clientX - rect.left, event.clientY - rect.top);
+  const centered = host.matches('[data-ripple="center"]');
+  const x = centered ? rect.width / 2 : event.clientX - rect.left;
+  const y = centered ? rect.height / 2 : event.clientY - rect.top;
+  spawnRipple(host, x, y, centered);
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -38,7 +43,8 @@ function onKeyDown(event: KeyboardEvent): void {
   const host = (event.target as Element | null)?.closest?.(RIPPLE_HOSTS);
   if (!host || (host as HTMLButtonElement).disabled) return;
   const rect = host.getBoundingClientRect();
-  spawnRipple(host, rect.width / 2, rect.height / 2);
+  const centered = host.matches('[data-ripple="center"]');
+  spawnRipple(host, rect.width / 2, rect.height / 2, centered);
 }
 
 export function ripplePlugin(_app: App): void {

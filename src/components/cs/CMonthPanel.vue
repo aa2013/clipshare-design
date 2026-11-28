@@ -278,7 +278,7 @@ function onGridKeydown(event: KeyboardEvent): void {
               class="cmonth-btn"
               :class="monthClass(cell.iso)"
               type="button"
-              data-ripple
+              data-ripple="center"
               :data-month="cell.iso"
               :tabindex="cell.iso === focusMonth ? 0 : -1"
               :aria-label="fullMonth(cell.iso)"
