@@ -182,7 +182,7 @@
     },
     "dateRange": {
       "title": "Date range",
-      "desc": "Two triggers share one single-month popover: pick both ends on the same panel, flipping months for cross-month ranges. Picks go to a draft; only Confirm applies it, Cancel / Esc / outside click discard the draft.",
+      "desc": "The whole field is one trigger zone with both dates inside, sharing a single-month popover: pick both ends on the same panel, flipping months for cross-month ranges. Picks go to a draft; only Confirm applies it, Cancel / Esc / outside click discard the draft.",
       "note": "Today gets a soft brand circle; days inside the range share a continuous tint; endpoints are solid brand circles. Year view is limited to 1970–2100. Picks stay as a draft until you press Confirm.",
       "rangeLabel": "Range",
       "singleLabel": "Single date",
@@ -199,7 +199,7 @@
     },
     "monthRange": {
       "title": "Month range",
-      "desc": "Two triggers share one single-year popover: pick both ends on the same panel, flipping years for cross-year ranges. Picks go to a draft; only Confirm applies it, Cancel / Esc / outside click discard the draft.",
+      "desc": "The whole field is one trigger zone with both months inside, sharing a single-year popover: pick both ends on the same panel, flipping years for cross-year ranges. Picks go to a draft; only Confirm applies it, Cancel / Esc / outside click discard the draft.",
       "note": "The current month gets a soft brand circle; months inside the range share a continuous tint; endpoints are solid brand circles. Year view is limited to 1970–2100. Picks stay as a draft until you press Confirm.",
       "rangeLabel": "Range",
       "startPlaceholder": "Start month",

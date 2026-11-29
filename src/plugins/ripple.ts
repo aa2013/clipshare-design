@@ -9,7 +9,7 @@ import type { App } from 'vue';
 const RIPPLE_HOSTS =
   '.btn, .icon-btn, .fab, .switch, .choice, .nav-item, .chip:not(.chip--static), ' +
   '.menu-item, .tab, .seg > button, .bottom-nav button, ' +
-  '.c-fold-head, .sb-d-foot-item, .c-color-trigger, ' +
+  '.c-fold-head, .sb-d-foot-item, .c-color-trigger, .cdate-clip, ' +
   '[data-ripple]';
 
 /** 直径：默认 = 点击点到最远角距离 × 2（铺满元素）；

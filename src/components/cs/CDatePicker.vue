@@ -93,29 +93,31 @@ function clear(): void {
 </script>
 
 <template>
-  <div ref="rootEl" class="cdate-field cdate-field--single">
-    <button
-      ref="triggerEl"
-      class="cdate-trigger"
-      :class="{ 'is-empty': !hasValue, 'is-open': open }"
-      type="button"
-      aria-haspopup="dialog"
-      :aria-expanded="open"
-      :aria-controls="open ? popId : undefined"
-      @click="toggle"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
-      <span class="cdate-value">{{ value || t('component.dateRange.singlePlaceholder') }}</span>
-    </button>
-    <button
-      v-if="hasValue"
-      class="icon-btn icon-btn--sm cdate-clear"
-      type="button"
-      :aria-label="t('component.dateRange.clear')"
-      @click="clear"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
-    </button>
+  <div ref="rootEl" class="cdate-field cdate-field--single" :class="{ 'is-open': open }">
+    <!-- 裁剪层承接水波纹裁剪；面板是它的兄弟节点，否则会被裁进 32px 字段框 -->
+    <div class="cdate-clip" data-ripple="fill">
+      <button
+        ref="triggerEl"
+        class="cdate-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        :aria-expanded="open"
+        :aria-controls="open ? popId : undefined"
+        @click="toggle"
+      >
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
+        <span class="cdate-value" :class="{ 'is-empty': !hasValue }">{{ value || t('component.dateRange.singlePlaceholder') }}</span>
+      </button>
+      <button
+        v-if="hasValue"
+        class="icon-btn icon-btn--sm cdate-clear"
+        type="button"
+        :aria-label="t('component.dateRange.clear')"
+        @click="clear"
+      >
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+      </button>
+    </div>
 
     <Transition name="cdate-pop">
       <div

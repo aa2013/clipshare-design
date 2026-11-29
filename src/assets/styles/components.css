@@ -70,6 +70,15 @@
   animation-name: cs-ripple-soft;
 }
 @keyframes cs-ripple-soft { 55% { opacity: 0.12; } 100% { transform: scale(1); opacity: 0; } }
+/* 整面填充档（data-ripple="fill"）：扁宽字段上标准波纹扩到远端时透明度已衰减
+   （scale 1 = opacity 0），覆盖不可见；改为先扩满、整面淡出 */
+[data-ripple='fill'] .ripple {
+  animation-name: cs-ripple-fill;
+}
+@keyframes cs-ripple-fill {
+  55% { transform: scale(1); opacity: 0.16; }
+  100% { transform: scale(1); opacity: 0; }
+}
 
 /* ============ chip ============ */
 .chip {
@@ -826,40 +835,58 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 }
 
 /* ============ 日期字段与月历 popover ============
-   范围字段 = 两个触发框 + 一个单月面板；单日期字段 = 一个触发框 + 同一个面板；
-   月份范围字段 = 两个触发框 + 单年面板（cmonth-*，见段尾）。
+   字段是一个整体容器（.cdate-field 承载底色与 hover/展开态），
+   里面是日期段 + 范围分隔符 + 内嵌清除钮；范围字段共用一个单月面板，
+   单日期字段用同一个面板；月份范围字段共用单年面板（cmonth-*，见段尾）。
    今天用品牌淡底圆标记，区间用半透明品牌底连续带，端点为实色品牌圆；
    所有日期态都不描边，层次只靠底色与文字色差。 */
+/* 字段是一个整体容器：底色承载在容器上，水波纹裁剪在 .cdate-clip（面板是
+   clip 的兄弟节点，不能跟着裁）；宽度贴内容，被宿主压缩时日期段用省略号让位 */
 .cdate-field {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
+  height: 32px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--ink);
+  transition: background-color var(--dur-micro) var(--ease);
 }
+/* 触发段 + 清除钮的裁剪层：波纹宿主，圆角裁齐字段轮廓；
+   纵向必须撑满字段，否则波纹带比字段矮、上下露底 */
+.cdate-clip {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r);
+}
+.cdate-field:hover,
+.cdate-field.is-open { background: var(--surface-3); }
 .cdate-trigger {
   flex: 1 1 0;
   min-width: 0;
-  height: 32px;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  padding: 0 var(--sp-2);
+  padding: 0 var(--sp-3);
   border: none;
   border-radius: var(--r);
-  background: var(--surface-2);
+  background: none;
   color: var(--ink);
   font: inherit;
   font-size: var(--fs-200);
   font-variant-numeric: tabular-nums;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
 }
-.cdate-trigger:hover { background: var(--surface-3); }
-.cdate-trigger.is-open { background: var(--surface-3); }
-.cdate-trigger.is-empty .cdate-value { color: var(--faint); }
 .cdate-trigger .icon { flex: none; color: var(--muted); }
+.cdate-value.is-empty { color: var(--faint); }
 .cdate-value {
   min-width: 0;
   overflow: hidden;
@@ -868,6 +895,7 @@ html.theme-dark .bottom-nav button.is-on { color: var(--on-brand); }
 }
 .cdate-sep {
   flex: none;
+  margin-inline: var(--sp-2);
   color: var(--muted);
   font-size: var(--fs-200);
 }

@@ -101,42 +101,34 @@ function clear(): void {
 </script>
 
 <template>
-  <div ref="rootEl" class="cdate-field">
-    <button
-      ref="triggerStart"
-      class="cdate-trigger"
-      :class="{ 'is-empty': !range.start, 'is-open': open }"
-      type="button"
-      aria-haspopup="dialog"
-      :aria-expanded="open"
-      :aria-controls="open ? popId : undefined"
-      @click="toggle"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
-      <span class="cdate-value">{{ range.start || t('component.dateRange.startPlaceholder') }}</span>
-    </button>
-    <span class="cdate-sep" aria-hidden="true">–</span>
-    <button
-      class="cdate-trigger"
-      :class="{ 'is-empty': !range.end, 'is-open': open }"
-      type="button"
-      aria-haspopup="dialog"
-      :aria-expanded="open"
-      :aria-controls="open ? popId : undefined"
-      @click="toggle"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
-      <span class="cdate-value">{{ range.end || t('component.dateRange.endPlaceholder') }}</span>
-    </button>
-    <button
-      v-if="hasAny"
-      class="icon-btn icon-btn--sm cdate-clear"
-      type="button"
-      :aria-label="t('component.dateRange.clear')"
-      @click="clear"
-    >
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
-    </button>
+  <div ref="rootEl" class="cdate-field" :class="{ 'is-open': open }">
+    <!-- 裁剪层承接水波纹裁剪；面板是它的兄弟节点，否则会被裁进 32px 字段框 -->
+    <div class="cdate-clip" data-ripple="fill">
+      <button
+        ref="triggerStart"
+        class="cdate-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        :aria-expanded="open"
+        :aria-controls="open ? popId : undefined"
+        @click="toggle"
+      >
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
+        <span class="cdate-value" :class="{ 'is-empty': !range.start }">{{ range.start || t('component.dateRange.startPlaceholder') }}</span>
+        <span class="cdate-sep" aria-hidden="true">–</span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar_month" /></svg>
+        <span class="cdate-value" :class="{ 'is-empty': !range.end }">{{ range.end || t('component.dateRange.endPlaceholder') }}</span>
+      </button>
+      <button
+        v-if="hasAny"
+        class="icon-btn icon-btn--sm cdate-clear"
+        type="button"
+        :aria-label="t('component.dateRange.clear')"
+        @click="clear"
+      >
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close" /></svg>
+      </button>
+    </div>
 
     <Transition name="cdate-pop">
       <div
