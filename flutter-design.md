@@ -104,6 +104,11 @@ extension ThemeX on BuildContext {
 `color-mix()` 产物）在主题构建期预计算为 ARGB，`lerp` 以预计算值为端点插值，
 不在插值时现场混色，否则亮暗切换动画的中间帧会偏离设计。
 
+**透明度渐变端点不用 `Colors.transparent`**。Dart 的 `Color.lerp` 是逐通道插值
+（非预乘），`Colors.transparent` 的 RGB 是黑，从它起步的进/出过渡中间帧会在
+浅色面上合成出深灰——hover 底、聚焦描边等会闪一帧暗色（CSS 预乘插值无此问题，
+属移植差异）。端点改用目标色同 RGB 的 `withValues(alpha: 0)`，只动 alpha。
+
 ### 一个最小示例结构
 
 ```
