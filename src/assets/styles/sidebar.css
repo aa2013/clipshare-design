@@ -53,6 +53,16 @@
   align-items: center;
 }
 
+/* 独立窗口行（页面原型页专用）：384 小屏壳横向并列成行，不换行，整行水平居中；
+   宽度不足时整行横向滚动（与 .sb-stage 小屏口径一致），窗口自身不缩不折 */
+.sb-stage--row {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: var(--sp-6);
+  align-items: flex-start;
+  justify-content: safe center;
+}
+
 /* 窗口是本页主体：保持原生尺寸，不随舞台收缩 */
 .sb-window {
   flex: none;

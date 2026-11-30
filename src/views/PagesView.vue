@@ -2291,12 +2291,12 @@ function onPage(key: SidebarPage): void {
         <PagesMobile v-else />
       </section>
 
-      <!-- 独立窗口列（384×679 小屏形态）：常驻展示在大屏窗口下方（仅大屏页签） -->
-      <section v-if="screen === 'large'" class="sb-stage">
+      <!-- 独立窗口行（384×679 小屏形态）：常驻展示在大屏窗口下方（仅大屏页签），
+           两窗并列成行提高空间利用率；窗口行横滚口径与 .sb-stage 一致（1040 断点继承） -->
+      <section v-if="screen === 'large'" class="sb-stage sb-stage--row">
         <HistoryWindow />
         <SendWindow />
       </section>
-
       <!-- 右键菜单宿主 + 页级 toast：菜单为 fixed 定位（已按窗体夹取避让），toast 为页级槽 -->
       <CContextMenu />
       <CToastHost host-id="page" />
