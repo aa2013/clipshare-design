@@ -917,6 +917,7 @@
         "empty": "拖拽文件到窗口开始发送",
         "device": "发送到",
         "pickedOf": "已选 {n}/{m}",
+        "pickTitle": "选择接收设备",
         "choose": "从本地选择",
         "submit": "加入发送队列"
       },

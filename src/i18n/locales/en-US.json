@@ -917,6 +917,7 @@
         "empty": "Drop files into the window to start sending",
         "device": "Send to",
         "pickedOf": "{n}/{m} picked",
+        "pickTitle": "Choose receiving devices",
         "choose": "Choose files",
         "submit": "Add to send queue"
       },

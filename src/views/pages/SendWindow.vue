@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DesktopWindow from '../layout/DesktopWindow.vue';
 import CCheckbox from '../../components/cs/CCheckbox.vue';
+import CDialog from '../../components/cs/CDialog.vue';
 import { PAIRED_DEVICES, osIcon } from './devicesData';
 import { addSend, formatSize } from './xferStore';
 import { useSyncDemo } from '../../composables/useSyncDemo';
@@ -11,8 +12,10 @@ import { useToast } from '../../composables/useToast';
 
 /* 发送文件独立窗口：384×679 小屏形态，与历史窗口并排常驻在页面原型页大屏窗口下方。
    窗口壳复用 DesktopWindow（mobile 档），内容三段式：设备多选（已配对且在线）→
-   待发文件清单 → 本地选择 + 提交动作条。提交按「文件 × 已选设备」addSend 入队，
-   进度展示归底栏传输队列（xferStore 模块单例），本窗口只负责「选设备 + 选文件 + 提交」。 */
+   待发文件清单 → 本地选择 + 提交动作条。
+   设备 chip 默认只亮前几个名字（历史窗口快捷筛选同语言），其余收进「更多」选择弹窗
+   （CDialog 面板随 384 窗口收窄，仿历史高级筛选口径）；提交按「文件 × 已选设备」
+   addSend 入队，进度展示归底栏传输队列（xferStore 模块单例）。 */
 
 const HOST_ID = 'send-window';
 
@@ -32,8 +35,22 @@ function toggle(key: string): void {
   selected.value = selected.value.includes(key) ? selected.value.filter((k) => k !== key) : [...selected.value, key];
 }
 
-/** 区头计数：设备多到清单需要滚动时，不看列表也知道选了几台 */
-const pickedOf = computed(() => t('pages.files.compose.pickedOf', { n: selected.value.length, m: targets.length }));
+/** 平铺 chip 上限：放得下不惹眼，超出部分走「更多」弹窗（384 宽下 3 个一行） */
+const CHIP_LIMIT = 3;
+
+/** 已选设备是否含「更多」里的（弹窗钮上亮点提示） */
+const hasPickedOverflow = computed(() =>
+  targets.slice(CHIP_LIMIT).some((device) => selected.value.includes(device.key)),
+);
+
+/* 更多设备选择弹窗（CDialog 面板，仿历史高级筛选：全量清单 + 全选/重置快捷） */
+const pickerOpen = ref(false);
+function selectAll(): void {
+  selected.value = targets.map((device) => device.key);
+}
+function clearAll(): void {
+  selected.value = [];
+}
 
 /* ---------- 待发文件：本地选择 / 拖拽入列，逐个可移除 ---------- */
 
@@ -128,36 +145,38 @@ function submit(): void {
         <h4>{{ t('pages.files.compose.title') }}</h4>
       </div>
 
-      <!-- 设备区：区头带计数，清单 3 行封顶内部滚动（设备多时不挤占文件区） -->
+      <!-- 设备区：chip 只放名字，默认平铺前几个，其余收进「更多」选择弹窗（历史快捷筛选同语言） -->
       <div class="sndw-sect-head">
         <span>{{ t('pages.files.compose.device') }}</span>
-        <span class="sndw-count">{{ pickedOf }}</span>
       </div>
       <div v-if="targets.length" class="sndw-devs" role="group" :aria-label="t('pages.files.compose.device')">
-        <div
-          v-for="device in targets"
+        <button
+          v-for="device in targets.slice(0, CHIP_LIMIT)"
           :key="device.key"
-          class="sndw-dev"
+          class="chip sndw-chip"
           :class="{ 'is-on': selected.includes(device.key) }"
-          :aria-checked="selected.includes(device.key)"
+          :aria-pressed="selected.includes(device.key)"
+          type="button"
           data-ripple
-          role="checkbox"
-          tabindex="0"
           @click="toggle(device.key)"
-          @keydown.enter.prevent="toggle(device.key)"
-          @keydown.space.prevent="toggle(device.key)"
         >
-          <span class="sndw-mark" aria-hidden="true">
-            <CCheckbox :model-value="selected.includes(device.key)" />
-          </span>
-          <span class="app-ico sndw-ico" aria-hidden="true">
-            <svg class="icon"><use :href="osIcon(device.os)" /></svg>
-          </span>
-          <span class="sndw-main">
-            <b>{{ t(`sidebar.device.${device.key}`) }}</b>
-            <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
-          </span>
-        </div>
+          <svg class="icon icon-sm" aria-hidden="true"><use :href="osIcon(device.os)" /></svg>
+          <span class="sndw-chip-name">{{ t(`sidebar.device.${device.key}`) }}</span>
+        </button>
+        <button
+          v-if="targets.length > CHIP_LIMIT"
+          class="chip sndw-more"
+          :class="{ 'is-on': hasPickedOverflow }"
+          type="button"
+          :title="t('pages.files.compose.pickTitle')"
+          :aria-label="t('pages.files.compose.pickTitle')"
+          data-ripple
+          @click="pickerOpen = true"
+        >
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-add" /></svg>
+          <span class="sndw-chip-name">{{ t('pages.f.more') }}</span>
+          <i v-if="hasPickedOverflow" class="sndw-more-dot" aria-hidden="true"></i>
+        </button>
       </div>
       <p v-else class="sndw-devs-empty">{{ t('pages.devices.offlineHint') }}</p>
 
@@ -201,7 +220,7 @@ function submit(): void {
         </div>
       </Transition>
 
-      <!-- 动作条：从本地选择顶左端（中性位），提交需「有文件且已选设备」 -->
+      <!-- 动作条：透明底融进窗口，从本地选择顶左端（中性位），提交需「有文件且已选设备」 -->
       <div class="sndw-acts">
         <button class="btn btn--sm tone-plain sndw-choose" type="button" @click="pickEl?.click()">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder_open" /></svg>
@@ -214,6 +233,52 @@ function submit(): void {
         </button>
       </div>
     </div>
+
+    <template #overlays>
+      <!-- 更多设备选择弹窗：CDialog 面板随 384 窗口收窄（仿历史高级筛选口径），
+           清单面板内滚动；勾选实时生效，全选/重置一键回默认 -->
+      <CDialog :open="pickerOpen" :title="t('pages.files.compose.pickTitle')" @update:open="pickerOpen = false">
+        <template #body>
+          <div class="sndw-picker">
+            <div class="sndw-picker-quick">
+              <button class="btn btn--sm tone-plain" type="button" :disabled="selected.length === targets.length" @click="selectAll">
+                {{ t('component.choice.selectAll') }}
+              </button>
+              <button class="btn btn--sm tone-plain" type="button" :disabled="!selected.length" @click="clearAll">
+                {{ t('pages.f.reset') }}
+              </button>
+            </div>
+            <div class="sndw-picker-list" role="group" :aria-label="t('pages.files.compose.pickTitle')">
+              <div
+                v-for="device in targets"
+                :key="device.key"
+                class="sndw-dev"
+                :class="{ 'is-on': selected.includes(device.key) }"
+                :aria-checked="selected.includes(device.key)"
+                data-ripple
+                role="checkbox"
+                tabindex="0"
+                @click="toggle(device.key)"
+                @keydown.enter.prevent="toggle(device.key)"
+                @keydown.space.prevent="toggle(device.key)"
+              >
+                <span class="sndw-mark" aria-hidden="true">
+                  <CCheckbox :model-value="selected.includes(device.key)" />
+                </span>
+                <span class="app-ico sndw-ico" aria-hidden="true">
+                  <svg class="icon"><use :href="osIcon(device.os)" /></svg>
+                </span>
+                <span class="sndw-main">
+                  <b>{{ t(`sidebar.device.${device.key}`) }}</b>
+                  <span class="muted">{{ t(`sidebar.devices.proto.${device.protocol}`) }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </template>
+        <button class="btn" type="button" @click="pickerOpen = false">{{ t('common.confirm') }}</button>
+      </CDialog>
+    </template>
   </DesktopWindow>
 </template>
 
@@ -238,67 +303,46 @@ function submit(): void {
   font-weight: var(--fw-semibold);
 }
 
-/* 区头：区名 + 计数右对齐 */
+/* 区头 */
 .sndw-sect-head {
   flex: none;
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4) var(--sp-1);
   font-size: var(--fs-300);
   font-weight: var(--fw-semibold);
 }
-.sndw-count {
-  font-size: var(--fs-100);
-  font-weight: var(--fw-regular);
-  color: var(--muted);
-}
 
-/* 设备多选行：checkbox 行是交互载体（与 SendPendingDialog 同语言），选中 brand-soft */
+/* 设备 chip 流式换行：点 chip 即切换，选中 brand-soft（复用 .chip 基座，无边框） */
 .sndw-devs {
   flex: none;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  flex-wrap: wrap;
+  gap: var(--sp-2);
   margin: 0 var(--sp-4);
   padding: var(--sp-1) 0 var(--sp-2);
-  max-height: 132px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
-.sndw-dev {
-  position: relative;
+.sndw-chip {
+  max-width: 100%;
+}
+.sndw-chip-name {
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 40px;
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r);
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sndw-dev:hover {
-  background: var(--state-hover);
+/* 「更多」钮：历史筛选钮同款生效提示点 */
+.sndw-more {
+  position: relative;
 }
-.sndw-dev.is-on {
-  background: var(--brand-soft);
-  color: var(--brand-soft-ink);
-}
-.sndw-dev.is-on .sndw-main b,
-.sndw-dev.is-on .sndw-main .muted {
-  color: var(--brand-soft-ink);
-}
-.sndw-dev:focus-visible {
-  outline: 1px solid var(--brand);
-  outline-offset: -1px;
-}
-/* checkbox 只作视觉：指针事件让给行，避免 input 与行双触发 */
-.sndw-mark {
-  display: inline-flex;
-  flex: none;
-  pointer-events: none;
+.sndw-more-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--brand-fill);
 }
 .sndw-devs-empty {
   margin: 0 var(--sp-4);
@@ -307,7 +351,7 @@ function submit(): void {
   font-size: var(--fs-200);
 }
 
-/* 行通用：图标 + 名称/副文本 + 尾部动作 */
+/* 行通用：图标 + 名称/副文本（弹窗清单用） */
 .sndw-ico {
   width: 28px;
   height: 28px;
@@ -407,20 +451,73 @@ function submit(): void {
   color: var(--muted);
 }
 
-/* 动作条：固定窗口底部 */
+/* 动作条：透明底融进窗口背景 */
 .sndw-acts {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-4);
-  background: var(--surface-2);
 }
 .sndw-choose {
   margin-right: auto;
 }
 .sndw-input {
   display: none;
+}
+
+/* 更多设备选择弹窗：快捷行 + 清单（面板内滚动） */
+.sndw-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.sndw-picker-quick {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+}
+.sndw-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sndw-dev {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease);
+}
+.sndw-dev:hover {
+  background: var(--state-hover);
+}
+.sndw-dev.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+.sndw-dev.is-on .sndw-main b,
+.sndw-dev.is-on .sndw-main .muted {
+  color: var(--brand-soft-ink);
+}
+.sndw-dev:focus-visible {
+  outline: 1px solid var(--brand);
+  outline-offset: -1px;
+}
+/* checkbox 只作视觉：指针事件让给行，避免 input 与行双触发 */
+.sndw-mark {
+  display: inline-flex;
+  flex: none;
+  pointer-events: none;
 }
 
 /* 拖入提示层淡入淡出 */
