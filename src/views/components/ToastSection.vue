@@ -7,7 +7,9 @@ import DemoSection from '../../components/cs/DemoSection.vue';
 import { useToast, type ToastType } from '../../composables/useToast';
 
 /* Toast 演示：四种语义共用一套消息形态；落点由宿主 position 决定。
-   演示区自挂两个宿主，按分段选择显式投递到对应槽位（队列按 hostId 分槽）。 */
+   演示区自挂两个宿主，按分段选择显式投递到对应槽位（队列按 hostId 分槽）。
+   撤销条是带动作的交互 toast：头部倒计时环 + 尾部撤销钮，悬停暂停倒计时；
+   连点「撤销条」演示同 key 顶替——旧条立即退场不叠条。 */
 const { t } = useI18n();
 const { toast } = useToast();
 
@@ -34,6 +36,15 @@ const ITEMS: ReadonlyArray<ToastDemo> = [
 function fire(item: ToastDemo): void {
   toast(t(item.msgKey), item.tone === 'info' ? undefined : item.tone, hostId.value);
 }
+
+/** 撤销条：15s 倒计时环 + 尾部撤销钮（TG 同款时长）；撤销后 toast 立即关闭 */
+function fireUndo(): void {
+  toast(t('component.toast.msgUndo'), 'warn', hostId.value, {
+    duration: 15000,
+    key: 'toast-undo-demo',
+    actions: [{ label: t('common.undo'), run: ({ dismiss }) => dismiss() }],
+  });
+}
 </script>
 
 <template>
@@ -52,6 +63,9 @@ function fire(item: ToastDemo): void {
           @click="fire(item)"
         >
           {{ t(item.labelKey) }}
+        </button>
+        <button class="btn tone-plain" type="button" @click="fireUndo">
+          {{ t('component.toast.undo') }}
         </button>
       </div>
     </div>

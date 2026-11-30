@@ -236,7 +236,7 @@
     },
     "toast": {
       "title": "Toast",
-      "desc": "Frosted pill floating above content, auto-dismisses in 2.6s; success / error / warning / info share one form, and the host's position prop sets the anchor (bottom by default / top)",
+      "desc": "Frosted pill floating above content, auto-dismisses in 2.6s; success / error / warning / info share one form, and the host's position prop sets the anchor (bottom by default / top). Action toast: countdown ring at the head (seconds inside, pauses on hover), undo-style actions at the tail, click before the countdown runs out to take effect",
       "position": "Placement",
       "bottom": "Bottom",
       "top": "Top",
@@ -247,7 +247,9 @@
       "msgOk": "Synced to 3 devices",
       "msgErr": "Sync failed, check your network",
       "msgWarn": "Only 8% storage left",
-      "msgInfo": "Copied to clipboard"
+      "msgInfo": "Copied to clipboard",
+      "undo": "Undo bar",
+      "msgUndo": "Deleted 3 records"
     },
     "contextMenu": {
       "title": "Context menu",
@@ -388,6 +390,7 @@
     "create": "Create \"{name}\"",
     "delete": "Delete",
     "remove": "Remove",
+    "undo": "Undo",
     "search": "Search",
     "stop": "Stop",
     "copy": "Copy",

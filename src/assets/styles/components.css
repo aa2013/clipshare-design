@@ -728,6 +728,25 @@ textarea.input { resize: vertical; min-height: 96px; }
 .toast.ok .icon { color: var(--success); }
 .toast.err .icon { color: var(--danger); }
 .toast.warn .icon { color: var(--warning); }
+/* 带 action 的交互 toast：胶囊可点（悬停暂停倒计时），整体要放行指针事件 */
+.toast.is-act { pointer-events: auto; cursor: default; }
+/* 头部倒计时环（TG 同款）：环内居中秒数；环弧 brand-fill、轨道 ink 16%，由 CRingProgress 承担 */
+.toast-clock { position: relative; display: block; width: 20px; height: 20px; flex: none; }
+.toast-clock-num {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  /* line-height:1 消掉继承行高（18.6px）的半行距——那会把字形顶高 ~0.8px，放大看环内明显偏上；
+     tabular-nums 让秒数跳动时各数字等宽不抖 */
+  line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: var(--fs-100); font-weight: var(--fw-medium); color: var(--ink-2);
+}
+/* 两位/三位数倒计时缩字：20px 环内腔 ~16px，12px 双数宽 ~14px 已顶环。
+   fs-100 的 0.875 倍 = 10.5px 双数 ~12px，留出与环的间隙；三位数再缩一档 */
+.toast-clock-num.d2 { font-size: calc(var(--fs-100) * 0.875); letter-spacing: -0.02em; }
+.toast-clock-num.d3 { font-size: calc(var(--fs-100) * 0.75); letter-spacing: -0.04em; }
+/* 尾部动作钮：胶囊内贴右，hover 走 .btn 基类口径 */
+.toast-act { min-height: 26px; flex: none; color: var(--brand); }
+.toast-act:hover { color: var(--brand-soft-ink); }
 .toast.is-out { opacity: 0; transform: translateY(8px); transition: all var(--dur-micro-lg) var(--ease); }
 @keyframes cs-toast-in { from { opacity: 0; transform: translateY(10px); } }
 /* 顶部落点反向入场/退场：从上方落下、向上淡出 */
