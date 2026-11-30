@@ -31,6 +31,7 @@ import SendPendingDialog from './pages/SendPendingDialog.vue';
 import DataCleanDialog from './pages/DataCleanDialog.vue';
 import XferQueueDialog from './pages/XferQueueDialog.vue';
 import HistoryWindow from './pages/HistoryWindow.vue';
+import SendWindow from './pages/SendWindow.vue';
 import { addSend } from './pages/xferStore';
 import { useClipboard } from '../composables/useClipboard';
 import { useConfirmDialog } from '../composables/useConfirmDialog';
@@ -2290,9 +2291,10 @@ function onPage(key: SidebarPage): void {
         <PagesMobile v-else />
       </section>
 
-      <!-- 历史记录独立窗口（384×679 小屏形态）：常驻展示在大屏窗口下方（仅大屏页签） -->
+      <!-- 独立窗口列（384×679 小屏形态）：常驻展示在大屏窗口下方（仅大屏页签） -->
       <section v-if="screen === 'large'" class="sb-stage">
         <HistoryWindow />
+        <SendWindow />
       </section>
 
       <!-- 右键菜单宿主 + 页级 toast：菜单为 fixed 定位（已按窗体夹取避让），toast 为页级槽 -->

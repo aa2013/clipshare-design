@@ -916,6 +916,7 @@
         "pending": "Pending files ({n})",
         "empty": "Drop files into the window to start sending",
         "device": "Send to",
+        "pickedOf": "{n}/{m} picked",
         "choose": "Choose files",
         "submit": "Add to send queue"
       },
