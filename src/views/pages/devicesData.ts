@@ -37,7 +37,8 @@ export function protoIcon(protocol: SyncProtocol): string {
   return PROTO_ICON[protocol];
 }
 
-/** 已配对设备：d4 离线，让「全部/在线/离线」三种筛选都有对象；本机（current）不在此页展示 */
+/** 已配对设备：本机（current）不在此页展示；d4-d6 在线扩充多设备演示面，
+    m1 沿用手动添加弹窗候选池的键（离线，让「全部/在线/离线」三种筛选都有对象） */
 export interface PairedDevice {
   /** 稳定标识，对应 sidebar.device.<key> 设备名 */
   key: string;
@@ -58,10 +59,14 @@ export const PAIRED_DEVICES: ReadonlyArray<PairedDevice> = [
   { key: 'd3', os: 'windows', protocol: 'relay', online: true, current: true, deviceId: 'CS-3F8A21', ip: '192.168.1.24' },
   { key: 'd2', os: 'macos', protocol: 'relay', online: true, deviceId: 'CS-B54C07', ip: '192.168.1.31' },
   { key: 'd1', os: 'android', protocol: 'webdav', online: true, deviceId: 'CS-9D02E6', ip: '192.168.1.42' },
-  { key: 'd4', os: 'ios', protocol: 'relay', online: false, deviceId: 'CS-41AA7B', ip: null },
+  { key: 'd4', os: 'ios', protocol: 'relay', online: true, deviceId: 'CS-41AA7B', ip: '192.168.1.57' },
+  { key: 'd5', os: 'linux', protocol: 'relay', online: true, deviceId: 'CS-77E410', ip: '192.168.1.63' },
+  { key: 'd6', os: 'ios', protocol: 'webdav', online: true, deviceId: 'CS-A0F3C2', ip: '192.168.1.71' },
+  { key: 'm1', os: 'windows', protocol: 's3', online: false, deviceId: 'CS-2C91F4', ip: null },
 ];
 
-/** 发现设备：点「配对」后并入我的设备（默认走中转，直连地址尚未协商） */
+/** 发现设备：点「配对」后并入我的设备（默认走中转，直连地址尚未协商）。
+    已配对列表默认含 d5/d6（多设备演示面），发现池改用未配对的 m2/m3 */
 export interface FoundDevice {
   key: string;
   os: PlatformOs;
@@ -69,8 +74,8 @@ export interface FoundDevice {
 }
 
 export const FOUND_DEVICES: ReadonlyArray<FoundDevice> = [
-  { key: 'd5', os: 'linux', deviceId: 'CS-77E410' },
-  { key: 'd6', os: 'ios', deviceId: 'CS-A0F3C2' },
+  { key: 'm2', os: 'linux', deviceId: 'CS-77B0A9' },
+  { key: 'm3', os: 'macos', deviceId: 'CS-A36E12' },
 ];
 
 /** 手动添加弹窗的候选设备：连接成功后按顺序取用（演示池，取完为止） */
